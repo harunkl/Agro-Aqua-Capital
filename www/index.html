@@ -469,7 +469,7 @@
 
     <div class="sheets-box">
       <div style="font-weight:800; font-size:13.5px; color:#14532d; margin-bottom:6px;">
-        ☁️ Sinkronisasi Google Sheets & Drive
+        ☁️ Sinkronisasi Google Drive
       </div>
       <div style="font-size:12px; color:#166534; margin-bottom:10px; line-height:1.45;">
         Data offline otomatis dikirim saat internet aktif (pastikan VPN dimatikan jika gagal terhubung).
@@ -654,7 +654,7 @@
 
 <script>
 // ================= KONFIGURASI BACKEND & KEAMANAN =================
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz4IDlxG9GP8v5jDg6y3MWB771WGHO8TGaQWWn7REvMmIMibyn2_P9M9Avyo32EJy9X8Q/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwvCWhVkl743hUyvX06WW_FyTvC388NHGLocbioshsv2IbAXmBkIT0ju1foJHjboxtBeg/exec';
 const STORAGE_KEY = 'agroaqua_offline_bagihasil_v4';
 const AUTH_KEY = 'agroaqua_google_auth_session';
 const PENDING_SYNC_KEY = 'agroaqua_has_unsynced_changes';
@@ -808,7 +808,7 @@ async function pullFromServer(isManual = false) {
   if (!authSession) return;
 
   setCloudBadge('⏳ Memuat Cloud...', 'rgba(255,255,255,0.22)');
-  if (isManual) setModalStatus('⏳ Mengambil data terbaru dari Google Sheets...', '#1d4ed8');
+  if (isManual) setModalStatus('⏳ Mengambil data terbaru dari Google Drive...', '#1d4ed8');
 
   try {
     const response = await fetch(APPS_SCRIPT_URL, {
@@ -831,11 +831,11 @@ async function pullFromServer(isManual = false) {
       setCloudBadge('☁️ Tersinkron', 'rgba(16,185,129,0.35)');
       if (isManual) {
         setModalStatus('✅ Data berhasil dimuat (Sync: ' + (res.lastSync || 'terbaru') + ')', '#047857');
-        alert('Data & foto berhasil dimuat dari Google Sheets!');
+        alert('Data & foto berhasil dimuat dari Google Drive!');
       }
     } else if (res && res.status === 'empty') {
       setCloudBadge('☁️ Cloud Siap', 'rgba(255,255,255,0.22)');
-      if (isManual) setModalStatus('Belum ada data di Google Sheets.', '#64748b');
+      if (isManual) setModalStatus('Belum ada data di Google Drive.', '#64748b');
     } else {
       setCloudBadge('⚠️ Gagal Muat', 'rgba(220,38,38,0.45)');
       if (isManual) setModalStatus('❌ ' + (res ? res.message : 'Gagal memuat data.'), '#dc2626');
@@ -867,7 +867,7 @@ async function pushToServer(isManual = false) {
   if (!authSession) return;
 
   setCloudBadge('⏳ Mengunggah...', 'rgba(245,158,11,0.45)');
-  if (isManual) setModalStatus('⏳ Mengunggah foto ke Drive & menyimpan ke Sheets...', '#1d4ed8');
+  if (isManual) setModalStatus('⏳ Mengunggah data & foto ke Google Drive...', '#1d4ed8');
 
   try {
     const response = await fetch(APPS_SCRIPT_URL, {
@@ -891,8 +891,8 @@ async function pushToServer(isManual = false) {
       }
       setCloudBadge('☁️ Tersinkron', 'rgba(16,185,129,0.35)');
       if (isManual) {
-        setModalStatus('✅ Tersimpan ke Sheets & Google Drive (' + res.lastSync + ')', '#047857');
-        alert('Data berhasil disinkronkan ke Google Sheets dan Google Drive!');
+        setModalStatus('✅ Tersimpan ke Google Drive (' + res.lastSync + ')', '#047857');
+        alert('Data berhasil disinkronkan ke Google Drive!');
       }
     } else {
       setCloudBadge('⚠️ Antre Sync', 'rgba(220,38,38,0.45)');
