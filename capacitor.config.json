@@ -4,6 +4,9 @@
   "webDir": "www",
   "bundledWebRuntime": false,
   "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
     "GoogleAuth": {
       "scopes": ["profile", "email"],
       "serverClientId": "983703610070-slqlbl5g3r3uebu7rmi4hi0ol9pe4o6o.apps.googleusercontent.com",
