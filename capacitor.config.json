@@ -1,0 +1,13 @@
+{
+  "appId": "com.agroaqua.capital",
+  "appName": "Agro Aqua Capital",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "GoogleAuth": {
+      "scopes": ["profile", "email"],
+      "serverClientId": "983703610070-slqlbl5g3r3uebu7rmi4hi0ol9pe4o6o.apps.googleusercontent.com",
+      "forceCodeForRefreshToken": true
+    }
+  }
+}
