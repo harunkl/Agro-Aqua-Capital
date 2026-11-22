@@ -24,9 +24,6 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Dependensi & Tambah Platform Android
         run: |
           npm install --legacy-peer-deps
@@ -49,4 +46,3 @@ jobs:
         with:
           name: AgroAquaCapital-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
-
