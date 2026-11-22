@@ -691,7 +691,11 @@ async function loginWithGoogle() {
   try {
     if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GoogleAuth) {
       const GoogleAuth = window.Capacitor.Plugins.GoogleAuth;
-      await GoogleAuth.initialize();
+      await GoogleAuth.initialize({
+        clientId: '983703610070-slqlbl5g3r3uebu7rmi4hi0ol9pe4o6o.apps.googleusercontent.com',
+        scopes: ['profile', 'email'],
+        grantOfflineAccess: true
+      });
       const user = await GoogleAuth.signIn();
       authSession = {
         email: user.email,
@@ -704,9 +708,11 @@ async function loginWithGoogle() {
       errEl.textContent = 'Plugin Google Auth hanya aktif di aplikasi Android APK.';
     }
   } catch (err) {
-    errEl.textContent = 'Login dibatalkan atau gagal: ' + (err.message || err);
+    const detail = typeof err === 'object' ? JSON.stringify(err) : String(err);
+    errEl.textContent = 'Gagal login: ' + (err.message || detail);
   }
 }
+
 
 async function logoutGoogle() {
   if (!confirm('Keluar dari akun Google ini? Pastikan data offline sudah tersinkron terlebih dahulu.')) return;
