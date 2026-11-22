@@ -900,8 +900,8 @@ async function pushToServer(isManual = false) {
       if (isManual) setModalStatus('❌ ' + msg, '#dc2626');
     }
   } catch (err) {
-    setCloudBadge('📴 Antre Sync', 'rgba(217,119,6,0.65)');
-    if (isManual) setModalStatus('❌ Koneksi terputus. Data tetap aman di HP dan akan dikirim ulang saat online.', '#d97706');
+    setCloudBadge('⚠️ Gagal Sync', 'rgba(220,38,38,0.45)');
+    if (isManual) setModalStatus('❌ Gagal terhubung ke server: ' + (err.message || err), '#dc2626');
   }
 }
 
