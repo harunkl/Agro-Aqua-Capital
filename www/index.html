@@ -677,6 +677,9 @@ let whTypeFilter = 'all';
 let syncTimer = null;
 
 // ================= AUTENTIKASI GOOGLE NATIVE =================
+// ================= AUTENTIKASI GOOGLE OAUTH2 (BEBAS ERROR SHA-1) =================
+const GOOGLE_CLIENT_ID = '983703610070-slqlbl5g3r3uebu7rmi4hi0ol9pe4o6o.apps.googleusercontent.com';
+
 function loadAuthSession() {
   try {
     const raw = localStorage.getItem(AUTH_KEY);
@@ -684,49 +687,60 @@ function loadAuthSession() {
   } catch (e) { return null; }
 }
 
-async function loginWithGoogle() {
+function loginWithGoogle() {
   const errEl = document.getElementById('loginErrorMsg');
-  errEl.textContent = 'Menghubungkan ke Akun Google...';
-
-  try {
-    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GoogleAuth) {
-      const GoogleAuth = window.Capacitor.Plugins.GoogleAuth;
-      await GoogleAuth.initialize({
-        clientId: '983703610070-slqlbl5g3r3uebu7rmi4hi0ol9pe4o6o.apps.googleusercontent.com',
-        scopes: ['profile', 'email'],
-        grantOfflineAccess: true
-      });
-      const user = await GoogleAuth.signIn();
-      authSession = {
-        email: user.email,
-        name: user.name,
-        idToken: user.authentication.idToken
-      };
-      localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
-      unlockApp();
-    } else {
-      errEl.textContent = 'Plugin Google Auth hanya aktif di aplikasi Android APK.';
-    }
-  } catch (err) {
-    const detail = typeof err === 'object' ? JSON.stringify(err) : String(err);
-    errEl.textContent = 'Gagal login: ' + (err.message || detail);
+  if (!navigator.onLine) {
+    errEl.textContent = 'Koneksi internet diperlukan khusus untuk login pertama kali.';
+    return;
   }
+  if (!window.google || !google.accounts || !google.accounts.oauth2) {
+    errEl.textContent = 'Memuat layanan Google... Silakan tunggu 2 detik lalu ketuk tombol lagi.';
+    return;
+  }
+
+  errEl.textContent = 'Membuka jendela masuk Akun Google...';
+  const client = google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: 'email profile openid',
+    callback: async (tokenResponse) => {
+      if (tokenResponse.error) {
+        errEl.textContent = 'Login dibatalkan: ' + tokenResponse.error;
+        return;
+      }
+      try {
+        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: 'Bearer ' + tokenResponse.access_token }
+        });
+        const profile = await res.json();
+        if (!profile.email) {
+          errEl.textContent = 'Gagal membaca profil email Google.';
+          return;
+        }
+        authSession = {
+          email: profile.email,
+          name: profile.name || profile.email,
+          idToken: tokenResponse.access_token
+        };
+        localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
+        errEl.textContent = '';
+        unlockApp();
+      } catch (e) {
+        errEl.textContent = 'Gagal memverifikasi akun: ' + e.message;
+      }
+    }
+  });
+  client.requestAccessToken();
 }
 
-
-async function logoutGoogle() {
+function logoutGoogle() {
   if (!confirm('Keluar dari akun Google ini? Pastikan data offline sudah tersinkron terlebih dahulu.')) return;
-  try {
-    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GoogleAuth) {
-      await window.Capacitor.Plugins.GoogleAuth.signOut();
-    }
-  } catch (e) {}
   localStorage.removeItem(AUTH_KEY);
   authSession = null;
   closeModal('modalRestore');
   document.getElementById('appShell').classList.add('hidden');
   document.getElementById('loginScreen').classList.remove('hidden');
 }
+
 
 function unlockApp() {
   document.getElementById('loginScreen').classList.add('hidden');
@@ -1864,4 +1878,3 @@ window.addEventListener('load', () => {
 </script>
 </body>
 </html>
-
