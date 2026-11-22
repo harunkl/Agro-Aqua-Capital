@@ -30,20 +30,19 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Konfigurasi Permission Kamera & Internet
+      - name: Konfigurasi Permission & Web Client ID Android
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" \/>\n    <uses-permission android:name="android.permission.CAMERA" \/>\n    <application/' $MANIFEST
+
+          STRINGS="android/app/src/main/res/values/strings.xml"
+          sed -i 's/<\/resources>/    <string name="server_client_id">983703610070-slqlbl5g3r3uebu7rmi4hi0ol9pe4o6o.apps.googleusercontent.com<\/string>\n<\/resources>/' $STRINGS
 
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-
-      - name: Cetak SHA-1 Langsung dari File APK
-        run: |
-          keytool -printcert -jarfile android/app/build/outputs/apk/debug/app-debug.apk | grep "SHA1:"
 
       - name: Upload File APK Siap Instal
         uses: actions/upload-artifact@v4
