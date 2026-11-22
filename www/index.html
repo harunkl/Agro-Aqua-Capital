@@ -1879,12 +1879,23 @@ window.addEventListener('load', async () => {
   if (!handled && authSession && authSession.email) {
     unlockApp();
   }
+
   if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
-    window.Capacitor.Plugins.App.addListener('appUrlOpen', async (event) => {
-      await processOAuthUrl(event.url);
+    const AppPlugin = window.Capacitor.Plugins.App;
+    AppPlugin.addListener('appUrlOpen', async (event) => {
+      if (event && event.url) {
+        await processOAuthUrl(event.url);
+      }
     });
+    try {
+      const launch = await AppPlugin.getLaunchUrl();
+      if (launch && launch.url) {
+        await processOAuthUrl(launch.url);
+      }
+    } catch (e) {}
   }
 });
+
 
 </script>
 </body>
