@@ -30,10 +30,13 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Konfigurasi Permission Kamera & Internet
+      - name: Konfigurasi Permission & Custom URL Scheme
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" \/>\n    <uses-permission android:name="android.permission.CAMERA" \/>\n    <application/' $MANIFEST
+
+          DEEPLINK='<intent-filter>\n          <action android:name="android.intent.action.VIEW" \/>\n          <category android:name="android.intent.category.DEFAULT" \/>\n          <category android:name="android.intent.category.BROWSABLE" \/>\n          <data android:scheme="com.agroaqua.capital" android:host="oauth" \/>\n        <\/intent-filter>\n      <\/activity>'
+          sed -i "s/<\/activity>/$DEEPLINK/" $MANIFEST
 
       - name: Build Debug APK
         run: |
