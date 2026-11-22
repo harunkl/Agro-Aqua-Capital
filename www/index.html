@@ -199,29 +199,6 @@
     transition: opacity 0.2s ease; white-space: nowrap;
   }
   .toast-msg.show { opacity: 1; }
-
-  #pdfPrintArea { display: none; }
-  @media print {
-    @page { size: A4 portrait; margin: 12mm; }
-    body { background: #fff !important; color: #0f172a !important; padding: 0 !important; font-size: 11px !important; }
-    .header, .container, .modal-bg, #loginScreen, .toast-msg { display: none !important; }
-    #pdfPrintArea { display: block !important; width: 100%; }
-    .pdf-header { border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-start; }
-    .pdf-title { font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; }
-    .pdf-subtitle { font-size: 12px; color: #475569; margin-top: 2px; }
-    .pdf-meta-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; }
-    .pdf-section-title { font-size: 13px; font-weight: 800; background: #e2e8f0; padding: 5px 8px; border-radius: 4px; margin: 14px 0 6px 0; text-transform: uppercase; }
-    .pdf-share-box { border: 1.5px solid #0f172a; border-radius: 6px; padding: 10px; margin-bottom: 12px; background: #f8fafc; }
-    .pdf-share-row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed #cbd5e1; }
-    .pdf-share-final { display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; padding-top: 6px; margin-top: 4px; border-top: 1.5px solid #0f172a; }
-    .pdf-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 10.5px; }
-    .pdf-table th, .pdf-table td { border: 1px solid #94a3b8; padding: 5px 6px; text-align: left; }
-    .pdf-table th { background: #f1f5f9; font-weight: 700; }
-    .pdf-table td.num, .pdf-table th.num { text-align: right; }
-    .pdf-table tr.total-row td { font-weight: 800; background: #f8fafc; }
-    .pdf-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 28px; text-align: center; page-break-inside: avoid; }
-    .pdf-sign-line { margin-top: 48px; border-top: 1px solid #0f172a; padding-top: 4px; font-weight: 700; }
-  }
 </style>
 </head>
 <body>
@@ -474,8 +451,6 @@
   </div>
 </div>
 
-<div id="pdfPrintArea"></div>
-
 <!-- MODAL BACKUP, SYNC & AKUN -->
 <div id="modalRestore" class="modal-bg">
   <div class="modal-box">
@@ -497,7 +472,7 @@
         ☁️ Sinkronisasi Google Sheets & Drive
       </div>
       <div style="font-size:12px; color:#166534; margin-bottom:10px; line-height:1.45;">
-        Data offline otomatis dikirim saat internet aktif. Anda juga bisa menekan tombol di bawah untuk sinkronisasi manual.
+        Data offline otomatis dikirim saat internet aktif (pastikan VPN dimatikan jika gagal terhubung).
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <button type="button" id="btnSheetsPush" class="btn btn-sheets" onclick="pushToServer(true)">⬆️ Kirim ke Cloud</button>
@@ -983,31 +958,60 @@ function saveState(syncToCloud = true) {
   if (syncToCloud) schedulePushToServer();
 }
 
-// ================= BACKUP & RESTORE (ANDROID WEBVIEW COMPATIBLE) =================
-async function shareOrDownloadTextFile(content, fileName, mimeType) {
-  try {
-    const file = new File([content], fileName, { type: mimeType });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({
-        files: [file],
-        title: fileName
+// ================= EKSPOR & SHARE NATIVE CAPACITOR + BROWSER FALLBACK =================
+function uint8ToBase64(uint8Bytes) {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < uint8Bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, uint8Bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+async function shareOrDownloadBinaryFile(uint8Bytes, fileName, mimeType) {
+  const plugins = window.Capacitor && window.Capacitor.Plugins;
+  if (plugins && plugins.Filesystem && plugins.Share) {
+    try {
+      const base64Data = uint8ToBase64(uint8Bytes);
+      const saved = await plugins.Filesystem.writeFile({
+        path: fileName,
+        data: base64Data,
+        directory: 'CACHE'
       });
-      return;
+      await plugins.Share.share({
+        title: fileName,
+        url: saved.uri,
+        dialogTitle: 'Simpan atau Bagikan ' + fileName
+      });
+      return true;
+    } catch (err) {
+      if (err && /cancel/i.test(String(err.message || err))) return true;
+      alert('Gagal membuka panel simpan/bagikan: ' + (err.message || err));
+      return false;
     }
-  } catch (err) {
-    if (err && err.name === 'AbortError') return;
   }
 
   try {
-    const dataUrl = 'data:' + mimeType + ';charset=utf-8,' + encodeURIComponent(content);
+    const blob = new Blob([uint8Bytes], { type: mimeType });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = dataUrl;
+    a.href = url;
     a.download = fileName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    return true;
   } catch (e) {
-    alert('Gagal mengunduh file otomatis. Gunakan tombol "Salin Teks Cadangan JSON" sebagai alternatif.');
+    return false;
+  }
+}
+
+async function shareOrDownloadTextFile(content, fileName, mimeType) {
+  const bytes = new TextEncoder().encode(content);
+  const ok = await shareOrDownloadBinaryFile(bytes, fileName, mimeType);
+  if (!ok) {
+    alert('Gagal menyimpan file otomatis. Gunakan tombol "Salin Teks Cadangan JSON" sebagai alternatif.');
   }
 }
 
@@ -1721,13 +1725,49 @@ function renderTxCard(t) {
   `;
 }
 
-function exportManagerPDF(mgrId) {
-  const mgr = state.managers.find(m => m.id === mgrId);
-  if (!mgr) return;
-  const allMgrTx = state.transactions.filter(t => t.managerId === mgr.id).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+// ================= GENERATOR FILE PDF A4 OFFLINE =================
+function pdfSafeText(str) {
+  return String(str || '')
+    .replace(/—|–|−/g, '-')
+    .replace(/½/g, '1/2')
+    .replace(/•/g, '-')
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+}
+
+function pdfEscape(str) {
+  return pdfSafeText(str).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+}
+
+function pdfMeasureWidth(str, fontSize, bold) {
+  const s = pdfSafeText(str);
+  const factor = bold ? 0.54 : 0.50;
+  return s.length * fontSize * factor;
+}
+
+function pdfWrapLines(str, maxWidth, fontSize, bold) {
+  const clean = pdfSafeText(str);
+  const words = clean.split(/\s+/);
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (pdfMeasureWidth(test, fontSize, bold) <= maxWidth) {
+      line = test;
+    } else {
+      if (line) lines.push(line);
+      line = w;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+
+function generateManagerPdfBytes(mgr) {
+  const allMgrTx = state.transactions.filter(t => t.managerId === mgr.id);
   const modalTxs = allMgrTx.filter(t => t.type === 'modal');
   const panenTxs = allMgrTx.filter(t => t.type === 'panen');
   const hutangTxs = allMgrTx.filter(t => t.type === 'hutang');
+
   const mModal = modalTxs.reduce((s, t) => s + t.qty * t.price, 0);
   const mPanen = panenTxs.reduce((s, t) => s + t.qty * t.price, 0);
   const mHutang = hutangTxs.reduce((s, t) => s + t.qty * t.price, 0);
@@ -1736,28 +1776,113 @@ function exportManagerPDF(mgrId) {
   const isPositive = share.sisaPengurus >= 0;
   const periodLabel = formatMonthYearNum(mgr.createdAt);
 
-  let shareHtml = mgr.sector === 'perikanan' ? `
-    <div class="pdf-share-box">
-      <div style="font-weight:800; font-size:12px; margin-bottom:6px;">PERHITUNGAN BAGI HASIL (SKEMA PERIKANAN - BAGI 6)</div>
-      <div class="pdf-share-row"><span>1. Total Hasil Panen</span><strong>${rp(share.totPanen)}</strong></div>
-      <div class="pdf-share-row"><span>2. Total Modal</span><strong>- ${rp(share.totModal)}</strong></div>
-      <div class="pdf-share-row"><span>3. Selisih</span><strong>${rp(share.labaKotor)}</strong></div>
-      <div class="pdf-share-row"><span>4. Jatah Kotor</span><strong>${rp(share.bagianKotorPengurus)}</strong></div>
-      <div class="pdf-share-row"><span>5. Total Hutang</span><strong>- ${rp(share.totHutang)}</strong></div>
-      <div class="pdf-share-final"><span>${isPositive ? 'SISA BAGIAN HASIL PENGURUS:' : 'KURANG / SISA TANGGUNGAN PENGURUS:'}</span><span style="color:${isPositive ? '#047857' : '#dc2626'}">${rp(share.sisaPengurus)}</span></div>
-    </div>` : `
-    <div class="pdf-share-box">
-      <div style="font-weight:800; font-size:12px; margin-bottom:6px;">PERHITUNGAN BAGI HASIL (SKEMA PERTANIAN - BAGI 2 & ½ MODAL KE HUTANG)</div>
-      <div class="pdf-share-row"><span>1. Total Modal Keseluruhan</span><strong>${rp(share.totModal)}</strong></div>
-      <div class="pdf-share-row"><span>2. Modal Dibagi 2 (½ Modal)</span><strong>${rp(share.setengahModal)}</strong></div>
-      <div class="pdf-share-row"><span>3. Total Panen − ½ Modal</span><strong>${rp(share.hasilKurangSetengahModal)}</strong></div>
-      <div class="pdf-share-row"><span>4. Jatah Kotor</span><strong>${rp(share.bagianKotorPengurus)}</strong></div>
-      <div class="pdf-share-row"><span>5. Total Hutang (Hutang ${rp(share.totHutang)} + ½ Modal ${rp(share.setengahModal)})</span><strong>- ${rp(share.totalHutangGabungan)}</strong></div>
-      <div class="pdf-share-final"><span>${isPositive ? 'SISA BAGIAN HASIL PENGURUS:' : 'KURANG / SISA TANGGUNGAN PENGURUS:'}</span><span style="color:${isPositive ? '#047857' : '#dc2626'}">${rp(share.sisaPengurus)}</span></div>
-    </div>`;
+  const PW = 595.28;
+  const PH = 841.89;
+  const ML = 36;
+  const MR = 36;
+  const CW = PW - ML - MR;
+  const pages = [];
+  let ops = [];
+  let y = 40;
 
-  function buildTable(title, list, totalVal) {
-    if (list.length === 0) return `<div class="pdf-section-title">${title}</div><div style="font-size:11px; color:#64748b; padding:4px 2px;">Tidak ada catatan pada kategori ini.</div>`;
+  function startNewPage() {
+    if (ops.length > 0) pages.push(ops.join('\n'));
+    ops = [];
+    y = 40;
+  }
+
+  function ensureSpace(h) {
+    if (y + h > PH - 42) startNewPage();
+  }
+
+  function drawRect(x, yTop, w, h, fillGray, strokeGray) {
+    const pdfY = PH - yTop - h;
+    if (fillGray !== null && fillGray !== undefined) {
+      ops.push(`${fillGray.toFixed(2)} g ${x.toFixed(2)} ${pdfY.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+    }
+    if (strokeGray !== null && strokeGray !== undefined) {
+      ops.push(`${strokeGray.toFixed(2)} G 0.6 w ${x.toFixed(2)} ${pdfY.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+    }
+  }
+
+  function drawLine(x1, y1Top, x2, y2Top, width = 0.7, gray = 0.2) {
+    ops.push(`${gray.toFixed(2)} G ${width.toFixed(2)} w ${x1.toFixed(2)} ${(PH - y1Top).toFixed(2)} m ${x2.toFixed(2)} ${(PH - y2Top).toFixed(2)} l S`);
+  }
+
+  function drawText(str, x, yTop, size = 9.5, bold = false, align = 'left', rgb = [0.06, 0.09, 0.16]) {
+    const safe = pdfSafeText(str);
+    const fontKey = bold ? '/F2' : '/F1';
+    let drawX = x;
+    if (align === 'right') drawX = x - pdfMeasureWidth(safe, size, bold);
+    else if (align === 'center') drawX = x - pdfMeasureWidth(safe, size, bold) / 2;
+    const pdfY = PH - yTop;
+    ops.push(`BT ${fontKey} ${size.toFixed(1)} Tf ${rgb[0].toFixed(2)} ${rgb[1].toFixed(2)} ${rgb[2].toFixed(2)} rg ${drawX.toFixed(2)} ${pdfY.toFixed(2)} Td (${pdfEscape(safe)}) Tj ET`);
+  }
+
+  drawText('AGRO AQUA CAPITAL', ML, y + 14, 16, true, 'left');
+  drawText(`Tanggal Cetak: ${todayISO()}`, PW - MR, y + 12, 9, false, 'right', [0.3, 0.35, 0.42]);
+  drawText(`Laporan Modal, Panen & Bagi Hasil - Sektor ${sectorLabel}`, ML, y + 28, 9.5, false, 'left', [0.3, 0.35, 0.42]);
+  drawLine(ML, y + 36, PW - MR, y + 36, 1.5, 0.1);
+  y += 46;
+
+  drawRect(ML, y, CW, 56, 0.97, 0.75);
+  drawText('Nama Pengurus (Periode):', ML + 8, y + 12, 8, false, 'left', [0.4, 0.45, 0.52]);
+  drawText(`${mgr.name} (${periodLabel})`, ML + 8, y + 24, 11, true, 'left');
+  drawText('Tanggal Mulai:', ML + 8, y + 38, 8, false, 'left', [0.4, 0.45, 0.52]);
+  drawText(`${mgr.createdAt || '-'}`, ML + 8, y + 49, 9.5, true, 'left');
+
+  const midX = ML + CW / 2 + 6;
+  drawText('Lokasi Lahan / Tambak:', midX, y + 12, 8, false, 'left', [0.4, 0.45, 0.52]);
+  drawText(`${mgr.location || '-'}`, midX, y + 24, 9.5, true, 'left');
+  drawText('Masa Berjalan:', midX, y + 38, 8, false, 'left', [0.4, 0.45, 0.52]);
+  drawText(`${formatDurationText(mgr.createdAt)}`, midX, y + 49, 8.5, true, 'left');
+  y += 66;
+
+  const shareRows = mgr.sector === 'perikanan' ? [
+    ['1. Total Hasil Panen', rp(share.totPanen), false],
+    ['2. Total Modal', `- ${rp(share.totModal)}`, true],
+    ['3. Selisih (Panen - Modal)', rp(share.labaKotor), false],
+    ['4. Jatah Kotor (Selisih / 6)', rp(share.bagianKotorPengurus), false],
+    ['5. Total Hutang Pengurus', `- ${rp(share.totHutang)}`, true]
+  ] : [
+    ['1. Total Modal Keseluruhan', rp(share.totModal), false],
+    ['2. Modal Dibagi 2 (1/2 Modal)', rp(share.setengahModal), false],
+    ['3. Total Panen - 1/2 Modal', rp(share.hasilKurangSetengahModal), false],
+    ['4. Jatah Kotor ((Panen - 1/2 Modal) / 2)', rp(share.bagianKotorPengurus), false],
+    [`5. Total Hutang (Hutang ${rp(share.totHutang)} + 1/2 Modal ${rp(share.setengahModal)})`, `- ${rp(share.totalHutangGabungan)}`, true]
+  ];
+  const finalLabel = isPositive ? 'SISA BAGIAN HASIL PENGURUS:' : 'KURANG / SISA TANGGUNGAN PENGURUS:';
+  const shareBoxH = 26 + shareRows.length * 16 + 24;
+  ensureSpace(shareBoxH + 10);
+  drawRect(ML, y, CW, shareBoxH, 0.98, 0.15);
+  const skemaTitle = mgr.sector === 'perikanan'
+    ? 'PERHITUNGAN BAGI HASIL (SKEMA PERIKANAN - BAGI 6)'
+    : 'PERHITUNGAN BAGI HASIL (SKEMA PERTANIAN - BAGI 2 & 1/2 MODAL KE HUTANG)';
+  drawText(skemaTitle, ML + 8, y + 15, 9.5, true, 'left');
+  let sy = y + 30;
+  shareRows.forEach(([lbl, val, isRed]) => {
+    drawText(lbl, ML + 8, sy, 9, false, 'left');
+    drawText(val, PW - MR - 8, sy, 9, true, 'right', isRed ? [0.82, 0.12, 0.12] : [0.06, 0.09, 0.16]);
+    drawLine(ML + 8, sy + 4, PW - MR - 8, sy + 4, 0.4, 0.82);
+    sy += 16;
+  });
+  drawLine(ML + 8, sy - 10, PW - MR - 8, sy - 10, 1.1, 0.15);
+  drawText(finalLabel, ML + 8, sy + 4, 10, true, 'left');
+  drawText(rp(share.sisaPengurus), PW - MR - 8, sy + 4, 10.5, true, 'right', isPositive ? [0.02, 0.47, 0.34] : [0.82, 0.12, 0.12]);
+  y += shareBoxH + 12;
+
+  function drawCategoryTable(title, list, totalVal) {
+    ensureSpace(44);
+    drawRect(ML, y, CW, 18, 0.89, null);
+    drawText(title.toUpperCase(), ML + 6, y + 13, 9.5, true, 'left');
+    y += 22;
+
+    if (list.length === 0) {
+      drawText('Tidak ada catatan pada kategori ini.', ML + 4, y + 10, 8.5, false, 'left', [0.45, 0.5, 0.55]);
+      y += 20;
+      return;
+    }
+
     const map = {};
     list.forEach(t => {
       const labelFull = (t.size && t.size.trim()) ? `${t.desc.trim()} (${t.size.trim()})` : t.desc.trim();
@@ -1768,40 +1893,144 @@ function exportManagerPDF(mgrId) {
       const u = (t.unit || 'unit').trim();
       map[key].units[u] = (map[key].units[u] || 0) + t.qty;
     });
-    const rows = Object.values(map).map((g, idx) => `
-      <tr>
-        <td>${idx + 1}</td><td><b>${esc(g.label)}</b></td>
-        <td class="num"><b>${Object.entries(g.units).map(([u, q]) => `${q.toLocaleString('id-ID')} ${esc(u)}`).join(' + ')}</b></td>
-        <td class="num">${rp(g.price)}</td><td class="num"><b>${rp(g.totalRp)}</b></td>
-      </tr>`).join('');
-    return `
-      <div class="pdf-section-title">${title}</div>
-      <table class="pdf-table">
-        <thead><tr><th style="width:28px;">No</th><th>Keterangan / Jenis Item & Ukuran</th><th class="num" style="width:110px;">Jumlah Total</th><th class="num" style="width:110px;">Harga Satuan</th><th class="num" style="width:120px;">Total Nominal</th></tr></thead>
-        <tbody>${rows}<tr class="total-row"><td colspan="4" style="text-align:right;">TOTAL ${title.toUpperCase()}</td><td class="num">${rp(totalVal)}</td></tr></tbody>
-      </table>`;
+    const rows = Object.values(map);
+
+    const colW = [26, 213, 88, 94, 102];
+    const colX = [ML];
+    for (let i = 0; i < colW.length; i++) colX.push(colX[i] + colW[i]);
+
+    function drawTableHeader() {
+      ensureSpace(22);
+      drawRect(ML, y, CW, 19, 0.94, 0.55);
+      for (let i = 1; i < colX.length - 1; i++) drawLine(colX[i], y, colX[i], y + 19, 0.5, 0.55);
+      drawText('No', colX[0] + 5, y + 13, 8.5, true, 'left');
+      drawText('Keterangan / Jenis Item & Ukuran', colX[1] + 5, y + 13, 8.5, true, 'left');
+      drawText('Jumlah Total', colX[3] - 5, y + 13, 8.5, true, 'right');
+      drawText('Harga Satuan', colX[4] - 5, y + 13, 8.5, true, 'right');
+      drawText('Total Nominal', colX[5] - 5, y + 13, 8.5, true, 'right');
+      y += 19;
+    }
+
+    drawTableHeader();
+
+    rows.forEach((g, idx) => {
+      const descLines = pdfWrapLines(g.label, colW[1] - 10, 8.5, true);
+      const qtyStr = Object.entries(g.units).map(([u, q]) => `${q.toLocaleString('id-ID')} ${u}`).join(' + ');
+      const qtyLines = pdfWrapLines(qtyStr, colW[2] - 10, 8.5, true);
+      const lineCount = Math.max(descLines.length, qtyLines.length);
+      const rowH = Math.max(18, lineCount * 11 + 7);
+
+      if (y + rowH > PH - 45) {
+        startNewPage();
+        drawTableHeader();
+      }
+
+      drawRect(ML, y, CW, rowH, null, 0.6);
+      for (let i = 1; i < colX.length - 1; i++) drawLine(colX[i], y, colX[i], y + rowH, 0.5, 0.6);
+      drawText(String(idx + 1), colX[0] + 5, y + 12, 8.5, false, 'left');
+      descLines.forEach((ln, li) => drawText(ln, colX[1] + 5, y + 12 + li * 11, 8.5, true, 'left'));
+      qtyLines.forEach((ln, li) => drawText(ln, colX[3] - 5, y + 12 + li * 11, 8.5, true, 'right'));
+      drawText(rp(g.price), colX[4] - 5, y + 12, 8.5, false, 'right');
+      drawText(rp(g.totalRp), colX[5] - 5, y + 12, 8.5, true, 'right');
+      y += rowH;
+    });
+
+    ensureSpace(22);
+    drawRect(ML, y, CW, 19, 0.95, 0.55);
+    drawLine(colX[4], y, colX[4], y + 19, 0.5, 0.55);
+    drawText(`TOTAL ${title.toUpperCase()}`, colX[4] - 6, y + 13, 8.5, true, 'right');
+    drawText(rp(totalVal), colX[5] - 5, y + 13, 9, true, 'right');
+    y += 28;
   }
 
-  document.getElementById('pdfPrintArea').innerHTML = `
-    <div class="pdf-header">
-      <div><div class="pdf-title">Agro Aqua Capital</div><div class="pdf-subtitle">Laporan Modal, Panen & Bagi Hasil — Sektor ${esc(sectorLabel)}</div></div>
-      <div style="text-align:right; font-size:10.5px; color:#475569;">Tanggal Cetak:<br><strong>${todayISO()}</strong></div>
-    </div>
-    <div class="pdf-meta-box">
-      <div><span>Nama Pengurus (Periode):</span><br><strong style="font-size:14px;">${esc(mgr.name)} (${esc(periodLabel)})</strong></div>
-      <div><span>Lokasi Lahan / Tambak:</span><br><strong>${esc(mgr.location)}</strong></div>
-      <div><span>Tanggal Mulai:</span><br><strong>${esc(mgr.createdAt || '-')}</strong></div>
-      <div><span>Masa Berjalan:</span><br><strong>${esc(formatDurationText(mgr.createdAt))}</strong></div>
-    </div>
-    ${shareHtml}
-    ${buildTable('1. Rincian Modal', modalTxs, mModal)}
-    ${buildTable('2. Rincian Hasil Panen', panenTxs, mPanen)}
-    ${buildTable('3. Rincian Hutang Pengurus', hutangTxs, mHutang)}
-    <div class="pdf-sign">
-      <div><div>Pemilik / Pemodal,</div><div class="pdf-sign-line">( ........................................ )</div></div>
-      <div><div>Pengurus Lahan / Tambak,</div><div class="pdf-sign-line">( ${esc(mgr.name)} )</div></div>
-    </div>`;
-  setTimeout(() => window.print(), 150);
+  drawCategoryTable('1. Rincian Modal', modalTxs, mModal);
+  drawCategoryTable('2. Rincian Hasil Panen', panenTxs, mPanen);
+  drawCategoryTable('3. Rincian Hutang Pengurus', hutangTxs, mHutang);
+
+  ensureSpace(80);
+  y += 8;
+  const leftSignCenter = ML + CW * 0.25;
+  const rightSignCenter = ML + CW * 0.75;
+  drawText('Pemilik / Pemodal,', leftSignCenter, y + 12, 9.5, false, 'center');
+  drawText('Pengurus Lahan / Tambak,', rightSignCenter, y + 12, 9.5, false, 'center');
+  y += 56;
+  drawLine(leftSignCenter - 75, y, leftSignCenter + 75, y, 0.8, 0.15);
+  drawLine(rightSignCenter - 75, y, rightSignCenter + 75, y, 0.8, 0.15);
+  drawText('( ........................................ )', leftSignCenter, y + 13, 9.5, true, 'center');
+  drawText(`( ${mgr.name} )`, rightSignCenter, y + 13, 9.5, true, 'center');
+
+  if (ops.length > 0) pages.push(ops.join('\n'));
+
+  const objects = [];
+  function addObj(str) {
+    objects.push(str);
+    return objects.length;
+  }
+
+  const catalogId = addObj('');
+  const pagesId = addObj('');
+  const fontRegId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  const fontBoldId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+
+  const pageIds = [];
+  for (const streamContent of pages) {
+    const contentBytes = new TextEncoder().encode(streamContent);
+    const contentId = addObj(`<< /Length ${contentBytes.length} >>\nstream\n${streamContent}\nendstream`);
+    const pageId = addObj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PW.toFixed(2)} ${PH.toFixed(2)}] /Resources << /Font << /F1 ${fontRegId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+    pageIds.push(pageId);
+  }
+
+  objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+  objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
+
+  const encoder = new TextEncoder();
+  const chunks = [];
+  let offset = 0;
+  function pushStr(s) {
+    const b = encoder.encode(s);
+    chunks.push(b);
+    offset += b.length;
+  }
+
+  pushStr('%PDF-1.4\n');
+  const offsets = [0];
+  for (let i = 0; i < objects.length; i++) {
+    offsets.push(offset);
+    pushStr(`${i + 1} 0 obj\n${objects[i]}\nendobj\n`);
+  }
+
+  const xrefOffset = offset;
+  pushStr(`xref\n0 ${objects.length + 1}\n`);
+  pushStr('0000000000 65535 f \n');
+  for (let i = 1; i <= objects.length; i++) {
+    pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+  }
+  pushStr(`trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+  const out = new Uint8Array(offset);
+  let pos = 0;
+  for (const c of chunks) {
+    out.set(c, pos);
+    pos += c.length;
+  }
+  return out;
+}
+
+async function exportManagerPDF(mgrId) {
+  const mgr = state.managers.find(m => m.id === mgrId);
+  if (!mgr) return;
+  try {
+    const pdfBytes = generateManagerPdfBytes(mgr);
+    const cleanName = (mgr.name || 'Pengurus').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const cleanPeriod = formatMonthYearNum(mgr.createdAt).replace('/', '-');
+    const fileName = `Laporan-${cleanName}-${cleanPeriod}.pdf`;
+    const ok = await shareOrDownloadBinaryFile(pdfBytes, fileName, 'application/pdf');
+    if (!ok) {
+      alert('Gagal membuat berkas PDF di perangkat ini.');
+    }
+  } catch (err) {
+    alert('❌ Gagal mengekspor PDF: ' + err.message);
+  }
 }
 
 // ================= MODUL GUDANG =================
