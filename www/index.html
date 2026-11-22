@@ -1870,8 +1870,9 @@ function esc(str) {
 }
 
 // INISIALISASI SAAT APLIKASI DIBUKA
-window.addEventListener('load', () => {
-  if (authSession && authSession.email) {
+window.addEventListener('load', async () => {
+  const handled = await handleOAuthRedirectCallback();
+  if (!handled && authSession && authSession.email) {
     unlockApp();
   }
 });
