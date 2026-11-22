@@ -153,8 +153,8 @@
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .form-full { grid-column: 1 / -1; }
   label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-  input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: #fff; color: var(--text); }
-  input:focus, select:focus { outline: none; border-color: var(--primary); }
+  input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: #fff; color: var(--text); }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
   .total-box { background: var(--primary-light); color: var(--primary-dark); padding: 10px 12px; border-radius: 8px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
 
   .recap-item { border: 1px solid var(--border); border-radius: 9px; padding: 10px; margin-bottom: 8px; cursor: pointer; background: #fafafa; }
@@ -191,11 +191,20 @@
   .empty { text-align: center; color: var(--muted); padding: 24px 12px; font-size: 13px; }
   .hidden { display: none !important; }
 
+  .toast-msg {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.92); color: #fff; padding: 10px 18px;
+    border-radius: 99px; font-size: 12.5px; font-weight: 600; z-index: 200;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25); opacity: 0; pointer-events: none;
+    transition: opacity 0.2s ease; white-space: nowrap;
+  }
+  .toast-msg.show { opacity: 1; }
+
   #pdfPrintArea { display: none; }
   @media print {
     @page { size: A4 portrait; margin: 12mm; }
     body { background: #fff !important; color: #0f172a !important; padding: 0 !important; font-size: 11px !important; }
-    .header, .container, .modal-bg, #loginScreen { display: none !important; }
+    .header, .container, .modal-bg, #loginScreen, .toast-msg { display: none !important; }
     #pdfPrintArea { display: block !important; width: 100%; }
     .pdf-header { border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-start; }
     .pdf-title { font-size: 18px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; }
@@ -499,27 +508,39 @@
 
     <div class="local-backup-box">
       <div style="font-weight:800; font-size:13.5px; color:#0369a1; margin-bottom:8px;">
-        💾 Ekspor & Restore File JSON / CSV Lokal
+        💾 Ekspor & Restore Cadangan Lokal
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
-        <button type="button" class="btn btn-primary" onclick="exportBackupJSON()">⬇️ Unduh JSON</button>
-        <button type="button" class="btn btn-outline" onclick="exportCSV()">📊 Unduh CSV</button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+        <button type="button" class="btn btn-primary" onclick="exportBackupJSON()">⬇️ Ekspor JSON</button>
+        <button type="button" class="btn btn-outline" onclick="exportCSV()">📊 Ekspor CSV</button>
       </div>
+      <button type="button" class="btn btn-outline btn-sm" style="width:100%; margin-bottom:12px;" onclick="copyBackupJSONText()">📋 Salin Teks Cadangan JSON (Clipboard)</button>
+
       <hr style="border:none; border-top:1px dashed #7dd3fc; margin-bottom:12px;">
+
+      <div style="margin-bottom:10px;">
+        <label style="color:#0369a1;">Mode Pemulihan</label>
+        <select id="restoreMode">
+          <option value="replace">Timpa Semua Data</option>
+          <option value="merge">Gabungkan dengan Data Saat Ini</option>
+        </select>
+      </div>
+
       <form onsubmit="handleRestoreFile(event)">
         <div style="margin-bottom:8px;">
           <label style="color:#0369a1;">Pulihkan dari File Cadangan (.json)</label>
-          <input type="file" id="restoreFileInput" accept=".json,application/json" required>
+          <input type="file" id="restoreFileInput" accept="*/*" required>
         </div>
-        <div style="margin-bottom:10px;">
-          <label style="color:#0369a1;">Mode Pemulihan</label>
-          <select id="restoreMode">
-            <option value="replace">Timpa Semua Data</option>
-            <option value="merge">Gabungkan dengan Data Saat Ini</option>
-          </select>
-        </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;">⬆️ Restore File JSON</button>
+        <button type="submit" class="btn btn-primary" style="width:100%; margin-bottom:12px;">⬆️ Restore dari File</button>
       </form>
+
+      <hr style="border:none; border-top:1px dashed #7dd3fc; margin-bottom:10px;">
+
+      <div>
+        <label style="color:#0369a1;">Atau Tempel Teks Cadangan JSON</label>
+        <textarea id="restoreTextInput" rows="3" placeholder='Tempel isi JSON {"app":"agro_aqua_capital",...} di sini lalu ketuk tombol di bawah'></textarea>
+        <button type="button" class="btn btn-outline" style="width:100%; margin-top:6px;" onclick="handleRestoreFromText()">⬆️ Restore dari Teks JSON</button>
+      </div>
     </div>
 
     <button type="button" class="btn btn-outline" style="width:100%;" onclick="closeModal('modalRestore')">Tutup</button>
@@ -654,6 +675,8 @@
   </div>
 </div>
 
+<div id="exitToast" class="toast-msg">Tekan kembali sekali lagi untuk keluar</div>
+
 <script>
 // ================= KONFIGURASI BACKEND & KEAMANAN =================
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz4IDlxG9GP8v5jDg6y3MWB771WGHO8TGaQWWn7REvMmIMibyn2_P9M9Avyo32EJy9X8Q/exec';
@@ -675,7 +698,6 @@ let pendingWhPhotoData = '';
 let selectedWhItemFilter = '';
 let whTypeFilter = 'all';
 let syncTimer = null;
-
 
 // ================= AUTENTIKASI GOOGLE OAUTH2 + CUSTOM URL SCHEME =================
 const GOOGLE_CLIENT_ID = '983703610070-slqlbl5g3r3uebu7rmi4hi0ol9pe4o6o.apps.googleusercontent.com';
@@ -735,6 +757,18 @@ async function processOAuthUrl(urlStr) {
   }
 }
 
+function handleSessionExpired() {
+  localStorage.removeItem(AUTH_KEY);
+  authSession = null;
+  closeModal('modalRestore');
+  document.getElementById('appShell').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  const errEl = document.getElementById('loginErrorMsg');
+  if (errEl) {
+    errEl.textContent = 'Sesi login Google berakhir atau email belum terdaftar. Silakan masuk ulang.';
+  }
+}
+
 function logoutGoogle() {
   if (!confirm('Keluar dari akun Google ini? Pastikan data offline sudah tersinkron terlebih dahulu.')) return;
   localStorage.removeItem(AUTH_KEY);
@@ -743,7 +777,6 @@ function logoutGoogle() {
   document.getElementById('appShell').classList.add('hidden');
   document.getElementById('loginScreen').classList.remove('hidden');
 }
-
 
 function unlockApp() {
   document.getElementById('loginScreen').classList.add('hidden');
@@ -791,18 +824,6 @@ function setModalStatus(msg, color) {
   el.style.color = color || '#166534';
 }
 
-async function refreshTokenIfNeeded() {
-  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GoogleAuth) {
-    try {
-      const res = await window.Capacitor.Plugins.GoogleAuth.refresh();
-      if (res && res.idToken && authSession) {
-        authSession.idToken = res.idToken;
-        localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
-      }
-    } catch (e) {}
-  }
-}
-
 async function pullFromServer(isManual = false) {
   if (!navigator.onLine) {
     setCloudBadge('📴 Mode Offline', 'rgba(220,38,38,0.45)');
@@ -815,7 +836,6 @@ async function pullFromServer(isManual = false) {
   if (isManual) setModalStatus('⏳ Mengambil data terbaru dari Google Sheets...', '#1d4ed8');
 
   try {
-    await refreshTokenIfNeeded();
     const response = await fetch(APPS_SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -824,8 +844,7 @@ async function pullFromServer(isManual = false) {
     const res = await response.json();
 
     if (res && res.status === 'unauthorized') {
-      alert(res.message);
-      logoutGoogle();
+      handleSessionExpired();
       return;
     }
 
@@ -876,7 +895,6 @@ async function pushToServer(isManual = false) {
   if (isManual) setModalStatus('⏳ Mengunggah foto ke Drive & menyimpan ke Sheets...', '#1d4ed8');
 
   try {
-    await refreshTokenIfNeeded();
     const response = await fetch(APPS_SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -885,8 +903,7 @@ async function pushToServer(isManual = false) {
     const res = await response.json();
 
     if (res && res.status === 'unauthorized') {
-      alert(res.message);
-      logoutGoogle();
+      handleSessionExpired();
       return;
     }
 
@@ -913,7 +930,7 @@ async function pushToServer(isManual = false) {
   }
 }
 
-// ================= LOGIKA INTI APLIKASI (SAMA SEPERTI FILE ASLI) =================
+// ================= LOGIKA INTI APLIKASI =================
 function todayISO() {
   const d = new Date();
   const tzOffset = d.getTimezoneOffset() * 60000;
@@ -966,21 +983,98 @@ function saveState(syncToCloud = true) {
   if (syncToCloud) schedulePushToServer();
 }
 
-function exportBackupJSON() {
+// ================= BACKUP & RESTORE (ANDROID WEBVIEW COMPATIBLE) =================
+async function shareOrDownloadTextFile(content, fileName, mimeType) {
+  try {
+    const file = new File([content], fileName, { type: mimeType });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: fileName
+      });
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+  }
+
+  try {
+    const dataUrl = 'data:' + mimeType + ';charset=utf-8,' + encodeURIComponent(content);
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } catch (e) {
+    alert('Gagal mengunduh file otomatis. Gunakan tombol "Salin Teks Cadangan JSON" sebagai alternatif.');
+  }
+}
+
+function buildBackupPayloadString() {
   const payload = { app: 'agro_aqua_capital', version: 9, exportedAt: new Date().toISOString(), data: state };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `backup-agro-aqua-capital-${todayISO()}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return JSON.stringify(payload, null, 2);
+}
+
+async function exportBackupJSON() {
+  const jsonStr = buildBackupPayloadString();
+  await shareOrDownloadTextFile(jsonStr, `backup-agro-aqua-capital-${todayISO()}.json`, 'application/json');
+}
+
+async function copyBackupJSONText() {
+  const jsonStr = buildBackupPayloadString();
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(jsonStr);
+      alert('✅ Teks cadangan JSON berhasil disalin! Silakan tempel dan simpan di catatan/WhatsApp sebagai cadangan.');
+      return;
+    }
+  } catch (e) {}
+  const ta = document.getElementById('restoreTextInput');
+  ta.value = jsonStr;
+  ta.select();
+  document.execCommand('copy');
+  alert('✅ Teks cadangan JSON sudah ditampilkan dan disalin dari kotak teks.');
+}
+
+function applyRestoredJsonString(jsonText) {
+  const parsed = JSON.parse(jsonText);
+  const rawData = (parsed && parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
+  if (!rawData || (!Array.isArray(rawData.managers) && !Array.isArray(rawData.transactions) && !Array.isArray(rawData.warehouseTxs))) {
+    throw new Error('Format JSON bukan cadangan Agro Aqua Capital.');
+  }
+  const incoming = normalizeLoadedData(rawData);
+  const mode = document.getElementById('restoreMode').value;
+
+  if (mode === 'replace') {
+    if (!confirm(`Seluruh data saat ini akan diganti dengan ${incoming.managers.length} pengurus, ${incoming.transactions.length} transaksi, dan ${incoming.warehouseTxs.length} mutasi gudang. Lanjutkan?`)) return false;
+    state = incoming;
+  } else {
+    const mgrMap = new Map(state.managers.map(m => [m.id, m]));
+    incoming.managers.forEach(m => mgrMap.set(m.id, m));
+    state.managers = Array.from(mgrMap.values());
+
+    const txMap = new Map(state.transactions.map(t => [t.id, t]));
+    incoming.transactions.forEach(t => txMap.set(t.id, t));
+    state.transactions = Array.from(txMap.values());
+
+    const whMap = new Map(state.warehouseTxs.map(w => [w.id, w]));
+    incoming.warehouseTxs.forEach(w => whMap.set(w.id, w));
+    state.warehouseTxs = Array.from(whMap.values());
+
+    incoming.savedUnits.forEach(u => registerUnit(u));
+  }
+
+  saveState(true);
+  refreshCurrentView();
+  closeModal('modalRestore');
+  alert(`✅ Data berhasil dipulihkan!\n• Pengurus: ${state.managers.length}\n• Transaksi: ${state.transactions.length}\n• Mutasi Gudang: ${state.warehouseTxs.length}`);
+  return true;
 }
 
 function openRestoreModal() {
   document.getElementById('restoreFileInput').value = '';
+  document.getElementById('restoreTextInput').value = '';
   document.getElementById('restoreMode').value = 'replace';
   const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
   setModalStatus(hasPending ? '⚠️ Ada data offline yang menunggu koneksi internet.' : '✅ Semua data lokal sudah tersinkron.', hasPending ? '#d97706' : '#166534');
@@ -989,35 +1083,36 @@ function openRestoreModal() {
 
 function handleRestoreFile(e) {
   e.preventDefault();
-  const file = document.getElementById('restoreFileInput').files[0];
+  const input = document.getElementById('restoreFileInput');
+  const file = input.files[0];
   if (!file) return alert('Silakan pilih file backup (.json) terlebih dahulu.');
-  const mode = document.getElementById('restoreMode').value;
   const reader = new FileReader();
   reader.onload = function(ev) {
     try {
-      const parsed = JSON.parse(ev.target.result);
-      const rawData = (parsed && parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
-      const incoming = normalizeLoadedData(rawData);
-      if (mode === 'replace') {
-        if (!confirm('Seluruh data akan diganti dengan data dari file JSON. Lanjutkan?')) return;
-        state = incoming;
-      } else {
-        const mgrMap = new Map(state.managers.map(m => [m.id, m]));
-        incoming.managers.forEach(m => mgrMap.set(m.id, m));
-        state.managers = Array.from(mgrMap.values());
-        const txMap = new Map(state.transactions.map(t => [t.id, t]));
-        incoming.transactions.forEach(t => txMap.set(t.id, t));
-        state.transactions = Array.from(txMap.values());
-        const whMap = new Map(state.warehouseTxs.map(w => [w.id, w]));
-        incoming.warehouseTxs.forEach(w => whMap.set(w.id, w));
-        state.warehouseTxs = Array.from(whMap.values());
-      }
-      saveState(true);
-      refreshCurrentView();
-      closeModal('modalRestore');
-    } catch (err) { alert('Gagal membaca file JSON.'); }
+      applyRestoredJsonString(ev.target.result);
+    } catch (err) {
+      alert('❌ Gagal memulihkan file: ' + err.message);
+    } finally {
+      input.value = '';
+    }
+  };
+  reader.onerror = function() {
+    alert('❌ File tidak dapat dibaca oleh perangkat.');
+    input.value = '';
   };
   reader.readAsText(file);
+}
+
+function handleRestoreFromText() {
+  const txt = document.getElementById('restoreTextInput').value.trim();
+  if (!txt) return alert('Silakan tempel teks cadangan JSON terlebih dahulu.');
+  try {
+    if (applyRestoredJsonString(txt)) {
+      document.getElementById('restoreTextInput').value = '';
+    }
+  } catch (err) {
+    alert('❌ Format teks JSON tidak valid: ' + err.message);
+  }
 }
 
 function formatMonthYearNum(createdAtStr) {
@@ -1853,7 +1948,7 @@ function viewPhoto(id, source) {
 
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-function exportCSV() {
+async function exportCSV() {
   const rows = [['Sektor', 'Pengurus', 'Periode', 'Lokasi', 'Tanggal Mulai', 'Lama Berjalan', 'Kategori', 'Tanggal Transaksi', 'Keterangan', 'Ukuran', 'Jumlah', 'Satuan', 'Harga Satuan', 'Total', 'Link Foto Drive']];
   state.transactions.forEach(t => {
     const m = state.managers.find(x => x.id === t.managerId);
@@ -1861,20 +1956,95 @@ function exportCSV() {
     const photoLink = (t.photo && String(t.photo).startsWith('http')) ? t.photo : '-';
     rows.push([m.sector, `"${m.name}"`, `"${formatMonthYearNum(m.createdAt)}"`, `"${m.location}"`, m.createdAt || '-', `"${formatDurationText(m.createdAt)}"`, t.type, t.date, `"${t.desc}"`, `"${t.size || '-'}"`, t.qty, `"${t.unit}"`, t.price, t.qty * t.price, `"${photoLink}"`]);
   });
-  const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'agro-aqua-capital-' + todayISO() + '.csv';
-  a.click();
+  const csvContent = rows.map(r => r.join(',')).join('\n');
+  await shareOrDownloadTextFile(csvContent, `agro-aqua-capital-${todayISO()}.csv`, 'text/csv');
 }
 
 function esc(str) {
   return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 }
 
-// INISIALISASI SAAT APLIKASI DIBUKA
+// ================= TOMBOL BACK ANDROID (TUTUP MODAL / KEMBALI / BACK 2X KELUAR) =================
+let lastBackPressTime = 0;
 
+function showExitToast() {
+  const toast = document.getElementById('exitToast');
+  if (!toast) return;
+  toast.classList.add('show');
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+function setupAndroidBackHandler() {
+  if (!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App)) return;
+  const AppPlugin = window.Capacitor.Plugins.App;
+
+  AppPlugin.addListener('backButton', () => {
+    const modals = ['modalPhoto', 'modalEditTx', 'modalEditManager', 'modalManager', 'modalRestore'];
+    for (const id of modals) {
+      const el = document.getElementById(id);
+      if (el && el.classList.contains('open')) {
+        closeModal(id);
+        return;
+      }
+    }
+
+    if (currentManagerId) {
+      backToList();
+      return;
+    }
+
+    const now = Date.now();
+    if (now - lastBackPressTime < 2000) {
+      AppPlugin.exitApp();
+    } else {
+      lastBackPressTime = now;
+      showExitToast();
+    }
+  });
+}
+
+// ================= GESER (SWIPE) KIRI/KANAN UNTUK PINDAH SEKTOR =================
+(function setupSectorSwipe() {
+  const SECTORS = ['perikanan', 'pertanian', 'gudang'];
+  let startX = 0;
+  let startY = 0;
+
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    if (!e.changedTouches || e.changedTouches.length !== 1) return;
+    const appShell = document.getElementById('appShell');
+    if (!appShell || appShell.classList.contains('hidden')) return;
+    if (document.querySelector('.modal-bg.open')) return;
+    if (currentManagerId) return;
+
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      const idx = SECTORS.indexOf(currentSector);
+      if (idx === -1) return;
+      if (dx < 0 && idx < SECTORS.length - 1) {
+        switchSector(SECTORS[idx + 1]);
+      } else if (dx > 0 && idx > 0) {
+        switchSector(SECTORS[idx - 1]);
+      }
+    }
+  }, { passive: true });
+})();
+
+// ================= INISIALISASI SAAT APLIKASI DIBUKA =================
 window.addEventListener('load', async () => {
+  setupAndroidBackHandler();
+
   const handled = await processOAuthUrl(window.location.href);
   if (!handled && authSession && authSession.email) {
     unlockApp();
@@ -1895,8 +2065,6 @@ window.addEventListener('load', async () => {
     } catch (e) {}
   }
 });
-
-
 </script>
 </body>
 </html>
