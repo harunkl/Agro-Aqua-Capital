@@ -1,16 +1,13 @@
 {
   "name": "agro-aqua-capital",
   "version": "1.0.0",
-  "description": "Manajemen Usaha Perikanan, Pertanian & Gudang Offline-First",
-  "scripts": {
-    "build": "echo 'Static web ready'"
-  },
+  "description": "Aplikasi Pencatatan Modal, Panen & Bagi Hasil Perikanan & Pertanian",
   "dependencies": {
-    "@capacitor/android": "6.1.2",
-    "@capacitor/app": "6.0.1",
-    "@capacitor/core": "6.1.2"
-  },
-  "devDependencies": {
-    "@capacitor/cli": "6.1.2"
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/app": "^6.0.1",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/filesystem": "^6.0.1",
+    "@capacitor/share": "^6.0.1"
   }
 }
