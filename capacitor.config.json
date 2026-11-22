@@ -1,0 +1,13 @@
+{
+  "appId": "com.agroaqua.capital",
+  "appName": "Agro Aqua Capital",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "GoogleAuth": {
+      "scopes": ["profile", "email"],
+      "serverClientId": "GANTI_DENGAN_WEB_CLIENT_ID_GOOGLE_ANDA.apps.googleusercontent.com",
+      "forceCodeForRefreshToken": true
+    }
+  }
+}

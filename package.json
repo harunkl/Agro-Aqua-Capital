@@ -1,0 +1,17 @@
+{
+  "name": "agro-aqua-capital",
+  "version": "1.0.0",
+  "description": "Manajemen Usaha Perikanan, Pertanian & Gudang Offline-First",
+  "scripts": {
+    "build": "echo 'Static web ready'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/network": "^6.0.2",
+    "@codetrix-studio/capacitor-google-auth": "^3.4.0-rc.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
