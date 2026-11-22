@@ -676,8 +676,7 @@ let selectedWhItemFilter = '';
 let whTypeFilter = 'all';
 let syncTimer = null;
 
-// ================= AUTENTIKASI GOOGLE NATIVE =================
-// ================= AUTENTIKASI GOOGLE OAUTH2 (BEBAS ERROR SHA-1) =================
+// ================= AUTENTIKASI GOOGLE OAUTH2 REDIRECT =================
 const GOOGLE_CLIENT_ID = '983703610070-slqlbl5g3r3uebu7rmi4hi0ol9pe4o6o.apps.googleusercontent.com';
 
 function loadAuthSession() {
@@ -693,43 +692,47 @@ function loginWithGoogle() {
     errEl.textContent = 'Koneksi internet diperlukan khusus untuk login pertama kali.';
     return;
   }
-  if (!window.google || !google.accounts || !google.accounts.oauth2) {
-    errEl.textContent = 'Memuat layanan Google... Silakan tunggu 2 detik lalu ketuk tombol lagi.';
-    return;
-  }
+  errEl.textContent = 'Mengalihkan ke halaman masuk Google...';
+  const redirectUri = encodeURIComponent('https://localhost');
+  const scope = encodeURIComponent('email profile openid');
+  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${GOOGLE_CLIENT_ID}&redirect_uri=${redirectUri}&response_type=token&scope=${scope}&prompt=select_account`;
+  window.location.href = authUrl;
+}
 
-  errEl.textContent = 'Membuka jendela masuk Akun Google...';
-  const client = google.accounts.oauth2.initTokenClient({
-    client_id: GOOGLE_CLIENT_ID,
-    scope: 'email profile openid',
-    callback: async (tokenResponse) => {
-      if (tokenResponse.error) {
-        errEl.textContent = 'Login dibatalkan: ' + tokenResponse.error;
-        return;
-      }
-      try {
-        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-          headers: { Authorization: 'Bearer ' + tokenResponse.access_token }
-        });
-        const profile = await res.json();
-        if (!profile.email) {
-          errEl.textContent = 'Gagal membaca profil email Google.';
-          return;
-        }
-        authSession = {
-          email: profile.email,
-          name: profile.name || profile.email,
-          idToken: tokenResponse.access_token
-        };
-        localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
-        errEl.textContent = '';
-        unlockApp();
-      } catch (e) {
-        errEl.textContent = 'Gagal memverifikasi akun: ' + e.message;
-      }
+async function handleOAuthRedirectCallback() {
+  const hash = window.location.hash;
+  if (!hash || !hash.includes('access_token=')) return false;
+
+  const params = new URLSearchParams(hash.substring(1));
+  const accessToken = params.get('access_token');
+  if (!accessToken) return false;
+
+  const errEl = document.getElementById('loginErrorMsg');
+  errEl.textContent = 'Memverifikasi akun Google...';
+  history.replaceState(null, '', window.location.pathname);
+
+  try {
+    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: 'Bearer ' + accessToken }
+    });
+    const profile = await res.json();
+    if (!profile.email) {
+      errEl.textContent = 'Gagal membaca profil email Google.';
+      return false;
     }
-  });
-  client.requestAccessToken();
+    authSession = {
+      email: profile.email,
+      name: profile.name || profile.email,
+      idToken: accessToken
+    };
+    localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
+    errEl.textContent = '';
+    unlockApp();
+    return true;
+  } catch (e) {
+    errEl.textContent = 'Gagal memverifikasi akun: ' + e.message;
+    return false;
+  }
 }
 
 function logoutGoogle() {
@@ -1876,6 +1879,7 @@ window.addEventListener('load', async () => {
     unlockApp();
   }
 });
+
 </script>
 </body>
 </html>
