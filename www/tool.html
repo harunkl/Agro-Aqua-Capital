@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Tool Bawon & Panen - Agro Aqua Capital</title>
+<title>Tool Bawon, Panen & Scan - Agro Aqua Capital</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -71,8 +72,8 @@
   .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
   .card-title { font-size: 15px; font-weight: 700; }
 
-  .sub-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 14px; background: #e2e8f0; padding: 4px; border-radius: 10px; }
-  .sub-tab { border: none; padding: 9px; border-radius: 8px; font-weight: 700; font-size: 13px; background: transparent; color: var(--muted); cursor: pointer; }
+  .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; background: #e2e8f0; padding: 4px; border-radius: 10px; }
+  .sub-tab { border: none; padding: 9px 4px; border-radius: 8px; font-weight: 700; font-size: 12.5px; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
   .sub-tab.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
 
   .btn {
@@ -81,6 +82,7 @@
     transition: transform 0.1s ease, opacity 0.15s ease;
   }
   .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14); }
   .btn-sheets { background: #0f9d58; color: #fff; }
   .btn-sheets-light { background: #e6f4ea; border: 1px solid #ceead6; color: #137333; }
@@ -145,6 +147,50 @@
     background: #fee2e2; border-color: #dc2626; color: #b91c1c;
   }
   .temp-stats-line { font-size: 12px; color: var(--text); line-height: 1.5; }
+
+  /* SCAN OCR STYLES */
+  .scan-source-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .scan-source-btn {
+    border: 1.5px dashed var(--primary); background: var(--primary-light); color: var(--primary-dark);
+    border-radius: 10px; padding: 12px 10px; font-weight: 700; font-size: 13px;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  }
+  .scan-source-btn:active { transform: scale(0.98); background: #e0e7ff; }
+  .scan-preview-box {
+    background: #0f172a; border-radius: 10px; padding: 8px; text-align: center; position: relative;
+  }
+  .scan-preview-box img {
+    max-width: 100%; max-height: 210px; border-radius: 7px; object-fit: contain; display: block; margin: 0 auto;
+  }
+  .scan-progress-box {
+    background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px;
+  }
+  .scan-progress-bar {
+    height: 7px; background: #dbeafe; border-radius: 99px; overflow: hidden; margin-top: 6px;
+  }
+  .scan-progress-fill {
+    height: 100%; width: 0%; background: var(--primary); transition: width 0.2s ease;
+  }
+  .scan-edit-list {
+    display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;
+  }
+  .scan-edit-row {
+    display: flex; align-items: center; gap: 6px; background: #fff;
+    border: 1px solid #cbd5e1; border-radius: 8px; padding: 5px 8px;
+  }
+  .scan-row-num {
+    min-width: 24px; height: 24px; border-radius: 6px; background: var(--primary-light);
+    color: var(--primary-dark); font-size: 11px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .scan-edit-input {
+    border: none !important; padding: 4px 6px !important; font-size: 15px !important;
+    font-weight: 800 !important; text-align: right; color: var(--text); box-shadow: none !important;
+  }
+  .scan-total-banner {
+    background: #0f172a; color: #fff; border-radius: 10px; padding: 10px 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
 
   .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; -webkit-overflow-scrolling: touch; }
   .tool-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
@@ -221,7 +267,7 @@
         </div>
         <div style="min-width:0;">
           <h1>Agro Aqua Capital</h1>
-          <small>Alat Hitung Timbangan Bawon & Panen</small>
+          <small>Alat Hitung Timbangan Bawon, Panen & Scan</small>
         </div>
       </div>
       <div class="header-actions">
@@ -241,6 +287,7 @@
     <div class="sub-tabs">
       <button type="button" id="tabToolBawon" class="sub-tab active" onclick="switchToolSubTab('bawon')">⚖️ Bawon</button>
       <button type="button" id="tabToolPanen" class="sub-tab" onclick="switchToolSubTab('panen')">🌾 Panen</button>
+      <button type="button" id="tabToolScan" class="sub-tab" onclick="switchToolSubTab('scan')">📷 Scan</button>
     </div>
 
     <!-- SUB-MENU 1: BAWON -->
@@ -301,7 +348,7 @@
           <div class="card-title">Rekap Hasil Bawon</div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn btn-pdf btn-sm" onclick="exportBawonPDF()">📄 PDF</button>
-            <button type="button" class="btn btn-json btn-sm" onclick="openToolsBackupModal('bawon')">💾 JSON</button>
+            <button type="button" class="btn btn-json btn-sm" onclick="openToolsBackupModal()">💾 JSON</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="clearAllBawon()">🗑️ Hapus</button>
           </div>
         </div>
@@ -370,7 +417,7 @@
           <div class="card-title">Rekap Timbangan Panen</div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn btn-pdf btn-sm" onclick="exportPanenPDF()">📄 PDF</button>
-            <button type="button" class="btn btn-json btn-sm" onclick="openToolsBackupModal('panen')">💾 JSON</button>
+            <button type="button" class="btn btn-json btn-sm" onclick="openToolsBackupModal()">💾 JSON</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="clearAllPanenTool()">🗑️ Hapus</button>
           </div>
         </div>
@@ -386,6 +433,109 @@
             </thead>
             <tbody id="panenTableBody"></tbody>
             <tfoot id="panenTableFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-MENU 3: SCAN ANGKA FOTO / KAMERA (KHUSUS LOKAL PERANGKAT) -->
+    <div id="toolScanSection" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📷 Scan & Jumlahkan Angka dari Foto</div>
+        </div>
+        <div class="form-grid">
+          <div class="form-full">
+            <label>Keterangan / Catatan Nota</label>
+            <input type="text" id="scanToolKet" placeholder="Misal: Nota Timbangan / Catatan Lapangan" autocomplete="off">
+          </div>
+
+          <div class="form-full">
+            <label>Ambil Foto atau Pilih Gambar</label>
+            <input type="file" id="scanCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleScanFileSelected(event)">
+            <input type="file" id="scanGalleryInput" accept="image/*" class="hidden" onchange="handleScanFileSelected(event)">
+            <div class="scan-source-grid">
+              <button type="button" class="scan-source-btn" onclick="document.getElementById('scanCameraInput').click()">
+                <span style="font-size:20px;">📷</span>
+                <span>Ambil dari Kamera</span>
+              </button>
+              <button type="button" class="scan-source-btn" onclick="document.getElementById('scanGalleryInput').click()">
+                <span style="font-size:20px;">🖼️</span>
+                <span>Pilih dari Galeri</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Pratinjau Foto -->
+          <div id="scanPreviewWrap" class="form-full hidden">
+            <div class="scan-preview-box">
+              <img id="scanPreviewImg" alt="Pratinjau Foto Scan">
+              <div style="display:flex; gap:6px; justify-content:center; margin-top:8px;">
+                <button type="button" id="btnRescanPhoto" class="btn btn-primary btn-sm" onclick="rescanCurrentImage()">🔄 Scan Ulang Foto Ini</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="clearScanPhoto()">✕ Hapus Foto</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status & Progress OCR -->
+          <div id="scanProgressWrap" class="form-full hidden">
+            <div class="scan-progress-box">
+              <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; color:#1e40af;">
+                <span id="scanStatusLabel">Mempersiapkan pemindai...</span>
+                <span id="scanPercentLabel">0%</span>
+              </div>
+              <div class="scan-progress-bar">
+                <div id="scanProgressFill" class="scan-progress-fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kolom Edit Angka Hasil Scan -->
+          <div class="form-full">
+            <div class="temp-weights-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px; flex-wrap:wrap;">
+                <span style="font-size:12px; font-weight:800; color:var(--primary-dark);">Kolom Angka Hasil Scan (Ketuk angka untuk edit):</span>
+                <div style="display:flex; gap:5px;">
+                  <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px; font-size:11px;" onclick="addManualScanRow()">+ Tambah Baris</button>
+                  <button type="button" class="btn btn-danger btn-sm" style="padding:3px 8px; font-size:11px;" onclick="clearScanNumbers()">Reset</button>
+                </div>
+              </div>
+
+              <div id="scanEditList" class="scan-edit-list"></div>
+
+              <div class="scan-total-banner">
+                <div>
+                  <div style="font-size:11px; color:#94a3b8; font-weight:700;">JUMLAH TOTAL (<span id="scanCountLabel">0</span> angka)</div>
+                  <div style="font-size:11px; color:#cbd5e1;">Periksa & koreksi jika ada salah baca</div>
+                </div>
+                <div id="scanTotalValue" style="font-size:24px; font-weight:800; color:#38bdf8;">0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-full">
+            <button type="button" class="btn btn-primary" style="width:100%; padding:11px;" onclick="saveScanToolEntry()">💾 Simpan ke Tabel Rekap Scan</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Rekap Hasil Scan Angka</div>
+          <button type="button" class="btn btn-danger btn-sm" onclick="clearAllScanTool()">🗑️ Hapus</button>
+        </div>
+        <div class="table-wrap">
+          <table class="tool-table">
+            <thead>
+              <tr>
+                <th>Keterangan</th>
+                <th>Rincian Angka</th>
+                <th class="num-col">Jumlah Total</th>
+                <th style="text-align:center;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="scanTableBody"></tbody>
+            <tfoot id="scanTableFoot"></tfoot>
           </table>
         </div>
       </div>
@@ -428,7 +578,7 @@
     </div>
   </div>
 
-  <!-- MODAL BACKUP & RESTORE JSON -->
+  <!-- MODAL BACKUP & RESTORE JSON (BAWON & PANEN) -->
   <div id="modalToolsBackup" class="modal-bg">
     <div class="modal-box">
       <div class="modal-top-bar">
@@ -480,15 +630,20 @@
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx885on5naRgQ91P1PqRF4GVYXzjHZkfqhjpT-EzdkSH98HA_3kQHGrDQze-3FqqJjM4g/exec';
 const STORAGE_KEY = 'agroaqua_offline_bagihasil_v4';
 const TOOLS_STORAGE_KEY = 'agroaqua_tools_local_v1';
+const SCAN_LOCAL_KEY = 'agroaqua_scan_local_only_v1';
 const AUTH_KEY = 'agroaqua_google_auth_session';
 const PENDING_SYNC_KEY = 'agroaqua_has_unsynced_changes';
 const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 let authSession = loadAuthSession();
 let toolsState = loadToolsState();
+let scanLocalList = loadScanLocalList();
 let currentToolSubTab = 'bawon';
 let tempBawonWeights = [];
 let tempPanenWeights = [];
+let tempScanNumbers = [];
+let currentScanDataUrl = '';
+let isScanningOCR = false;
 let expandedBawonIds = new Set();
 let syncTimer = null;
 
@@ -552,7 +707,25 @@ function closeModal(id) {
   if (el) el.classList.remove('open');
 }
 
-// ================= SINKRONISASI STATE LOKAL & GOOGLE DRIVE/SHEETS =================
+// ================= PENYIMPANAN KHUSUS SCAN (LOKAL SAJA, TANPA SYNC CLOUD) =================
+function loadScanLocalList() {
+  try {
+    const raw = localStorage.getItem(SCAN_LOCAL_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  return [];
+}
+
+function saveScanLocalList() {
+  try {
+    localStorage.setItem(SCAN_LOCAL_KEY, JSON.stringify(scanLocalList));
+  } catch (e) {}
+}
+
+// ================= SINKRONISASI STATE LOKAL & GOOGLE DRIVE/SHEETS (BAWON & PANEN) =================
 function getFullUnifiedState() {
   let mainState = {
     managers: [],
@@ -824,15 +997,21 @@ function switchToolSubTab(tab) {
   currentToolSubTab = tab;
   document.getElementById('tabToolBawon').classList.toggle('active', tab === 'bawon');
   document.getElementById('tabToolPanen').classList.toggle('active', tab === 'panen');
+  document.getElementById('tabToolScan').classList.toggle('active', tab === 'scan');
+
   document.getElementById('toolBawonSection').classList.toggle('hidden', tab !== 'bawon');
   document.getElementById('toolPanenSection').classList.toggle('hidden', tab !== 'panen');
+  document.getElementById('toolScanSection').classList.toggle('hidden', tab !== 'scan');
 
   if (tab === 'bawon') {
     renderTempBawonWeights();
     renderBawonTable();
-  } else {
+  } else if (tab === 'panen') {
     renderTempPanenWeights();
     renderPanenTable();
+  } else {
+    renderScanEditList();
+    renderScanTable();
   }
 }
 
@@ -1176,6 +1355,298 @@ function renderPanenTable() {
   `;
 }
 
+// ================= ALAT 3: SCAN ANGKA DARI KAMERA / GALERI (LOKAL SAJA) =================
+function handleScanFileSelected(e) {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    currentScanDataUrl = ev.target.result;
+    document.getElementById('scanPreviewImg').src = currentScanDataUrl;
+    document.getElementById('scanPreviewWrap').classList.remove('hidden');
+    runOcrOnDataUrl(currentScanDataUrl);
+  };
+  reader.readAsDataURL(file);
+}
+
+function rescanCurrentImage() {
+  if (!currentScanDataUrl || isScanningOCR) return;
+  runOcrOnDataUrl(currentScanDataUrl);
+}
+
+function clearScanPhoto() {
+  currentScanDataUrl = '';
+  document.getElementById('scanPreviewImg').src = '';
+  document.getElementById('scanPreviewWrap').classList.add('hidden');
+  document.getElementById('scanProgressWrap').classList.add('hidden');
+}
+
+function preprocessImageForOcr(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1800;
+      let w = img.width;
+      let h = img.height;
+      if (w < 900 && h < 900) {
+        const scale = 1.6;
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      } else if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+      const contrast = 1.45;
+      const intercept = 128 * (1 - contrast);
+
+      for (let i = 0; i < data.length; i += 4) {
+        const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        const adjusted = Math.min(255, Math.max(0, gray * contrast + intercept));
+        data[i] = adjusted;
+        data[i + 1] = adjusted;
+        data[i + 2] = adjusted;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function extractNumbersFromOcrText(text) {
+  if (!text) return [];
+  const normalized = text
+    .replace(/[Oo]/g, '0')
+    .replace(/[lI|]/g, '1')
+    .replace(/[Ss]/g, '5')
+    .replace(/[Bb]/g, '8');
+
+  const matches = normalized.match(/-?\d+(?:[.,]\d+)*/g) || [];
+  const results = [];
+
+  for (let token of matches) {
+    if (/^-?\d{1,3}(\.\d{3})+$/.test(token)) {
+      token = token.replace(/\./g, '');
+    } else if (/^-?\d{1,3}(,\d{3})+$/.test(token)) {
+      token = token.replace(/,/g, '');
+    } else {
+      token = token.replace(/,/g, '.');
+    }
+
+    const num = parseFloat(token);
+    if (!isNaN(num)) {
+      results.push(num);
+    }
+  }
+  return results;
+}
+
+async function runOcrOnDataUrl(dataUrl) {
+  if (typeof Tesseract === 'undefined') {
+    alert('Pustaka pemindai (Tesseract.js) belum termuat. Pastikan internet aktif saat pertama kali memuat halaman, atau tambahkan angka manual.');
+    return;
+  }
+
+  isScanningOCR = true;
+  const progWrap = document.getElementById('scanProgressWrap');
+  const statusLbl = document.getElementById('scanStatusLabel');
+  const pctLbl = document.getElementById('scanPercentLabel');
+  const fillEl = document.getElementById('scanProgressFill');
+  const rescanBtn = document.getElementById('btnRescanPhoto');
+
+  progWrap.classList.remove('hidden');
+  if (rescanBtn) rescanBtn.disabled = true;
+  statusLbl.textContent = 'Mempertajam gambar...';
+  pctLbl.textContent = '10%';
+  fillEl.style.width = '10%';
+
+  try {
+    const processedDataUrl = await preprocessImageForOcr(dataUrl);
+    const result = await Tesseract.recognize(processedDataUrl, 'eng', {
+      tessedit_char_whitelist: '0123456789.,-',
+      logger: (m) => {
+        if (m.status === 'recognizing text') {
+          const pct = Math.min(99, Math.max(15, Math.round((m.progress || 0) * 100)));
+          statusLbl.textContent = 'Membaca angka pada gambar...';
+          pctLbl.textContent = pct + '%';
+          fillEl.style.width = pct + '%';
+        } else if (m.status) {
+          statusLbl.textContent = 'Menyiapkan mesin OCR...';
+        }
+      }
+    });
+
+    fillEl.style.width = '100%';
+    pctLbl.textContent = '100%';
+
+    const extracted = extractNumbersFromOcrText(result && result.data ? result.data.text : '');
+    if (extracted.length > 0) {
+      tempScanNumbers = extracted;
+      statusLbl.textContent = `✅ Ditemukan ${extracted.length} angka. Silakan periksa & edit jika perlu.`;
+    } else {
+      statusLbl.textContent = '⚠️ Tidak ada angka yang terbaca jelas. Coba foto ulang atau tambah baris manual.';
+    }
+    renderScanEditList();
+  } catch (err) {
+    statusLbl.textContent = '❌ Gagal memindai: ' + (err.message || err);
+  } finally {
+    isScanningOCR = false;
+    if (rescanBtn) rescanBtn.disabled = false;
+  }
+}
+
+function addManualScanRow() {
+  tempScanNumbers.push(0);
+  renderScanEditList();
+  const inputs = document.querySelectorAll('#scanEditList .scan-edit-input');
+  if (inputs.length > 0) {
+    const last = inputs[inputs.length - 1];
+    last.focus();
+    last.select();
+  }
+}
+
+function updateScanNumberAt(idx, rawVal) {
+  const val = parseDecimalInput(rawVal);
+  tempScanNumbers[idx] = isNaN(val) ? 0 : val;
+  updateScanTotalSummary();
+}
+
+function removeScanNumberAt(idx) {
+  tempScanNumbers.splice(idx, 1);
+  renderScanEditList();
+}
+
+function clearScanNumbers() {
+  tempScanNumbers = [];
+  renderScanEditList();
+}
+
+function updateScanTotalSummary() {
+  const validNums = tempScanNumbers.filter(n => !isNaN(Number(n)));
+  const total = validNums.reduce((s, v) => s + (Number(v) || 0), 0);
+  document.getElementById('scanCountLabel').textContent = validNums.length;
+  document.getElementById('scanTotalValue').textContent = fmtNum(total);
+}
+
+function renderScanEditList() {
+  const listEl = document.getElementById('scanEditList');
+  if (tempScanNumbers.length === 0) {
+    listEl.innerHTML = `<div style="text-align:center; color:var(--muted); font-size:12px; padding:12px 6px;">Belum ada angka. Ambil foto dari kamera/galeri atau klik <b>+ Tambah Baris</b>.</div>`;
+    updateScanTotalSummary();
+    return;
+  }
+
+  listEl.innerHTML = tempScanNumbers.map((num, idx) => `
+    <div class="scan-edit-row">
+      <span class="scan-row-num">${idx + 1}</span>
+      <input type="number" step="any" inputmode="decimal" class="scan-edit-input"
+        value="${num}"
+        oninput="updateScanNumberAt(${idx}, this.value)"
+        placeholder="0">
+      <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px;" onclick="removeScanNumberAt(${idx})">✕</button>
+    </div>
+  `).join('');
+
+  updateScanTotalSummary();
+}
+
+function saveScanToolEntry() {
+  const ket = (document.getElementById('scanToolKet').value || '').trim() || 'Scan Angka';
+  const cleanedNumbers = tempScanNumbers
+    .map(n => Number(n) || 0)
+    .filter(n => n !== 0);
+
+  if (cleanedNumbers.length === 0) {
+    alert('Belum ada angka valid untuk disimpan. Scan foto atau isi minimal 1 angka.');
+    return;
+  }
+
+  const total = cleanedNumbers.reduce((s, v) => s + v, 0);
+
+  scanLocalList.push({
+    id: 'sc_' + Date.now(),
+    ket,
+    numbers: [...cleanedNumbers],
+    total
+  });
+
+  saveScanLocalList();
+  tempScanNumbers = [];
+  document.getElementById('scanToolKet').value = '';
+  clearScanPhoto();
+  renderScanEditList();
+  renderScanTable();
+}
+
+function deleteScanToolRow(id) {
+  if (!confirm('Hapus baris hasil scan ini?')) return;
+  scanLocalList = scanLocalList.filter(r => r.id !== id);
+  saveScanLocalList();
+  renderScanTable();
+}
+
+function clearAllScanTool() {
+  if (scanLocalList.length === 0) return;
+  if (!confirm('Hapus seluruh rekap hasil Scan?')) return;
+  scanLocalList = [];
+  saveScanLocalList();
+  renderScanTable();
+}
+
+function renderScanTable() {
+  const tbody = document.getElementById('scanTableBody');
+  const tfoot = document.getElementById('scanTableFoot');
+  const list = scanLocalList || [];
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" class="empty">Belum ada data hasil scan tersimpan.</td></tr>`;
+    tfoot.innerHTML = '';
+    return;
+  }
+
+  let grandTotal = 0;
+
+  tbody.innerHTML = list.map(r => {
+    grandTotal += Number(r.total) || 0;
+    const detailStr = Array.isArray(r.numbers) && r.numbers.length > 0
+      ? formatWeightExpression(r.numbers)
+      : fmtNum(r.total);
+    return `
+      <tr>
+        <td style="font-weight:700;">${esc(r.ket)}</td>
+        <td><div class="weight-detail-list">${detailStr}</div></td>
+        <td class="num-col" style="font-weight:800; color:${r.total < 0 ? '#dc2626' : '#059669'};">${fmtNum(r.total)}</td>
+        <td style="text-align:center;">
+          <button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px;" onclick="deleteScanToolRow('${r.id}')">✕</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  tfoot.innerHTML = `
+    <tr>
+      <td>TOTAL (${list.length})</td>
+      <td></td>
+      <td class="num-col">${fmtNum(grandTotal)}</td>
+      <td></td>
+    </tr>
+  `;
+}
+
 // ================= EKSPOR & SHARE NATIVE CAPACITOR + BROWSER FALLBACK =================
 function uint8ToBase64(uint8Bytes) {
   let binary = '';
@@ -1233,7 +1704,7 @@ async function shareOrDownloadTextFile(content, fileName, mimeType) {
   }
 }
 
-// ================= BACKUP & RESTORE JSON =================
+// ================= BACKUP & RESTORE JSON (BAWON & PANEN) =================
 function buildToolsJsonPayload(scope) {
   const data = {};
   if (scope === 'bawon' || scope === 'all') data.bawonList = toolsState.bawonList || [];
@@ -1345,7 +1816,7 @@ function handleToolsRestoreText() {
   }
 }
 
-// ================= GENERATOR PDF A4 OFFLINE =================
+// ================= GENERATOR PDF A4 OFFLINE (BAWON & PANEN) =================
 function pdfSafeText(str) {
   return String(str || '')
     .replace(/—|–|−/g, '-')
@@ -1678,13 +2149,15 @@ function setupAndroidBackHandler() {
 
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
       if (dx < 0) {
-        // Swipe ke kiri: pindah dari Bawon ke Panen
         if (currentToolSubTab === 'bawon') {
           switchToolSubTab('panen');
+        } else if (currentToolSubTab === 'panen') {
+          switchToolSubTab('scan');
         }
       } else {
-        // Swipe ke kanan: pindah dari Panen ke Bawon, atau dari Bawon kembali ke Gudang
-        if (currentToolSubTab === 'panen') {
+        if (currentToolSubTab === 'scan') {
+          switchToolSubTab('panen');
+        } else if (currentToolSubTab === 'panen') {
           switchToolSubTab('bawon');
         } else {
           window.location.href = 'index.html?sector=gudang';
