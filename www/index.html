@@ -25,9 +25,23 @@
     --primary: var(--fish);
     --primary-light: var(--fish-light);
     --primary-dark: var(--fish-dark);
+    --header-bg-img: url('assets/banner-perikanan.png');
+    --header-overlay: rgba(2, 132, 199, 0.52), rgba(15, 23, 42, 0.68);
   }
-  body.theme-farm { --primary: var(--farm); --primary-light: var(--farm-light); --primary-dark: var(--farm-dark); }
-  body.theme-warehouse { --primary: var(--wh); --primary-light: var(--wh-light); --primary-dark: var(--wh-dark); }
+  body.theme-farm {
+    --primary: var(--farm);
+    --primary-light: var(--farm-light);
+    --primary-dark: var(--farm-dark);
+    --header-bg-img: url('assets/banner-pertanian.png');
+    --header-overlay: rgba(5, 150, 105, 0.48), rgba(15, 23, 42, 0.68);
+  }
+  body.theme-warehouse {
+    --primary: var(--wh);
+    --primary-light: var(--wh-light);
+    --primary-dark: var(--wh-dark);
+    --header-bg-img: url('assets/banner-gudang.png');
+    --header-overlay: rgba(180, 83, 9, 0.50), rgba(15, 23, 42, 0.70);
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: var(--bg); color: var(--text); padding-bottom: 40px; font-size: 14px; }
 
@@ -54,41 +68,45 @@
   }
   .btn-google:active { background: #f8fafc; }
 
+  /* HEADER DENGAN BANNER SEBAGAI LATAR BELAKANG */
   .header {
-    background: var(--primary); color: #fff; padding: 12px 16px 14px;
-    position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 8px rgba(0,0,0,0.14);
+    background: linear-gradient(180deg, var(--header-overlay)), var(--header-bg-img), var(--primary);
+    background-size: cover, cover, auto;
+    background-position: center, center, center;
+    background-repeat: no-repeat;
+    color: #fff; padding: 14px 16px 15px;
+    position: sticky; top: 0; z-index: 30;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.24);
   }
-  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 11px; gap: 8px; }
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
   .brand-box { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .app-logo-badge {
-    width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
-    background: #fff; padding: 2px; box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+    background: #fff; padding: 2px; box-shadow: 0 3px 8px rgba(0,0,0,0.28);
     display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
-  .header h1 { font-size: 16px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
-  .header small { font-size: 11px; opacity: 0.92; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .header h1 { font-size: 17px; font-weight: 800; line-height: 1.2; white-space: nowrap; text-shadow: 0 1px 4px rgba(0,0,0,0.65); }
+  .header small { font-size: 11px; opacity: 0.96; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
   .header-actions { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
   .cloud-pill {
-    background: rgba(255,255,255,0.2); color: #fff; font-size: 10.5px; font-weight: 700;
-    padding: 4px 8px; border-radius: 99px; display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(4px);
+    border: 1px solid rgba(255,255,255,0.25); color: #fff;
+    font-size: 10.5px; font-weight: 700; padding: 4px 8px; border-radius: 99px;
+    display: inline-flex; align-items: center; gap: 4px;
   }
-  .sector-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: rgba(0,0,0,0.18); padding: 4px; border-radius: 10px; }
+  .sector-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: rgba(15, 23, 42, 0.46); backdrop-filter: blur(4px);
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 4px; border-radius: 10px;
+  }
   .sector-btn {
     border: none; padding: 9px 6px; border-radius: 8px; font-weight: 700; font-size: 12px;
-    cursor: pointer; background: transparent; color: rgba(255,255,255,0.88); transition: 0.2s;
+    cursor: pointer; background: transparent; color: #fff; transition: 0.2s;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.45);
   }
-  .sector-btn.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
+  .sector-btn.active { background: #fff; color: var(--primary-dark); text-shadow: none; box-shadow: 0 2px 6px rgba(0,0,0,0.22); }
   .container { max-width: 780px; margin: 0 auto; padding: 14px; }
-
-  /* BANNER SEKTOR ATAS (GAMBAR ASSETS) */
-  .sector-banner {
-    border-radius: 14px; margin-bottom: 14px; overflow: hidden;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12); background: var(--card);
-    border: 1px solid var(--border);
-  }
-  .sector-banner img {
-    width: 100%; height: auto; max-height: 165px; object-fit: cover; display: block;
-  }
 
   .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
   @media(min-width: 600px) { .summary-grid { grid-template-columns: repeat(4, 1fr); } }
@@ -256,7 +274,7 @@
       </div>
       <div class="header-actions">
         <span id="cloudSyncBadge" class="cloud-pill">⏳ Cek Koneksi...</span>
-        <button class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="openRestoreModal()">💾 Sync & Akun</button>
+        <button class="btn btn-sm" style="background:rgba(15,23,42,0.52);border:1px solid rgba(255,255,255,0.25);color:#fff;" onclick="openRestoreModal()">💾 Sync & Akun</button>
       </div>
     </div>
     <div class="sector-tabs">
@@ -269,7 +287,6 @@
   <div class="container">
     <!-- VIEW 1: DAFTAR PENGURUS SEKTOR -->
     <div id="viewList">
-      <div id="sectorBannerSlot"></div>
       <div class="summary-grid" id="sectorSummary"></div>
       <div class="card">
         <div class="card-header">
@@ -395,7 +412,6 @@
 
     <!-- VIEW 3: MENU GUDANG -->
     <div id="viewWarehouse" class="hidden">
-      <div id="warehouseBannerSlot"></div>
       <div class="summary-grid" id="whSummary" style="grid-template-columns: repeat(3, 1fr);"></div>
 
       <div class="card">
@@ -712,21 +728,6 @@ let selectedWhItemFilter = '';
 let whTypeFilter = 'all';
 let syncTimer = null;
 
-// ================= RENDER BANNER SEKTOR ATAS (GAMBAR ASSETS) =================
-function renderSectorBanner(sector) {
-  const files = {
-    perikanan: 'assets/banner-perikanan.png',
-    pertanian: 'assets/banner-pertanian.png',
-    gudang: 'assets/banner-gudang.png'
-  };
-  const src = files[sector] || files.perikanan;
-  return `
-    <div class="sector-banner">
-      <img src="${src}" alt="Banner ${sector}" onerror="this.parentElement.style.display='none'">
-    </div>
-  `;
-}
-
 // ================= AUTENTIKASI GOOGLE OAUTH2 + CUSTOM URL SCHEME =================
 const GOOGLE_CLIENT_ID = '983703610070-slqlbl5g3r3uebu7rmi4hi0ol9pe4o6o.apps.googleusercontent.com';
 const OAUTH_REDIRECT_URI = 'https://harunkl.github.io/redirect.html';
@@ -819,13 +820,13 @@ function unlockApp() {
       pullFromServer(false);
     }
   } else {
-    setCloudBadge('📴 Mode Offline', 'rgba(220,38,38,0.45)');
+    setCloudBadge('📴 Mode Offline', 'rgba(220,38,38,0.55)');
   }
 }
 
 // ================= DETEKSI ONLINE / OFFLINE & SYNC OTOMATIS =================
 window.addEventListener('online', () => {
-  setCloudBadge('🔄 Menyambungkan...', 'rgba(245,158,11,0.45)');
+  setCloudBadge('🔄 Menyambungkan...', 'rgba(245,158,11,0.55)');
   if (localStorage.getItem(PENDING_SYNC_KEY) === 'true') {
     pushToServer(false);
   } else {
@@ -835,7 +836,7 @@ window.addEventListener('online', () => {
 
 window.addEventListener('offline', () => {
   const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
-  setCloudBadge(hasPending ? '📴 Offline (Antre Sync)' : '📴 Mode Offline', 'rgba(220,38,38,0.45)');
+  setCloudBadge(hasPending ? '📴 Offline (Antre Sync)' : '📴 Mode Offline', 'rgba(220,38,38,0.55)');
 });
 
 function setCloudBadge(text, bg) {
@@ -854,13 +855,13 @@ function setModalStatus(msg, color) {
 
 async function pullFromServer(isManual = false) {
   if (!navigator.onLine) {
-    setCloudBadge('📴 Mode Offline', 'rgba(220,38,38,0.45)');
+    setCloudBadge('📴 Mode Offline', 'rgba(220,38,38,0.55)');
     if (isManual) setModalStatus('📴 Tidak ada koneksi internet. Aplikasi berjalan di mode offline.', '#dc2626');
     return;
   }
   if (!authSession) return;
 
-  setCloudBadge('⏳ Memuat Cloud...', 'rgba(255,255,255,0.22)');
+  setCloudBadge('⏳ Memuat Cloud...', 'rgba(15,23,42,0.5)');
   if (isManual) setModalStatus('⏳ Mengambil data terbaru dari Google Drive...', '#1d4ed8');
 
   try {
@@ -881,20 +882,20 @@ async function pullFromServer(isManual = false) {
       state = normalizeLoadedData(raw);
       saveState(false);
       refreshCurrentView();
-      setCloudBadge('☁️ Tersinkron', 'rgba(16,185,129,0.35)');
+      setCloudBadge('☁️ Tersinkron', 'rgba(16,185,129,0.55)');
       if (isManual) {
         setModalStatus('✅ Data berhasil dimuat (Sync: ' + (res.lastSync || 'terbaru') + ')', '#047857');
         alert('Data & foto berhasil dimuat dari Google Drive!');
       }
     } else if (res && res.status === 'empty') {
-      setCloudBadge('☁️ Cloud Siap', 'rgba(255,255,255,0.22)');
+      setCloudBadge('☁️ Cloud Siap', 'rgba(15,23,42,0.5)');
       if (isManual) setModalStatus('Belum ada data di Google Drive.', '#64748b');
     } else {
-      setCloudBadge('⚠️ Gagal Muat', 'rgba(220,38,38,0.45)');
+      setCloudBadge('⚠️ Gagal Muat', 'rgba(220,38,38,0.55)');
       if (isManual) setModalStatus('❌ ' + (res ? res.message : 'Gagal memuat data.'), '#dc2626');
     }
   } catch (err) {
-    setCloudBadge('📴 Offline / Gangguan', 'rgba(220,38,38,0.45)');
+    setCloudBadge('📴 Offline / Gangguan', 'rgba(220,38,38,0.55)');
     if (isManual) setModalStatus('❌ Gagal terhubung ke server: ' + err.message, '#dc2626');
   }
 }
@@ -902,10 +903,10 @@ async function pullFromServer(isManual = false) {
 function schedulePushToServer() {
   localStorage.setItem(PENDING_SYNC_KEY, 'true');
   if (!navigator.onLine) {
-    setCloudBadge('📴 Offline (Antre Sync)', 'rgba(217,119,6,0.65)');
+    setCloudBadge('📴 Offline (Antre Sync)', 'rgba(217,119,6,0.75)');
     return;
   }
-  setCloudBadge('⏳ Menyimpan...', 'rgba(245,158,11,0.45)');
+  setCloudBadge('⏳ Menyimpan...', 'rgba(245,158,11,0.55)');
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => pushToServer(false), 800);
 }
@@ -913,13 +914,13 @@ function schedulePushToServer() {
 async function pushToServer(isManual = false) {
   if (!navigator.onLine) {
     localStorage.setItem(PENDING_SYNC_KEY, 'true');
-    setCloudBadge('📴 Offline (Antre Sync)', 'rgba(217,119,6,0.65)');
+    setCloudBadge('📴 Offline (Antre Sync)', 'rgba(217,119,6,0.75)');
     if (isManual) setModalStatus('📴 Anda sedang offline. Data sudah tersimpan di HP dan akan otomatis terkirim saat online.', '#d97706');
     return;
   }
   if (!authSession) return;
 
-  setCloudBadge('⏳ Mengunggah...', 'rgba(245,158,11,0.45)');
+  setCloudBadge('⏳ Mengunggah...', 'rgba(245,158,11,0.55)');
   if (isManual) setModalStatus('⏳ Mengunggah data & foto ke Google Drive...', '#1d4ed8');
 
   try {
@@ -942,18 +943,18 @@ async function pushToServer(isManual = false) {
         saveState(false);
         refreshCurrentView();
       }
-      setCloudBadge('☁️ Tersinkron', 'rgba(16,185,129,0.35)');
+      setCloudBadge('☁️ Tersinkron', 'rgba(16,185,129,0.55)');
       if (isManual) {
         setModalStatus('✅ Tersimpan ke Google Drive & Sheets (' + res.lastSync + ')', '#047857');
         alert('Data berhasil disinkronkan ke Google Drive & Sheets!');
       }
     } else {
-      setCloudBadge('⚠️ Antre Sync', 'rgba(220,38,38,0.45)');
+      setCloudBadge('⚠️ Antre Sync', 'rgba(220,38,38,0.55)');
       const msg = res ? res.message : 'Gagal menyimpan data.';
       if (isManual) setModalStatus('❌ ' + msg, '#dc2626');
     }
   } catch (err) {
-    setCloudBadge('⚠️ Gagal Sync', 'rgba(220,38,38,0.45)');
+    setCloudBadge('⚠️ Gagal Sync', 'rgba(220,38,38,0.55)');
     if (isManual) setModalStatus('❌ Gagal terhubung ke server: ' + (err.message || err), '#dc2626');
   }
 }
@@ -1464,7 +1465,6 @@ function switchSector(sector) {
   if (sector === 'gudang') {
     document.getElementById('viewList').classList.add('hidden');
     document.getElementById('viewWarehouse').classList.remove('hidden');
-    document.getElementById('warehouseBannerSlot').innerHTML = renderSectorBanner('gudang');
     document.getElementById('whDate').value = todayISO();
     refreshUnitDropdown('whUnitSelect', 'whUnitCustom');
     updateWhTypeUI();
@@ -1485,7 +1485,6 @@ function backToList() {
 }
 
 function renderSectorList() {
-  document.getElementById('sectorBannerSlot').innerHTML = renderSectorBanner(currentSector);
   const mgrs = state.managers.filter(m => m.sector === currentSector);
   const mgrIds = new Set(mgrs.map(m => m.id));
   const txs = state.transactions.filter(t => mgrIds.has(t.managerId));
