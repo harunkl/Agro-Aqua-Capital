@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ "main", "master" ]
   workflow_dispatch:
 
 jobs:
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Kode
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -18,34 +18,77 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Setup Java JDK 17
+      - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install Dependensi & Tambah Platform Android
+      - name: Install dependencies & add Android platform
         run: |
           npm install
           npx cap add android
-          npx cap sync android
 
-      - name: Konfigurasi Permission & Custom URL Scheme
+      - name: Apply Custom Launcher Icon from www/assets/icon.png
         run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" \/>\n    <uses-permission android:name="android.permission.CAMERA" \/>\n    <application/' $MANIFEST
+          pip install pillow
+          python3 - << 'EOF'
+          import os, shutil
+          from PIL import Image
 
-          DEEPLINK='<intent-filter>\n          <action android:name="android.intent.action.VIEW" \/>\n          <category android:name="android.intent.category.DEFAULT" \/>\n          <category android:name="android.intent.category.BROWSABLE" \/>\n          <data android:scheme="com.agroaqua.capital" android:host="oauth" \/>\n        <\/intent-filter>\n      <\/activity>'
-          sed -i "s/<\/activity>/$DEEPLINK/" $MANIFEST
+          src_icon = "www/assets/icon.png"
+          if not os.path.exists(src_icon):
+              raise FileNotFoundError("File www/assets/icon.png tidak ditemukan!")
+
+          img = Image.open(src_icon).convert("RGBA")
+          res_dir = "android/app/src/main/res"
+          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
+          if os.path.exists(anydpi):
+              shutil.rmtree(anydpi)
+
+          densities = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, px in densities.items():
+              out_dir = os.path.join(res_dir, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              resized = img.resize((px, px), Image.LANCZOS)
+              resized.save(os.path.join(out_dir, "ic_launcher.png"))
+              resized.save(os.path.join(out_dir, "ic_launcher_round.png"))
+          EOF
+
+      - name: Configure Android OAuth Deep Link & Sync Capacitor
+        run: |
+          python3 -c '
+          with open("android/app/src/main/AndroidManifest.xml", "r") as f:
+              content = f.read()
+          intent_filter = """
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.agroaqua.capital" />
+            </intent-filter>
+          """
+          if "com.agroaqua.capital" not in content:
+              content = content.replace("</activity>", intent_filter + "\n        </activity>", 1)
+          with open("android/app/src/main/AndroidManifest.xml", "w") as f:
+              f.write(content)
+          '
+          npx cap sync android
 
       - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug
 
-      - name: Upload File APK Siap Instal
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AgroAquaCapital-APK
+          name: Agro-Aqua-Capital-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
