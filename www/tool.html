@@ -433,7 +433,7 @@
       </div>
     </div>
 
-    <!-- SUB-MENU 3: SCAN ANGKA FOTO / KAMERA (AI VISION + OFFLINE FALLBACK, LOKAL PERANGKAT) -->
+    <!-- SUB-MENU 3: SCAN ANGKA FOTO / KAMERA (MISTRAL AI + OFFLINE FALLBACK, LOKAL PERANGKAT) -->
     <div id="toolScanSection" class="hidden">
       <div class="card">
         <div class="card-header">
@@ -464,7 +464,7 @@
           <div class="form-full">
             <label>Mesin Pemindai</label>
             <select id="scanEngineMode" onchange="if(currentScanDataUrl) rescanCurrentImage();">
-              <option value="ai">✨ AI Vision (Akurat untuk Tulisan Tangan & Buku Bergaris)</option>
+              <option value="mistral">✨ Mistral AI (Pixtral Vision & OCR Tulisan Tangan)</option>
               <option value="offline">📴 Offline Lokal (Tesseract + Hapus Garis Buku)</option>
             </select>
           </div>
@@ -623,11 +623,11 @@
   </div>
 
 <script>
-// ================= KONFIGURASI BACKEND & STORAGE TERPADU DENGAN INDEX.HTML =================
+// ================= KONFIGURASI BACKEND, MISTRAL AI & STORAGE TERPADU =================
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx885on5naRgQ91P1PqRF4GVYXzjHZkfqhjpT-EzdkSH98HA_3kQHGrDQze-3FqqJjM4g/exec';
 
-// GANTI URL DI BAWAH INI DENGAN URL WEB APP PROYEK SCAN OCR BARU ANDA
-const SCAN_OCR_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzLh8TmjpQejLBgpkv4doU4RgK6aospNm9IvmEyHW1eMF8haW81dOBGRoQILbaXMSh7/exec';
+// TEMPEL API KEY MISTRAL AI DARI https://console.mistral.ai/api-keys/
+const MISTRAL_API_KEY = 'mstrl_UcLneFBW9cArNNfkxuhWB9uBqV2mpWb2_1lPpgl';
 
 const STORAGE_KEY = 'agroaqua_offline_bagihasil_v4';
 const TOOLS_STORAGE_KEY = 'agroaqua_tools_local_v1';
@@ -1356,7 +1356,11 @@ function renderPanenTable() {
   `;
 }
 
-// ================= ALAT 3: SCAN ANGKA DARI KAMERA / GALERI (AI VISION + OFFLINE FALLBACK) =================
+// ================= ALAT 3: SCAN ANGKA DARI KAMERA / GALERI (MISTRAL AI + OFFLINE FALLBACK) =================
+function cekMistralValid() {
+  return Boolean(MISTRAL_API_KEY && MISTRAL_API_KEY.trim().length > 15 && !MISTRAL_API_KEY.includes('TEMPEL_API_KEY'));
+}
+
 function setScanStatusMessage(msg) {
   const wrap = document.getElementById('scanStatusWrap');
   const lbl = document.getElementById('scanStatusLabel');
@@ -1381,7 +1385,7 @@ function compressImageForScan(dataUrl, maxDim = 1200) {
       canvas.height = h;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, w, h);
-      resolve(canvas.toDataURL('image/jpeg', 0.85));
+      resolve(canvas.toDataURL('image/jpeg', 0.88));
     };
     img.onerror = () => resolve(dataUrl);
     img.src = dataUrl;
@@ -1415,40 +1419,138 @@ function clearScanPhoto() {
   document.getElementById('scanStatusWrap').classList.add('hidden');
 }
 
-// PEMINDAI 1: AI VISION (GEMINI VIA APPS SCRIPT BARU)
-// PEMINDAI 1: AI VISION (GEMINI VIA APPS SCRIPT BARU)
-async function scanWithAiVision(dataUrl) {
-  if (!SCAN_OCR_SCRIPT_URL || SCAN_OCR_SCRIPT_URL.includes('TEMPEL_URL')) {
-    throw new Error('URL Web App Scan OCR belum diisi di tool.html');
+function parseNumberTokensFromText(rawText) {
+  const tokens = String(rawText || '').split(/[\n\s+]+/).filter(Boolean);
+  const nums = [];
+  for (let t of tokens) {
+    if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) {
+      t = t.replace(/\./g, '');
+    } else if (/^-?\d{1,3}(,\d{3})+$/.test(t)) {
+      t = t.replace(/,/g, '');
+    } else {
+      t = t.replace(/,/g, '.');
+    }
+    const cleaned = t.replace(/[^0-9.-]/g, '');
+    const val = parseFloat(cleaned);
+    if (!isNaN(val) && isFinite(val)) nums.push(val);
   }
-  if (!authSession || !authSession.email) {
-    throw new Error('Sesi akun tidak ditemukan');
+  return nums;
+}
+
+// PEMINDAI 1: MISTRAL AI (PIXTRAL VISION + MISTRAL DOCUMENT OCR)
+async function scanWithMistralAI(dataUrl) {
+  if (!cekMistralValid()) {
+    throw new Error('API Key Mistral AI belum diisi di tool.html');
   }
 
-  setScanStatusMessage('⏳ Mengirim foto ke AI Vision...');
   const compressed = await compressImageForScan(dataUrl, 1200);
   const parts = compressed.split(',');
   const mimeType = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
   const base64Data = parts[1];
+  const dataUri = `data:${mimeType};base64,${base64Data}`;
 
-  const response = await fetch(SCAN_OCR_SCRIPT_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({
-      email: authSession.email,
-      idToken: authSession.idToken || '',
-      mimeType: mimeType,
-      imageBase64: base64Data
-    })
-  });
+  const prompt = `Ini adalah foto catatan timbangan atau daftar angka tulisan tangan (bisa di buku bergaris atau nota).
+Terdapat angka per baris atau penjumlahan per baris seperti "66 + 67" atau "60 + 56 + 34".
+Pisahkan setiap angka berat/nilai yang dipisahkan oleh tanda "+" atau baris baru menjadi elemen terpisah.
+Abaikan garis buku, coretan, atau nomor urut di pinggir.
+Kembalikan HANYA array JSON murni berisi semua angka secara berurutan dari atas ke bawah, kiri ke kanan.
+Contoh: [38, 66, 67, 64, 62]`;
 
-  const res = await response.json();
-  if (res && res.status === 'success' && Array.isArray(res.numbers)) {
-    return res.numbers.map(n => Number(n)).filter(n => !isNaN(n));
+  const visionModels = ['pixtral-12b-2409', 'mistral-small-latest', 'pixtral-large-latest'];
+  let lastErr = null;
+
+  for (const modelName of visionModels) {
+    try {
+      setScanStatusMessage(`⏳ Memindai dengan Mistral (${modelName})...`);
+      const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${MISTRAL_API_KEY.trim()}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: modelName,
+          temperature: 0.1,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'text', text: prompt },
+              { type: 'image_url', image_url: dataUri }
+            ]
+          }]
+        })
+      });
+
+      if (!response.ok) {
+        const errBody = await response.json().catch(() => ({}));
+        throw new Error(errBody.message || errBody.error?.message || `HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      const content = data && data.choices && data.choices[0] && data.choices[0].message
+        ? data.choices[0].message.content
+        : '';
+      const rawStr = Array.isArray(content)
+        ? content.map(c => (c && c.text) || '').join('\n')
+        : String(content || '');
+
+      const match = rawStr.match(/\[[\s\S]*?\]/);
+      if (match) {
+        const arr = JSON.parse(match[0]);
+        if (Array.isArray(arr)) {
+          const parsedNums = arr.map(n => parseDecimalInput(n)).filter(n => !isNaN(n));
+          if (parsedNums.length > 0) {
+            return { numbers: parsedNums, label: `Mistral ${modelName}` };
+          }
+        }
+      }
+
+      const fallbackNums = parseNumberTokensFromText(rawStr);
+      if (fallbackNums.length > 0) {
+        return { numbers: fallbackNums, label: `Mistral ${modelName}` };
+      }
+
+      throw new Error('Tidak ada angka terbaca dari respon model');
+    } catch (err) {
+      lastErr = err;
+    }
   }
-  throw new Error(res && res.message ? res.message : 'Respon AI tidak valid');
-}
 
+  // Cadangan endpoint Mistral Document OCR jika model chat vision gagal
+  try {
+    setScanStatusMessage('⏳ Memindai dengan Mistral Document OCR...');
+    const ocrRes = await fetch('https://api.mistral.ai/v1/ocr', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${MISTRAL_API_KEY.trim()}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: 'mistral-ocr-latest',
+        document: {
+          type: 'image_url',
+          image_url: dataUri
+        }
+      })
+    });
+
+    if (!ocrRes.ok) {
+      const errOcr = await ocrRes.json().catch(() => ({}));
+      throw new Error(errOcr.message || errOcr.error?.message || `OCR HTTP ${ocrRes.status}`);
+    }
+
+    const ocrData = await ocrRes.json();
+    const markdownText = (ocrData.pages || []).map(p => p.markdown || '').join('\n');
+    const ocrNums = parseNumberTokensFromText(markdownText);
+    if (ocrNums.length > 0) {
+      return { numbers: ocrNums, label: 'Mistral OCR' };
+    }
+  } catch (ocrErr) {
+    lastErr = ocrErr;
+  }
+
+  throw lastErr || new Error('Gagal memanggil Mistral AI');
+}
 
 // PEMINDAI 2: OFFLINE TESSERACT + PENGHAPUS GARIS BUKU & PEMISAH TANDA +
 function removeNotebookLinesAndBinarize(dataUrl) {
@@ -1524,20 +1626,7 @@ async function scanWithOfflineTesseract(dataUrl) {
     tessedit_char_whitelist: '0123456789+.,-'
   });
   const text = (result && result.data && result.data.text) ? result.data.text : '';
-  const tokens = text.split(/[\s+]+/).filter(Boolean);
-  const nums = [];
-  for (let t of tokens) {
-    if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) {
-      t = t.replace(/\./g, '');
-    } else if (/^-?\d{1,3}(,\d{3})+$/.test(t)) {
-      t = t.replace(/,/g, '');
-    } else {
-      t = t.replace(/,/g, '.');
-    }
-    const val = parseFloat(t);
-    if (!isNaN(val)) nums.push(val);
-  }
-  return nums;
+  return parseNumberTokensFromText(text);
 }
 
 async function runOcrOnDataUrl(dataUrl) {
@@ -1548,19 +1637,24 @@ async function runOcrOnDataUrl(dataUrl) {
 
   try {
     let extracted = [];
-    let usedEngine = 'AI Vision';
+    let usedEngine = 'Mistral AI';
     let fallbackNote = '';
 
-    if (mode === 'ai' && navigator.onLine) {
+    if (mode === 'mistral' && navigator.onLine) {
       try {
-        extracted = await scanWithAiVision(dataUrl);
+        const aiRes = await scanWithMistralAI(dataUrl);
+        extracted = aiRes.numbers;
+        usedEngine = aiRes.label;
       } catch (aiErr) {
         usedEngine = 'Offline Fallback';
-        fallbackNote = ` (AI gagal: ${aiErr.message})`;
+        fallbackNote = ` (${aiErr.message})`;
         extracted = await scanWithOfflineTesseract(dataUrl);
       }
     } else {
       usedEngine = 'Offline Lokal';
+      if (mode === 'mistral' && !navigator.onLine) {
+        fallbackNote = ' (perangkat offline)';
+      }
       extracted = await scanWithOfflineTesseract(dataUrl);
     }
 
@@ -1578,7 +1672,6 @@ async function runOcrOnDataUrl(dataUrl) {
     if (rescanBtn) rescanBtn.disabled = false;
   }
 }
-
 
 function addManualScanRow() {
   tempScanNumbers.push(0);
