@@ -201,7 +201,6 @@
     outline: none; border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
   }
-  .field-hint { font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
   .total-box { background: var(--primary-light); color: var(--primary-dark); padding: 10px 12px; border-radius: 9px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
 
   .recap-item { border: 1px solid var(--border); border-radius: 9px; padding: 10px; margin-bottom: 8px; cursor: pointer; background: #fafafa; }
@@ -347,7 +346,7 @@
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <button class="btn btn-outline btn-sm" onclick="backToList()">← Kembali</button>
             <button class="btn btn-edit btn-sm" onclick="openEditManagerModal()">✏️ Edit</button>
-            <button class="btn btn-pdf btn-sm" onclick="exportManagerPDF(currentManagerId)">📄 Ekspor PDF</button>
+            <button class="btn btn-pdf btn-sm" onclick="exportManagerPDF(currentManagerId)">📄 PDF</button>
             <button class="btn btn-danger btn-sm" onclick="deleteCurrentManager()">🗑️ Hapus</button>
           </div>
           <div style="text-align:right; margin-left:auto;">
@@ -385,12 +384,11 @@
               <label id="txDescLabel">Keterangan / Jenis Item (Modal)</label>
               <input type="text" id="txDescInput" list="txDescDatalist" placeholder="Ketik keterangan..." autocomplete="off" required>
               <datalist id="txDescDatalist"></datalist>
-              <div id="txDescHint" class="field-hint">Ketik untuk melihat item modal tersimpan, atau tulis nama baru.</div>
             </div>
             <div id="sizeFieldWrap" class="hidden">
               <label id="sizeFieldLabel">Ukuran</label>
-              <select id="txSizeSelect" onchange="handleSizeChange('txSizeSelect', 'txSizeCustom')"></select>
-              <input type="text" id="txSizeCustom" class="hidden" placeholder="Ketik ukuran baru (misal: Size 4 / 50 kg)" style="margin-top:6px;">
+              <input type="text" id="txSizeInput" list="txSizeDatalist" placeholder="Ketik ukuran..." autocomplete="off">
+              <datalist id="txSizeDatalist"></datalist>
             </div>
             <div>
               <label>Jumlah (Qty)</label>
@@ -398,8 +396,8 @@
             </div>
             <div>
               <label>Satuan</label>
-              <select id="txUnitSelect" class="hidden" onchange="handleUnitChange('txUnitSelect', 'txUnitCustom')"></select>
-              <input type="text" id="txUnitCustom" placeholder="Ketik satuan (misal: kg / sak)">
+              <input type="text" id="txUnitInput" list="txUnitDatalist" placeholder="Ketik satuan..." autocomplete="off" required>
+              <datalist id="txUnitDatalist"></datalist>
             </div>
             <div>
               <label>Harga Satuan (Rp)</label>
@@ -487,8 +485,7 @@
             </div>
             <div>
               <label>Satuan</label>
-              <select id="whUnitSelect" class="hidden" onchange="handleUnitChange('whUnitSelect', 'whUnitCustom')"></select>
-              <input type="text" id="whUnitCustom" placeholder="Ketik satuan (misal: sak / liter)">
+              <input type="text" id="whUnitInput" list="txUnitDatalist" placeholder="Ketik satuan..." autocomplete="off" required>
             </div>
             <div class="form-full">
               <label id="whNoteLabel">Keterangan / Asal Barang</label>
@@ -689,12 +686,10 @@
             <label id="editTxDescLabel">Keterangan / Jenis Item</label>
             <input type="text" id="editTxDescInput" list="editTxDescDatalist" placeholder="Ketik keterangan..." autocomplete="off" required>
             <datalist id="editTxDescDatalist"></datalist>
-            <div id="editTxDescHint" class="field-hint">Saran muncul sesuai jenis catatan; ketik baru untuk menambah.</div>
           </div>
           <div id="editSizeFieldWrap" class="hidden">
             <label id="editSizeFieldLabel">Ukuran</label>
-            <select id="editTxSizeSelect" onchange="handleSizeChange('editTxSizeSelect', 'editTxSizeCustom')"></select>
-            <input type="text" id="editTxSizeCustom" class="hidden" placeholder="Ketik ukuran baru" style="margin-top:6px;">
+            <input type="text" id="editTxSizeInput" list="txSizeDatalist" placeholder="Ketik ukuran..." autocomplete="off">
           </div>
           <div>
             <label>Jumlah (Qty)</label>
@@ -702,8 +697,7 @@
           </div>
           <div>
             <label>Satuan</label>
-            <select id="editTxUnitSelect" class="hidden" onchange="handleUnitChange('editTxUnitSelect', 'editTxUnitCustom')"></select>
-            <input type="text" id="editTxUnitCustom" placeholder="Ketik satuan">
+            <input type="text" id="editTxUnitInput" list="txUnitDatalist" placeholder="Ketik satuan..." autocomplete="off" required>
           </div>
           <div>
             <label>Harga Satuan (Rp)</label>
@@ -1023,11 +1017,12 @@ function todayISO() {
 
 function refreshCurrentView() {
   if (currentSector === 'gudang') {
+    refreshUnitDatalist('txUnitDatalist');
     renderWarehouse();
   } else if (currentManagerId) {
     refreshDescDatalist('txDescDatalist', currentSubTab);
-    refreshSizeDropdown('txSizeSelect', 'txSizeCustom');
-    refreshUnitDropdown('txUnitSelect', 'txUnitCustom');
+    refreshSizeDatalist('txSizeDatalist');
+    refreshUnitDatalist('txUnitDatalist');
     renderDetail();
   } else {
     renderSectorList();
@@ -1043,7 +1038,6 @@ function normalizeLoadedData(parsed) {
 
   const txs = Array.isArray(parsed.transactions) ? parsed.transactions : [];
 
-  // Migrasi savedDescs lama jika ada
   if (Array.isArray(parsed.savedDescs) && parsed.savedDescs.length > 0) {
     parsed.savedDescs.forEach(d => {
       const cleanD = String(d || '').trim();
@@ -1065,7 +1059,6 @@ function normalizeLoadedData(parsed) {
     });
   }
 
-  // Pastikan seluruh keterangan di transaksi masuk ke daftar sesuai tipenya masing-masing
   txs.forEach(t => {
     const tp = (t.type === 'panen' || t.type === 'hutang') ? t.type : 'modal';
     const d = String(t.desc || '').trim();
@@ -1185,7 +1178,7 @@ async function shareOrDownloadTextFile(content, fileName, mimeType) {
 }
 
 function buildBackupPayloadString() {
-  const payload = { app: 'agro_aqua_capital', version: 13, exportedAt: new Date().toISOString(), data: state };
+  const payload = { app: 'agro_aqua_capital', version: 14, exportedAt: new Date().toISOString(), data: state };
   return JSON.stringify(payload, null, 2);
 }
 
@@ -1340,7 +1333,7 @@ function rp(num) {
   return (val < 0 ? '-Rp ' : 'Rp ') + Math.abs(val).toLocaleString('id-ID');
 }
 
-// ================= KETERANGAN TERPISAH PER JENIS (MODAL / PANEN / HUTANG) =================
+// ================= KETERANGAN TERPISAH PER JENIS + UKURAN & SATUAN OTOMATIS =================
 function registerDescByType(type, rawDesc) {
   const tp = (type === 'panen' || type === 'hutang') ? type : 'modal';
   const desc = (rawDesc || '').trim();
@@ -1368,11 +1361,6 @@ function updateDescFieldLabels(type) {
     panen: 'Keterangan / Jenis Item (Panen)',
     hutang: 'Keterangan / Jenis Item (Hutang)'
   };
-  const hintMap = {
-    modal: 'Ketik untuk melihat riwayat item modal (misal: Pakan, Benih, Pupuk), atau tulis item baru.',
-    panen: 'Ketik untuk melihat riwayat item panen (misal: Bandeng, Gabah), atau tulis item baru.',
-    hutang: 'Ketik untuk melihat riwayat keterangan hutang, atau tulis keterangan baru.'
-  };
   const badgeMap = {
     modal: 'KHUSUS MODAL',
     panen: 'KHUSUS PANEN',
@@ -1385,124 +1373,45 @@ function updateDescFieldLabels(type) {
   };
 
   const lbl = document.getElementById('txDescLabel');
-  const hint = document.getElementById('txDescHint');
   const badge = document.getElementById('formTypeBadge');
   const inp = document.getElementById('txDescInput');
   if (lbl) lbl.textContent = labelMap[tp];
-  if (hint) hint.textContent = hintMap[tp];
   if (badge) badge.textContent = badgeMap[tp];
   if (inp) inp.placeholder = placeholderMap[tp];
 }
 
-// ================= DROPDOWN UKURAN & SATUAN =================
 function registerSize(rawSize) {
   const sz = (rawSize || '').trim();
   if (!sz) return '';
+  if (!Array.isArray(state.savedSizes)) state.savedSizes = [];
   const existing = state.savedSizes.find(s => s.toLowerCase() === sz.toLowerCase());
   if (existing) return existing;
   state.savedSizes.push(sz);
   return sz;
 }
 
-function refreshSizeDropdown(selectId, customId, selectedVal) {
-  const sel = document.getElementById(selectId);
-  const customInput = document.getElementById(customId);
-  if (!sel || !customInput) return;
+function refreshSizeDatalist(datalistId) {
+  const dl = document.getElementById(datalistId);
+  if (!dl) return;
   const list = state.savedSizes || [];
-  let html = `<option value="">-- Tanpa Ukuran (Opsional) --</option>`;
-  html += list.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
-  html += `<option value="__custom__">+ Tulis ukuran baru...</option>`;
-  sel.innerHTML = html;
-
-  const trimmed = (selectedVal || '').trim();
-  if (!trimmed) {
-    sel.value = '';
-    handleSizeChange(selectId, customId);
-  } else {
-    const match = list.find(s => s.toLowerCase() === trimmed.toLowerCase());
-    if (match) {
-      sel.value = match;
-      handleSizeChange(selectId, customId);
-    } else {
-      sel.value = '__custom__';
-      handleSizeChange(selectId, customId);
-      customInput.value = trimmed;
-    }
-  }
-}
-
-function handleSizeChange(selectId, customId) {
-  const sel = document.getElementById(selectId);
-  const customInput = document.getElementById(customId);
-  if (sel.value === '__custom__') {
-    customInput.classList.remove('hidden');
-  } else {
-    customInput.classList.add('hidden');
-    customInput.value = '';
-  }
-}
-
-function readSizeValue(selectId, customId) {
-  const sel = document.getElementById(selectId);
-  if (!sel) return '';
-  if (sel.value === '__custom__') return document.getElementById(customId).value.trim();
-  return sel.value.trim();
+  dl.innerHTML = list.map(s => `<option value="${esc(s)}"></option>`).join('');
 }
 
 function registerUnit(rawUnit) {
   const unit = (rawUnit || '').trim();
   if (!unit) return '';
+  if (!Array.isArray(state.savedUnits)) state.savedUnits = [];
   const existing = state.savedUnits.find(u => u.toLowerCase() === unit.toLowerCase());
   if (existing) return existing;
   state.savedUnits.push(unit);
   return unit;
 }
 
-function refreshUnitDropdown(selectId, customId, selectedVal) {
-  const sel = document.getElementById(selectId);
-  const customInput = document.getElementById(customId);
-  const units = state.savedUnits || [];
-  if (units.length === 0) {
-    sel.classList.add('hidden');
-    sel.innerHTML = '';
-    customInput.classList.remove('hidden');
-    customInput.style.marginTop = '0px';
-    customInput.required = true;
-    customInput.value = selectedVal || '';
-    return;
-  }
-  sel.classList.remove('hidden');
-  customInput.style.marginTop = '6px';
-  let html = units.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
-  html += `<option value="__custom__">+ Tulis satuan baru...</option>`;
-  sel.innerHTML = html;
-  if (selectedVal) {
-    const match = units.find(u => u.toLowerCase() === selectedVal.toLowerCase());
-    if (match) { sel.value = match; handleUnitChange(selectId, customId); }
-    else { sel.value = '__custom__'; handleUnitChange(selectId, customId); customInput.value = selectedVal; }
-  } else {
-    sel.value = units[0];
-    handleUnitChange(selectId, customId);
-  }
-}
-
-function handleUnitChange(selectId, customId) {
-  const sel = document.getElementById(selectId);
-  const customInput = document.getElementById(customId);
-  if (sel.classList.contains('hidden') || sel.value === '__custom__') {
-    customInput.classList.remove('hidden');
-    customInput.required = true;
-  } else {
-    customInput.classList.add('hidden');
-    customInput.required = false;
-    customInput.value = '';
-  }
-}
-
-function readUnitValue(selectId, customId) {
-  const sel = document.getElementById(selectId);
-  return (sel.classList.contains('hidden') || sel.value === '__custom__')
-    ? document.getElementById(customId).value.trim() : sel.value;
+function refreshUnitDatalist(datalistId) {
+  const dl = document.getElementById(datalistId);
+  if (!dl) return;
+  const list = state.savedUnits || [];
+  dl.innerHTML = list.map(u => `<option value="${esc(u)}"></option>`).join('');
 }
 
 function calculateProfitShare(sector, totModal, totPanen, totHutang) {
@@ -1545,7 +1454,7 @@ function switchSector(sector) {
     document.getElementById('viewList').classList.add('hidden');
     document.getElementById('viewWarehouse').classList.remove('hidden');
     document.getElementById('whDate').value = todayISO();
-    refreshUnitDropdown('whUnitSelect', 'whUnitCustom');
+    refreshUnitDatalist('txUnitDatalist');
     updateWhTypeUI();
     renderWarehouse();
   } else {
@@ -1661,8 +1570,8 @@ function openManager(id) {
   document.getElementById('viewWarehouse').classList.add('hidden');
   document.getElementById('viewDetail').classList.remove('hidden');
   document.getElementById('txDate').value = todayISO();
-  refreshSizeDropdown('txSizeSelect', 'txSizeCustom');
-  refreshUnitDropdown('txUnitSelect', 'txUnitCustom');
+  refreshSizeDatalist('txSizeDatalist');
+  refreshUnitDatalist('txUnitDatalist');
   switchSubTab('modal');
 }
 
@@ -1679,10 +1588,11 @@ function switchSubTab(tab) {
   document.getElementById('sizeFieldWrap').classList.toggle('hidden', !showSize);
   if (showSize) {
     document.getElementById('sizeFieldLabel').textContent = tab === 'modal' ? 'Ukuran (Opsional)' : 'Size / Ukuran Ikan (Opsional)';
-    document.getElementById('txSizeCustom').placeholder = tab === 'modal' ? 'Misal: Kecil / Besar / 5 cm / 50 kg' : 'Misal: Size 4 / Size 5 / Size 6';
-    refreshSizeDropdown('txSizeSelect', 'txSizeCustom', '');
+    document.getElementById('txSizeInput').placeholder = tab === 'modal' ? 'Misal: Kecil / Besar / 5 cm' : 'Misal: Size 4 / Size 5 / Size 6';
+    document.getElementById('txSizeInput').value = '';
+    refreshSizeDatalist('txSizeDatalist');
   } else {
-    document.getElementById('txSizeCustom').value = '';
+    document.getElementById('txSizeInput').value = '';
   }
 
   updateDescFieldLabels(tab);
@@ -1777,12 +1687,12 @@ function saveTransaction(e) {
   const canonicalDesc = registerDescByType(currentSubTab, rawDesc);
 
   const showSize = mgr ? shouldShowSizeInput(mgr.sector, currentSubTab) : false;
-  const rawSize = showSize ? readSizeValue('txSizeSelect', 'txSizeCustom') : '';
+  const rawSize = showSize ? document.getElementById('txSizeInput').value.trim() : '';
   const canonicalSize = rawSize ? registerSize(rawSize) : '';
 
   const qty = parseFloat(document.getElementById('txQty').value) || 0;
-  const rawUnit = readUnitValue('txUnitSelect', 'txUnitCustom');
-  if (!rawUnit) return alert('Silakan ketik nama satuan terlebih dahulu.');
+  const rawUnit = document.getElementById('txUnitInput').value.trim();
+  if (!rawUnit) return alert('Silakan ketik atau pilih satuan terlebih dahulu.');
   const canonicalUnit = registerUnit(rawUnit);
   const price = parseFloat(document.getElementById('txPrice').value) || 0;
 
@@ -1792,12 +1702,13 @@ function saveTransaction(e) {
   });
   saveState();
   document.getElementById('txDescInput').value = '';
+  document.getElementById('txSizeInput').value = '';
   document.getElementById('txQty').value = '';
   document.getElementById('txPrice').value = '';
   document.getElementById('txTotalDisplay').textContent = 'Rp 0';
   refreshDescDatalist('txDescDatalist', currentSubTab);
-  refreshSizeDropdown('txSizeSelect', 'txSizeCustom', '');
-  refreshUnitDropdown('txUnitSelect', 'txUnitCustom', canonicalUnit);
+  refreshSizeDatalist('txSizeDatalist');
+  refreshUnitDatalist('txUnitDatalist');
   clearPhoto('tx');
   renderDetail();
 }
@@ -1810,23 +1721,22 @@ function openEditTxModal(id) {
   const typeLabel = { modal: 'Modal', panen: 'Panen', hutang: 'Hutang' }[tp];
   document.getElementById('editModalTitle').textContent = `✏️ Ubah Catatan ${typeLabel}`;
   document.getElementById('editTxDescLabel').textContent = `Keterangan / Jenis Item (${typeLabel})`;
-  document.getElementById('editTxDescHint').textContent = `Saran khusus ${typeLabel}; jika diketik nama baru akan otomatis tersimpan.`;
   refreshDescDatalist('editTxDescDatalist', tp);
+  refreshSizeDatalist('txSizeDatalist');
+  refreshUnitDatalist('txUnitDatalist');
 
   document.getElementById('editTxId').value = tx.id;
   document.getElementById('editTxDate').value = tx.date || todayISO();
   document.getElementById('editTxDescInput').value = tx.desc || '';
   document.getElementById('editTxQty').value = tx.qty;
   document.getElementById('editTxPrice').value = tx.price;
-  refreshUnitDropdown('editTxUnitSelect', 'editTxUnitCustom', tx.unit);
+  document.getElementById('editTxUnitInput').value = tx.unit || '';
+
   const showSize = mgr ? shouldShowSizeInput(mgr.sector, tp) : false;
   document.getElementById('editSizeFieldWrap').classList.toggle('hidden', !showSize);
   document.getElementById('editSizeFieldLabel').textContent = tp === 'modal' ? 'Ukuran (Opsional)' : 'Size / Ukuran Ikan (Opsional)';
-  if (showSize) {
-    refreshSizeDropdown('editTxSizeSelect', 'editTxSizeCustom', tx.size || '');
-  } else {
-    document.getElementById('editTxSizeCustom').value = '';
-  }
+  document.getElementById('editTxSizeInput').value = showSize ? (tx.size || '') : '';
+
   pendingEditPhotoData = tx.photo || '';
   if (pendingEditPhotoData) {
     document.getElementById('editPhotoPreviewImg').src = pendingEditPhotoData;
@@ -1846,12 +1756,12 @@ function updateTransaction(e) {
   if (!rawDesc) return alert('Silakan ketik atau pilih keterangan terlebih dahulu.');
   const canonicalDesc = registerDescByType(tp, rawDesc);
 
-  const rawUnit = readUnitValue('editTxUnitSelect', 'editTxUnitCustom');
-  if (!rawUnit) return alert('Silakan ketik nama satuan terlebih dahulu.');
+  const rawUnit = document.getElementById('editTxUnitInput').value.trim();
+  if (!rawUnit) return alert('Silakan ketik atau pilih satuan terlebih dahulu.');
   const canonicalUnit = registerUnit(rawUnit);
 
   const showSize = mgr ? shouldShowSizeInput(mgr.sector, tp) : false;
-  const rawSize = showSize ? readSizeValue('editTxSizeSelect', 'editTxSizeCustom') : '';
+  const rawSize = showSize ? document.getElementById('editTxSizeInput').value.trim() : '';
   const canonicalSize = rawSize ? registerSize(rawSize) : '';
 
   tx.date = document.getElementById('editTxDate').value;
@@ -1863,8 +1773,8 @@ function updateTransaction(e) {
   tx.photo = pendingEditPhotoData;
   saveState();
   refreshDescDatalist('txDescDatalist', currentSubTab);
-  refreshSizeDropdown('txSizeSelect', 'txSizeCustom');
-  refreshUnitDropdown('txUnitSelect', 'txUnitCustom', canonicalUnit);
+  refreshSizeDatalist('txSizeDatalist');
+  refreshUnitDatalist('txUnitDatalist');
   closeModal('modalEditTx');
   renderDetail();
 }
@@ -2360,8 +2270,8 @@ function saveWarehouseTx(e) {
   const date = document.getElementById('whDate').value;
   const item = document.getElementById('whItem').value.trim();
   const qty = parseFloat(document.getElementById('whQty').value) || 0;
-  const rawUnit = readUnitValue('whUnitSelect', 'whUnitCustom');
-  if (!rawUnit) return alert('Silakan ketik nama satuan terlebih dahulu.');
+  const rawUnit = document.getElementById('whUnitInput').value.trim();
+  if (!rawUnit) return alert('Silakan ketik atau pilih satuan terlebih dahulu.');
   const canonicalUnit = registerUnit(rawUnit);
   const note = document.getElementById('whNote').value.trim();
   let canonicalItem = item;
@@ -2374,8 +2284,9 @@ function saveWarehouseTx(e) {
   saveState();
   document.getElementById('whItem').value = '';
   document.getElementById('whQty').value = '';
+  document.getElementById('whUnitInput').value = '';
   document.getElementById('whNote').value = '';
-  refreshUnitDropdown('whUnitSelect', 'whUnitCustom', canonicalUnit);
+  refreshUnitDatalist('txUnitDatalist');
   clearPhoto('wh');
   renderWarehouse();
 }
