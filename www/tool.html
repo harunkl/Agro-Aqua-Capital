@@ -258,7 +258,7 @@
             <label>Bagian (Pembagi)</label>
             <div class="stepper-group">
               <button type="button" class="stepper-btn" onclick="adjustBawonBagian(-1)">−</button>
-              <input type="number" id="bawonBagian" value="6" min="1" step="1" oninput="renderTempBawonWeights()">
+              <input type="number" id="bawonBagian" value="7" min="1" step="1" oninput="renderTempBawonWeights()">
               <button type="button" class="stepper-btn" onclick="adjustBawonBagian(1)">+</button>
             </div>
           </div>
@@ -342,7 +342,7 @@
                 <span>Minus (-) untuk pengurang</span>
               </div>
               <form class="scale-screen-row" onsubmit="event.preventDefault(); addTempPanenWeight();">
-                <input type="text" inputmode="text" id="panenScaleInput" class="scale-screen-input" placeholder="0" autocomplete="off" enterkeyhint="done" onkeydown="handlePanenWeightKey(event)">
+                <input type="text" inputmode="decimal" id="panenScaleInput" class="scale-screen-input" placeholder="0" autocomplete="off" enterkeyhint="done" onkeydown="handlePanenWeightKey(event)">
                 <button type="submit" class="scale-enter-btn">Enter ↵</button>
               </form>
             </div>
