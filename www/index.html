@@ -51,8 +51,8 @@
     z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px;
   }
   .login-card {
-    background: #fff; border-radius: 18px; padding: 28px 22px; max-width: 380px; width: 100%;
-    text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+    background: #fff; border-radius: 20px; padding: 28px 22px; max-width: 380px; width: 100%;
+    text-align: center; box-shadow: 0 22px 45px rgba(0,0,0,0.35);
   }
   .login-logo-wrap {
     width: 78px; height: 78px; margin: 0 auto 12px; border-radius: 18px;
@@ -61,7 +61,7 @@
   .login-title { font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 6px; }
   .login-sub { font-size: 13px; color: #64748b; line-height: 1.5; margin-bottom: 22px; }
   .btn-google {
-    width: 100%; padding: 12px 16px; border-radius: 10px; border: 1.5px solid #cbd5e1;
+    width: 100%; padding: 12px 16px; border-radius: 11px; border: 1.5px solid #cbd5e1;
     background: #fff; color: #0f172a; font-weight: 700; font-size: 14px; cursor: pointer;
     display: flex; align-items: center; justify-content: center; gap: 10px;
     box-shadow: 0 2px 6px rgba(0,0,0,0.06);
@@ -123,28 +123,30 @@
   .card-title { font-size: 15px; font-weight: 700; }
 
   .btn {
-    border: none; border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600;
+    border: none; border-radius: 9px; padding: 8px 12px; font-size: 13px; font-weight: 600;
     cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: transform 0.1s ease, opacity 0.15s ease;
   }
+  .btn:active { transform: scale(0.98); }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14); }
   .btn-sheets { background: #0f9d58; color: #fff; }
   .btn-sheets-light { background: #e6f4ea; border: 1px solid #ceead6; color: #137333; }
   .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
   .btn-edit { background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; }
   .btn-pdf { background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; }
   .btn-danger { background: var(--danger-light); color: var(--danger); }
-  .btn-sm { padding: 5px 9px; font-size: 12px; }
+  .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
 
   .photo-btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .btn-cam {
     background: var(--primary-light); color: var(--primary-dark); border: 1.5px dashed var(--primary);
-    padding: 10px 8px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;
+    padding: 10px 8px; border-radius: 9px; font-weight: 700; font-size: 13px; cursor: pointer;
     display: flex; align-items: center; justify-content: center; gap: 6px;
   }
   .btn-gal {
     background: #f8fafc; color: var(--text); border: 1px solid var(--border);
-    padding: 10px 8px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer;
+    padding: 10px 8px; border-radius: 9px; font-weight: 600; font-size: 13px; cursor: pointer;
     display: flex; align-items: center; justify-content: center; gap: 6px;
   }
 
@@ -191,9 +193,16 @@
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .form-full { grid-column: 1 / -1; }
   label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-  input, select, textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; background: #fff; color: var(--text); }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
-  .total-box { background: var(--primary-light); color: var(--primary-dark); padding: 10px 12px; border-radius: 8px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+  input, select, textarea {
+    width: 100%; padding: 9.5px 11px; border: 1px solid var(--border); border-radius: 9px;
+    font-size: 13px; background: #fff; color: var(--text); transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+  }
+  .field-hint { font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+  .total-box { background: var(--primary-light); color: var(--primary-dark); padding: 10px 12px; border-radius: 9px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
 
   .recap-item { border: 1px solid var(--border); border-radius: 9px; padding: 10px; margin-bottom: 8px; cursor: pointer; background: #fafafa; }
   .recap-item.selected { border-color: var(--primary); background: var(--primary-light); }
@@ -213,18 +222,52 @@
   .badge-in { background: #d1fae5; color: #047857; }
   .badge-out { background: #fee2e2; color: #dc2626; }
   .badge-size { background: #e0f2fe; color: #0369a1; margin-left: 4px; }
-  .thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; }
+  .badge-ctx {
+    background: var(--primary-light); color: var(--primary-dark);
+    padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 800;
+  }
+  .thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 7px; border: 1px solid var(--border); cursor: pointer; }
 
   .group-box { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
   .group-head { background: #f8fafc; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 700; }
   .group-body { padding: 10px; background: #fff; border-top: 1px solid var(--border); }
 
-  .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; }
+  /* POP-UP / MODAL LEBIH MENARIK */
+  @keyframes modalPopIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.68);
+    backdrop-filter: blur(3px);
+    z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px;
+  }
   .modal-bg.open { display: flex; }
-  .modal-box { background: #fff; border-radius: 12px; max-width: 480px; width: 100%; padding: 16px; max-height: 92vh; overflow-y: auto; }
-  .modal-box img.full-img { width: 100%; border-radius: 8px; margin-top: 10px; }
-  .local-backup-box { background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
-  .sheets-box { background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .modal-box {
+    background: #fff; border-radius: 18px; max-width: 480px; width: 100%;
+    padding: 0; max-height: 92vh; overflow-y: auto;
+    box-shadow: 0 24px 48px rgba(15, 23, 42, 0.35);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    animation: modalPopIn 0.18s ease-out;
+  }
+  .modal-top-bar {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff; padding: 14px 16px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    position: sticky; top: 0; z-index: 5;
+  }
+  .modal-top-title { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+  .modal-close-btn {
+    width: 30px; height: 30px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.16); color: #fff; font-weight: 800; font-size: 13px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .modal-close-btn:active { background: rgba(255,255,255,0.28); }
+  .modal-body-pad { padding: 16px; }
+  .modal-box img.full-img { width: 100%; border-radius: 10px; display: block; border: 1px solid var(--border); }
+
+  .local-backup-box { background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .sheets-box { background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
   .sync-status { font-size: 12px; font-weight: 600; color: #166534; margin-top: 8px; line-height: 1.4; }
   .empty { text-align: center; color: var(--muted); padding: 24px 12px; font-size: 13px; }
   .hidden { display: none !important; }
@@ -330,6 +373,7 @@
       <div class="card">
         <div class="card-header">
           <div class="card-title" id="formTitle">Tambah Catatan Modal</div>
+          <span id="formTypeBadge" class="badge-ctx">KHUSUS MODAL</span>
         </div>
         <form id="txForm" onsubmit="saveTransaction(event)">
           <div class="form-grid">
@@ -338,9 +382,10 @@
               <input type="date" id="txDate" required>
             </div>
             <div>
-              <label>Keterangan / Jenis Item</label>
-              <select id="txDescSelect" class="hidden" onchange="handleDescChange('txDescSelect', 'txDescCustom')"></select>
-              <input type="text" id="txDescCustom" placeholder="Ketik keterangan (misal: Pakan Pelet / Bandeng)">
+              <label id="txDescLabel">Keterangan / Jenis Item (Modal)</label>
+              <input type="text" id="txDescInput" list="txDescDatalist" placeholder="Ketik keterangan..." autocomplete="off" required>
+              <datalist id="txDescDatalist"></datalist>
+              <div id="txDescHint" class="field-hint">Ketik untuk melihat item modal tersimpan, atau tulis nama baru.</div>
             </div>
             <div id="sizeFieldWrap" class="hidden">
               <label id="sizeFieldLabel">Ukuran</label>
@@ -381,7 +426,7 @@
               </div>
             </div>
             <div class="form-full">
-              <button type="submit" class="btn btn-primary" style="width:100%; padding:10px;">Simpan Catatan</button>
+              <button type="submit" class="btn btn-primary" style="width:100%; padding:11px;">Simpan Catatan</button>
             </div>
           </div>
         </form>
@@ -389,7 +434,7 @@
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title" id="recapCardTitle">Rekap Total per Keterangan</div>
+          <div class="card-title" id="recapCardTitle">Rekap Total per Keterangan & Ukuran</div>
           <button id="btnClearFilter" class="btn btn-outline btn-sm hidden" onclick="clearDescFilter()">Tampilkan Semua</button>
         </div>
         <div id="recapContainer"></div>
@@ -464,7 +509,7 @@
               </div>
             </div>
             <div class="form-full">
-              <button type="submit" id="whSubmitBtn" class="btn btn-primary" style="width:100%; padding:10px;">Simpan Barang Masuk</button>
+              <button type="submit" id="whSubmitBtn" class="btn btn-primary" style="width:100%; padding:11px;">Simpan Barang Masuk</button>
             </div>
           </div>
         </form>
@@ -499,201 +544,211 @@
 <!-- MODAL BACKUP, SYNC & AKUN -->
 <div id="modalRestore" class="modal-bg">
   <div class="modal-box">
-    <div class="card-header">
-      <div class="card-title">💾 Sinkronisasi Cloud & Akun</div>
-      <button class="btn btn-outline btn-sm" onclick="closeModal('modalRestore')">✕</button>
+    <div class="modal-top-bar">
+      <div class="modal-top-title">💾 Sinkronisasi Cloud & Akun</div>
+      <button type="button" class="modal-close-btn" onclick="closeModal('modalRestore')">✕</button>
     </div>
-
-    <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
-      <div>
-        <div style="font-size:11px; color:var(--muted);">Login Sebagai:</div>
-        <div id="loggedUserEmail" style="font-weight:700; font-size:13px;">-</div>
-      </div>
-      <button type="button" class="btn btn-danger btn-sm" onclick="logoutGoogle()">Keluar Akun</button>
-    </div>
-
-    <div class="sheets-box">
-      <div style="font-weight:800; font-size:13.5px; color:#14532d; margin-bottom:6px;">
-        ☁️ Sinkronisasi Google Drive & Sheets
-      </div>
-      <div style="font-size:12px; color:#166534; margin-bottom:10px; line-height:1.45;">
-        Data offline otomatis dikirim saat internet aktif (pastikan VPN dimatikan jika gagal terhubung).
-      </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <button type="button" id="btnSheetsPush" class="btn btn-sheets" onclick="pushToServer(true)">⬆️ Kirim ke Cloud</button>
-        <button type="button" id="btnSheetsPull" class="btn btn-sheets-light" onclick="pullFromServer(true)">⬇️ Tarik dari Cloud</button>
-      </div>
-      <div id="gsheetsStatusText" class="sync-status">Siap menyinkronkan data.</div>
-    </div>
-
-    <div class="local-backup-box">
-      <div style="font-weight:800; font-size:13.5px; color:#0369a1; margin-bottom:8px;">
-        💾 Ekspor & Restore Cadangan Lokal
-      </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-        <button type="button" class="btn btn-primary" onclick="exportBackupJSON()">⬇️ Ekspor JSON</button>
-        <button type="button" class="btn btn-outline" onclick="exportCSV()">📊 Ekspor CSV</button>
-      </div>
-      <button type="button" class="btn btn-outline btn-sm" style="width:100%; margin-bottom:12px;" onclick="copyBackupJSONText()">📋 Salin Teks Cadangan JSON (Clipboard)</button>
-
-      <hr style="border:none; border-top:1px dashed #7dd3fc; margin-bottom:12px;">
-
-      <div style="margin-bottom:10px;">
-        <label style="color:#0369a1;">Mode Pemulihan</label>
-        <select id="restoreMode">
-          <option value="replace">Timpa Semua Data</option>
-          <option value="merge">Gabungkan dengan Data Saat Ini</option>
-        </select>
-      </div>
-
-      <form onsubmit="handleRestoreFile(event)">
-        <div style="margin-bottom:8px;">
-          <label style="color:#0369a1;">Pulihkan dari File Cadangan (.json)</label>
-          <input type="file" id="restoreFileInput" accept="*/*" required>
+    <div class="modal-body-pad">
+      <div style="background:#f8fafc; border:1px solid var(--border); border-radius:11px; padding:10px 12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:11px; color:var(--muted);">Login Sebagai:</div>
+          <div id="loggedUserEmail" style="font-weight:700; font-size:13px;">-</div>
         </div>
-        <button type="submit" class="btn btn-primary" style="width:100%; margin-bottom:12px;">⬆️ Restore dari File</button>
-      </form>
-
-      <hr style="border:none; border-top:1px dashed #7dd3fc; margin-bottom:10px;">
-
-      <div>
-        <label style="color:#0369a1;">Atau Tempel Teks Cadangan JSON</label>
-        <textarea id="restoreTextInput" rows="3" placeholder='Tempel isi JSON {"app":"agro_aqua_capital",...} di sini lalu ketuk tombol di bawah'></textarea>
-        <button type="button" class="btn btn-outline" style="width:100%; margin-top:6px;" onclick="handleRestoreFromText()">⬆️ Restore dari Teks JSON</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="logoutGoogle()">Keluar Akun</button>
       </div>
-    </div>
 
-    <button type="button" class="btn btn-outline" style="width:100%;" onclick="closeModal('modalRestore')">Tutup</button>
+      <div class="sheets-box">
+        <div style="font-weight:800; font-size:13.5px; color:#14532d; margin-bottom:6px;">
+          ☁️ Sinkronisasi Google Drive & Sheets
+        </div>
+        <div style="font-size:12px; color:#166534; margin-bottom:10px; line-height:1.45;">
+          Data offline otomatis dikirim saat internet aktif (pastikan VPN dimatikan jika gagal terhubung).
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" id="btnSheetsPush" class="btn btn-sheets" onclick="pushToServer(true)">⬆️ Kirim ke Cloud</button>
+          <button type="button" id="btnSheetsPull" class="btn btn-sheets-light" onclick="pullFromServer(true)">⬇️ Tarik dari Cloud</button>
+        </div>
+        <div id="gsheetsStatusText" class="sync-status">Siap menyinkronkan data.</div>
+      </div>
+
+      <div class="local-backup-box">
+        <div style="font-weight:800; font-size:13.5px; color:#0369a1; margin-bottom:8px;">
+          💾 Ekspor & Restore Cadangan Lokal
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+          <button type="button" class="btn btn-primary" onclick="exportBackupJSON()">⬇️ Ekspor JSON</button>
+          <button type="button" class="btn btn-outline" onclick="exportCSV()">📊 Ekspor CSV</button>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" style="width:100%; margin-bottom:12px;" onclick="copyBackupJSONText()">📋 Salin Teks Cadangan JSON (Clipboard)</button>
+
+        <hr style="border:none; border-top:1px dashed #7dd3fc; margin-bottom:12px;">
+
+        <div style="margin-bottom:10px;">
+          <label style="color:#0369a1;">Mode Pemulihan</label>
+          <select id="restoreMode">
+            <option value="replace">Timpa Semua Data</option>
+            <option value="merge">Gabungkan dengan Data Saat Ini</option>
+          </select>
+        </div>
+
+        <form onsubmit="handleRestoreFile(event)">
+          <div style="margin-bottom:8px;">
+            <label style="color:#0369a1;">Pulihkan dari File Cadangan (.json)</label>
+            <input type="file" id="restoreFileInput" accept="*/*" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%; margin-bottom:12px;">⬆️ Restore dari File</button>
+        </form>
+
+        <hr style="border:none; border-top:1px dashed #7dd3fc; margin-bottom:10px;">
+
+        <div>
+          <label style="color:#0369a1;">Atau Tempel Teks Cadangan JSON</label>
+          <textarea id="restoreTextInput" rows="3" placeholder='Tempel isi JSON {"app":"agro_aqua_capital",...} di sini lalu ketuk tombol di bawah'></textarea>
+          <button type="button" class="btn btn-outline" style="width:100%; margin-top:6px;" onclick="handleRestoreFromText()">⬆️ Restore dari Teks JSON</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-outline" style="width:100%;" onclick="closeModal('modalRestore')">Tutup</button>
+    </div>
   </div>
 </div>
 
 <!-- MODAL TAMBAH PENGURUS -->
 <div id="modalManager" class="modal-bg">
   <div class="modal-box">
-    <div class="card-header">
-      <div class="card-title">Tambah Pengurus Baru</div>
-      <button class="btn btn-outline btn-sm" onclick="closeModal('modalManager')">✕</button>
+    <div class="modal-top-bar">
+      <div class="modal-top-title">➕ Tambah Pengurus Baru</div>
+      <button type="button" class="modal-close-btn" onclick="closeModal('modalManager')">✕</button>
     </div>
-    <form onsubmit="addManager(event)">
-      <div style="margin-bottom:10px;">
-        <label>Nama Pengurus</label>
-        <input type="text" id="mgrName" placeholder="Contoh: Pak Budi" required>
-      </div>
-      <div style="margin-bottom:10px;">
-        <label>Lokasi Lahan / Tambak</label>
-        <input type="text" id="mgrLoc" placeholder="Contoh: Tambak Blok Utara / Sawah 7.000 m²" required>
-      </div>
-      <div style="margin-bottom:14px;">
-        <label>Tanggal Mulai / Dibuat</label>
-        <input type="date" id="mgrStartDate" required>
-      </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;">Simpan Pengurus</button>
-    </form>
+    <div class="modal-body-pad">
+      <form onsubmit="addManager(event)">
+        <div style="margin-bottom:10px;">
+          <label>Nama Pengurus</label>
+          <input type="text" id="mgrName" placeholder="Contoh: Pak Budi" required>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label>Lokasi Lahan / Tambak</label>
+          <input type="text" id="mgrLoc" placeholder="Contoh: Tambak Blok Utara / Sawah 7.000 m²" required>
+        </div>
+        <div style="margin-bottom:14px;">
+          <label>Tanggal Mulai / Dibuat</label>
+          <input type="date" id="mgrStartDate" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:11px;">Simpan Pengurus</button>
+      </form>
+    </div>
   </div>
 </div>
 
 <!-- MODAL EDIT PENGURUS -->
 <div id="modalEditManager" class="modal-bg">
   <div class="modal-box">
-    <div class="card-header">
-      <div class="card-title">✏️ Edit Data Pengurus</div>
-      <button class="btn btn-outline btn-sm" onclick="closeModal('modalEditManager')">✕</button>
+    <div class="modal-top-bar">
+      <div class="modal-top-title">✏️ Edit Data Pengurus</div>
+      <button type="button" class="modal-close-btn" onclick="closeModal('modalEditManager')">✕</button>
     </div>
-    <form onsubmit="updateManager(event)">
-      <div style="margin-bottom:10px;">
-        <label>Nama Pengurus</label>
-        <input type="text" id="editMgrName" required>
-      </div>
-      <div style="margin-bottom:10px;">
-        <label>Lokasi Lahan / Tambak</label>
-        <input type="text" id="editMgrLoc" required>
-      </div>
-      <div style="margin-bottom:14px;">
-        <label>Tanggal Mulai / Dibuat</label>
-        <input type="date" id="editMgrStartDate" required>
-      </div>
-      <div style="display:grid; grid-template-columns:1fr 2fr; gap:8px;">
-        <button type="button" class="btn btn-outline" onclick="closeModal('modalEditManager')">Batal</button>
-        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
-      </div>
-    </form>
+    <div class="modal-body-pad">
+      <form onsubmit="updateManager(event)">
+        <div style="margin-bottom:10px;">
+          <label>Nama Pengurus</label>
+          <input type="text" id="editMgrName" required>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label>Lokasi Lahan / Tambak</label>
+          <input type="text" id="editMgrLoc" required>
+        </div>
+        <div style="margin-bottom:14px;">
+          <label>Tanggal Mulai / Dibuat</label>
+          <input type="date" id="editMgrStartDate" required>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 2fr; gap:8px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('modalEditManager')">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
   </div>
 </div>
 
 <!-- MODAL EDIT TRANSAKSI -->
 <div id="modalEditTx" class="modal-bg">
   <div class="modal-box">
-    <div class="card-header">
-      <div class="card-title" id="editModalTitle">✏️ Ubah Data Riwayat</div>
-      <button class="btn btn-outline btn-sm" onclick="closeModal('modalEditTx')">✕</button>
+    <div class="modal-top-bar">
+      <div class="modal-top-title" id="editModalTitle">✏️ Ubah Data Riwayat</div>
+      <button type="button" class="modal-close-btn" onclick="closeModal('modalEditTx')">✕</button>
     </div>
-    <form onsubmit="updateTransaction(event)">
-      <input type="hidden" id="editTxId">
-      <div class="form-grid">
-        <div>
-          <label>Tanggal</label>
-          <input type="date" id="editTxDate" required>
-        </div>
-        <div>
-          <label>Keterangan / Jenis Item</label>
-          <select id="editTxDescSelect" class="hidden" onchange="handleDescChange('editTxDescSelect', 'editTxDescCustom')"></select>
-          <input type="text" id="editTxDescCustom" placeholder="Ketik keterangan">
-        </div>
-        <div id="editSizeFieldWrap" class="hidden">
-          <label id="editSizeFieldLabel">Ukuran</label>
-          <select id="editTxSizeSelect" onchange="handleSizeChange('editTxSizeSelect', 'editTxSizeCustom')"></select>
-          <input type="text" id="editTxSizeCustom" class="hidden" placeholder="Ketik ukuran baru" style="margin-top:6px;">
-        </div>
-        <div>
-          <label>Jumlah (Qty)</label>
-          <input type="number" step="any" id="editTxQty" oninput="calcEditTotal()" required>
-        </div>
-        <div>
-          <label>Satuan</label>
-          <select id="editTxUnitSelect" class="hidden" onchange="handleUnitChange('editTxUnitSelect', 'editTxUnitCustom')"></select>
-          <input type="text" id="editTxUnitCustom" placeholder="Ketik satuan">
-        </div>
-        <div>
-          <label>Harga Satuan (Rp)</label>
-          <input type="number" step="any" id="editTxPrice" oninput="calcEditTotal()" required>
-        </div>
-        <div class="form-full">
-          <div class="total-box">
-            <span>Total Nominal Baru:</span>
-            <span id="editTxTotalDisplay">Rp 0</span>
+    <div class="modal-body-pad">
+      <form onsubmit="updateTransaction(event)">
+        <input type="hidden" id="editTxId">
+        <div class="form-grid">
+          <div>
+            <label>Tanggal</label>
+            <input type="date" id="editTxDate" required>
+          </div>
+          <div>
+            <label id="editTxDescLabel">Keterangan / Jenis Item</label>
+            <input type="text" id="editTxDescInput" list="editTxDescDatalist" placeholder="Ketik keterangan..." autocomplete="off" required>
+            <datalist id="editTxDescDatalist"></datalist>
+            <div id="editTxDescHint" class="field-hint">Saran muncul sesuai jenis catatan; ketik baru untuk menambah.</div>
+          </div>
+          <div id="editSizeFieldWrap" class="hidden">
+            <label id="editSizeFieldLabel">Ukuran</label>
+            <select id="editTxSizeSelect" onchange="handleSizeChange('editTxSizeSelect', 'editTxSizeCustom')"></select>
+            <input type="text" id="editTxSizeCustom" class="hidden" placeholder="Ketik ukuran baru" style="margin-top:6px;">
+          </div>
+          <div>
+            <label>Jumlah (Qty)</label>
+            <input type="number" step="any" id="editTxQty" oninput="calcEditTotal()" required>
+          </div>
+          <div>
+            <label>Satuan</label>
+            <select id="editTxUnitSelect" class="hidden" onchange="handleUnitChange('editTxUnitSelect', 'editTxUnitCustom')"></select>
+            <input type="text" id="editTxUnitCustom" placeholder="Ketik satuan">
+          </div>
+          <div>
+            <label>Harga Satuan (Rp)</label>
+            <input type="number" step="any" id="editTxPrice" oninput="calcEditTotal()" required>
+          </div>
+          <div class="form-full">
+            <div class="total-box">
+              <span>Total Nominal Baru:</span>
+              <span id="editTxTotalDisplay">Rp 0</span>
+            </div>
+          </div>
+          <div class="form-full">
+            <label>Foto Bukti Nota / Barang</label>
+            <input type="file" id="editTxPhotoCam" accept="image/*" capture="environment" class="hidden" onchange="handlePhoto(event, 'edit')">
+            <input type="file" id="editTxPhotoGal" accept="image/*" class="hidden" onchange="handlePhoto(event, 'edit')">
+            <div class="photo-btn-group">
+              <button type="button" class="btn-cam" onclick="document.getElementById('editTxPhotoCam').click()">📷 Ganti via Kamera</button>
+              <button type="button" class="btn-gal" onclick="document.getElementById('editTxPhotoGal').click()">🖼️ Ganti dari Galeri</button>
+            </div>
+            <div id="editPhotoPreviewWrap" class="hidden" style="margin-top:8px; display:flex; align-items:center; gap:8px;">
+              <img id="editPhotoPreviewImg" class="thumb" onclick="previewTempPhoto('edit')">
+              <span style="font-size:12px; color:#059669; font-weight:600;">✓ Foto terlampir</span>
+              <button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="clearPhoto('edit')">Hapus Foto</button>
+            </div>
+          </div>
+          <div class="form-full" style="display:grid; grid-template-columns: 1fr 2fr; gap:8px; margin-top:4px;">
+            <button type="button" class="btn btn-outline" onclick="closeModal('modalEditTx')">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
           </div>
         </div>
-        <div class="form-full">
-          <label>Foto Bukti Nota / Barang</label>
-          <input type="file" id="editTxPhotoCam" accept="image/*" capture="environment" class="hidden" onchange="handlePhoto(event, 'edit')">
-          <input type="file" id="editTxPhotoGal" accept="image/*" class="hidden" onchange="handlePhoto(event, 'edit')">
-          <div class="photo-btn-group">
-            <button type="button" class="btn-cam" onclick="document.getElementById('editTxPhotoCam').click()">📷 Ganti via Kamera</button>
-            <button type="button" class="btn-gal" onclick="document.getElementById('editTxPhotoGal').click()">🖼️ Ganti dari Galeri</button>
-          </div>
-          <div id="editPhotoPreviewWrap" class="hidden" style="margin-top:8px; display:flex; align-items:center; gap:8px;">
-            <img id="editPhotoPreviewImg" class="thumb" onclick="previewTempPhoto('edit')">
-            <span style="font-size:12px; color:#059669; font-weight:600;">✓ Foto terlampir</span>
-            <button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="clearPhoto('edit')">Hapus Foto</button>
-          </div>
-        </div>
-        <div class="form-full" style="display:grid; grid-template-columns: 1fr 2fr; gap:8px; margin-top:4px;">
-          <button type="button" class="btn btn-outline" onclick="closeModal('modalEditTx')">Batal</button>
-          <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
-        </div>
-      </div>
-    </form>
+      </form>
+    </div>
   </div>
 </div>
 
 <!-- MODAL LIHAT FOTO -->
 <div id="modalPhoto" class="modal-bg" onclick="closeModal('modalPhoto')">
   <div class="modal-box" onclick="event.stopPropagation()">
-    <div class="card-header">
-      <div class="card-title" id="photoModalTitle">Bukti Nota</div>
-      <button class="btn btn-outline btn-sm" onclick="closeModal('modalPhoto')">✕</button>
+    <div class="modal-top-bar">
+      <div class="modal-top-title" id="photoModalTitle">🖼️ Bukti Nota</div>
+      <button type="button" class="modal-close-btn" onclick="closeModal('modalPhoto')">✕</button>
     </div>
-    <img id="photoModalImg" class="full-img" src="" alt="Bukti Nota">
+    <div class="modal-body-pad">
+      <img id="photoModalImg" class="full-img" src="" alt="Bukti Nota">
+    </div>
   </div>
 </div>
 
@@ -711,7 +766,7 @@ const defaultData = {
   transactions: [],
   warehouseTxs: [],
   savedUnits: [],
-  savedDescs: [],
+  savedDescsByType: { modal: [], panen: [], hutang: [] },
   savedSizes: []
 };
 let state = loadState();
@@ -970,7 +1025,7 @@ function refreshCurrentView() {
   if (currentSector === 'gudang') {
     renderWarehouse();
   } else if (currentManagerId) {
-    refreshDescDropdown('txDescSelect', 'txDescCustom');
+    refreshDescDatalist('txDescDatalist', currentSubTab);
     refreshSizeDropdown('txSizeSelect', 'txSizeCustom');
     refreshUnitDropdown('txUnitSelect', 'txUnitCustom');
     renderDetail();
@@ -980,14 +1035,54 @@ function refreshCurrentView() {
 }
 
 function normalizeLoadedData(parsed) {
+  const byType = {
+    modal: Array.isArray(parsed.savedDescsByType && parsed.savedDescsByType.modal) ? [...parsed.savedDescsByType.modal] : [],
+    panen: Array.isArray(parsed.savedDescsByType && parsed.savedDescsByType.panen) ? [...parsed.savedDescsByType.panen] : [],
+    hutang: Array.isArray(parsed.savedDescsByType && parsed.savedDescsByType.hutang) ? [...parsed.savedDescsByType.hutang] : []
+  };
+
+  const txs = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+
+  // Migrasi savedDescs lama jika ada
+  if (Array.isArray(parsed.savedDescs) && parsed.savedDescs.length > 0) {
+    parsed.savedDescs.forEach(d => {
+      const cleanD = String(d || '').trim();
+      if (!cleanD) return;
+      const usedTypes = new Set(
+        txs.filter(t => String(t.desc || '').trim().toLowerCase() === cleanD.toLowerCase()).map(t => t.type)
+      );
+      if (usedTypes.size > 0) {
+        usedTypes.forEach(tp => {
+          if (byType[tp] && !byType[tp].some(x => x.toLowerCase() === cleanD.toLowerCase())) {
+            byType[tp].push(cleanD);
+          }
+        });
+      } else {
+        if (!byType.modal.some(x => x.toLowerCase() === cleanD.toLowerCase())) {
+          byType.modal.push(cleanD);
+        }
+      }
+    });
+  }
+
+  // Pastikan seluruh keterangan di transaksi masuk ke daftar sesuai tipenya masing-masing
+  txs.forEach(t => {
+    const tp = (t.type === 'panen' || t.type === 'hutang') ? t.type : 'modal';
+    const d = String(t.desc || '').trim();
+    if (d && !byType[tp].some(x => x.toLowerCase() === d.toLowerCase())) {
+      byType[tp].push(d);
+    }
+  });
+
   const clean = {
     managers: Array.isArray(parsed.managers) ? parsed.managers : [],
-    transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+    transactions: txs,
     warehouseTxs: Array.isArray(parsed.warehouseTxs) ? parsed.warehouseTxs : [],
     savedUnits: Array.isArray(parsed.savedUnits) ? parsed.savedUnits : [],
-    savedDescs: Array.isArray(parsed.savedDescs) ? parsed.savedDescs : [],
+    savedDescsByType: byType,
     savedSizes: Array.isArray(parsed.savedSizes) ? parsed.savedSizes : []
   };
+
   clean.managers.forEach(m => {
     if (!m.createdAt) {
       if (m.id && m.id.startsWith('m_')) {
@@ -1004,15 +1099,6 @@ function normalizeLoadedData(parsed) {
     if (u && !seenUnits.has(u.toLowerCase())) {
       seenUnits.add(u.toLowerCase());
       clean.savedUnits.push(u);
-    }
-  });
-
-  const seenDescs = new Set(clean.savedDescs.map(d => String(d).toLowerCase()));
-  clean.transactions.forEach(t => {
-    const d = (t.desc || '').trim();
-    if (d && !seenDescs.has(d.toLowerCase())) {
-      seenDescs.add(d.toLowerCase());
-      clean.savedDescs.push(d);
     }
   });
 
@@ -1099,7 +1185,7 @@ async function shareOrDownloadTextFile(content, fileName, mimeType) {
 }
 
 function buildBackupPayloadString() {
-  const payload = { app: 'agro_aqua_capital', version: 12, exportedAt: new Date().toISOString(), data: state };
+  const payload = { app: 'agro_aqua_capital', version: 13, exportedAt: new Date().toISOString(), data: state };
   return JSON.stringify(payload, null, 2);
 }
 
@@ -1150,7 +1236,9 @@ function applyRestoredJsonString(jsonText) {
     state.warehouseTxs = Array.from(whMap.values());
 
     incoming.savedUnits.forEach(u => registerUnit(u));
-    incoming.savedDescs.forEach(d => registerDesc(d));
+    ['modal', 'panen', 'hutang'].forEach(tp => {
+      (incoming.savedDescsByType[tp] || []).forEach(d => registerDescByType(tp, d));
+    });
     incoming.savedSizes.forEach(s => registerSize(s));
   }
 
@@ -1252,70 +1340,61 @@ function rp(num) {
   return (val < 0 ? '-Rp ' : 'Rp ') + Math.abs(val).toLocaleString('id-ID');
 }
 
-// ================= DROPDOWN DINAMIS: KETERANGAN, UKURAN & SATUAN =================
-function registerDesc(rawDesc) {
+// ================= KETERANGAN TERPISAH PER JENIS (MODAL / PANEN / HUTANG) =================
+function registerDescByType(type, rawDesc) {
+  const tp = (type === 'panen' || type === 'hutang') ? type : 'modal';
   const desc = (rawDesc || '').trim();
   if (!desc) return '';
-  const existing = state.savedDescs.find(d => d.toLowerCase() === desc.toLowerCase());
+  if (!state.savedDescsByType) state.savedDescsByType = { modal: [], panen: [], hutang: [] };
+  if (!Array.isArray(state.savedDescsByType[tp])) state.savedDescsByType[tp] = [];
+  const existing = state.savedDescsByType[tp].find(d => d.toLowerCase() === desc.toLowerCase());
   if (existing) return existing;
-  state.savedDescs.push(desc);
+  state.savedDescsByType[tp].push(desc);
   return desc;
 }
 
-function refreshDescDropdown(selectId, customId, selectedVal) {
-  const sel = document.getElementById(selectId);
-  const customInput = document.getElementById(customId);
-  if (!sel || !customInput) return;
-  const list = state.savedDescs || [];
-  if (list.length === 0) {
-    sel.classList.add('hidden');
-    sel.innerHTML = '';
-    customInput.classList.remove('hidden');
-    customInput.style.marginTop = '0px';
-    customInput.required = true;
-    customInput.value = selectedVal || '';
-    return;
-  }
-  sel.classList.remove('hidden');
-  customInput.style.marginTop = '6px';
-  let html = list.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
-  html += `<option value="__custom__">+ Tulis keterangan baru...</option>`;
-  sel.innerHTML = html;
-  if (selectedVal) {
-    const match = list.find(d => d.toLowerCase() === selectedVal.toLowerCase());
-    if (match) {
-      sel.value = match;
-      handleDescChange(selectId, customId);
-    } else {
-      sel.value = '__custom__';
-      handleDescChange(selectId, customId);
-      customInput.value = selectedVal;
-    }
-  } else {
-    sel.value = list[0];
-    handleDescChange(selectId, customId);
-  }
+function refreshDescDatalist(datalistId, type) {
+  const dl = document.getElementById(datalistId);
+  if (!dl) return;
+  const tp = (type === 'panen' || type === 'hutang') ? type : 'modal';
+  const list = (state.savedDescsByType && state.savedDescsByType[tp]) ? state.savedDescsByType[tp] : [];
+  dl.innerHTML = list.map(d => `<option value="${esc(d)}"></option>`).join('');
 }
 
-function handleDescChange(selectId, customId) {
-  const sel = document.getElementById(selectId);
-  const customInput = document.getElementById(customId);
-  if (sel.classList.contains('hidden') || sel.value === '__custom__') {
-    customInput.classList.remove('hidden');
-    customInput.required = true;
-  } else {
-    customInput.classList.add('hidden');
-    customInput.required = false;
-    customInput.value = '';
-  }
+function updateDescFieldLabels(type) {
+  const tp = (type === 'panen' || type === 'hutang') ? type : 'modal';
+  const labelMap = {
+    modal: 'Keterangan / Jenis Item (Modal)',
+    panen: 'Keterangan / Jenis Item (Panen)',
+    hutang: 'Keterangan / Jenis Item (Hutang)'
+  };
+  const hintMap = {
+    modal: 'Ketik untuk melihat riwayat item modal (misal: Pakan, Benih, Pupuk), atau tulis item baru.',
+    panen: 'Ketik untuk melihat riwayat item panen (misal: Bandeng, Gabah), atau tulis item baru.',
+    hutang: 'Ketik untuk melihat riwayat keterangan hutang, atau tulis keterangan baru.'
+  };
+  const badgeMap = {
+    modal: 'KHUSUS MODAL',
+    panen: 'KHUSUS PANEN',
+    hutang: 'KHUSUS HUTANG'
+  };
+  const placeholderMap = {
+    modal: 'Misal: Pakan Pelet / Benih / Pupuk',
+    panen: 'Misal: Bandeng Segar / Gabah Kering',
+    hutang: 'Misal: Kasbon / Pinjaman Operasional'
+  };
+
+  const lbl = document.getElementById('txDescLabel');
+  const hint = document.getElementById('txDescHint');
+  const badge = document.getElementById('formTypeBadge');
+  const inp = document.getElementById('txDescInput');
+  if (lbl) lbl.textContent = labelMap[tp];
+  if (hint) hint.textContent = hintMap[tp];
+  if (badge) badge.textContent = badgeMap[tp];
+  if (inp) inp.placeholder = placeholderMap[tp];
 }
 
-function readDescValue(selectId, customId) {
-  const sel = document.getElementById(selectId);
-  return (sel.classList.contains('hidden') || sel.value === '__custom__')
-    ? document.getElementById(customId).value.trim() : sel.value;
-}
-
+// ================= DROPDOWN UKURAN & SATUAN =================
 function registerSize(rawSize) {
   const sz = (rawSize || '').trim();
   if (!sz) return '';
@@ -1582,7 +1661,6 @@ function openManager(id) {
   document.getElementById('viewWarehouse').classList.add('hidden');
   document.getElementById('viewDetail').classList.remove('hidden');
   document.getElementById('txDate').value = todayISO();
-  refreshDescDropdown('txDescSelect', 'txDescCustom');
   refreshSizeDropdown('txSizeSelect', 'txSizeCustom');
   refreshUnitDropdown('txUnitSelect', 'txUnitCustom');
   switchSubTab('modal');
@@ -1606,7 +1684,11 @@ function switchSubTab(tab) {
   } else {
     document.getElementById('txSizeCustom').value = '';
   }
-  refreshDescDropdown('txDescSelect', 'txDescCustom');
+
+  updateDescFieldLabels(tab);
+  refreshDescDatalist('txDescDatalist', tab);
+  document.getElementById('txDescInput').value = '';
+
   document.getElementById('recapCardTitle').textContent = tab === 'modal' ? 'Rekap Total per Keterangan & Ukuran' : 'Rekap Total per Keterangan';
   clearPhoto('tx');
   renderDetail();
@@ -1662,7 +1744,7 @@ function previewTempPhoto(target) {
   if (target === 'wh') src = pendingWhPhotoData;
   if (target === 'edit') src = pendingEditPhotoData;
   if (!src) return;
-  document.getElementById('photoModalTitle').textContent = 'Pratinjau Foto Bukti';
+  document.getElementById('photoModalTitle').textContent = '🖼️ Pratinjau Foto Bukti';
   document.getElementById('photoModalImg').src = src;
   document.getElementById('modalPhoto').classList.add('open');
 }
@@ -1690,9 +1772,9 @@ function saveTransaction(e) {
   e.preventDefault();
   const mgr = state.managers.find(m => m.id === currentManagerId);
   const date = document.getElementById('txDate').value;
-  const rawDesc = readDescValue('txDescSelect', 'txDescCustom');
-  if (!rawDesc) return alert('Silakan pilih atau ketik keterangan terlebih dahulu.');
-  const canonicalDesc = registerDesc(rawDesc);
+  const rawDesc = document.getElementById('txDescInput').value.trim();
+  if (!rawDesc) return alert('Silakan ketik atau pilih keterangan terlebih dahulu.');
+  const canonicalDesc = registerDescByType(currentSubTab, rawDesc);
 
   const showSize = mgr ? shouldShowSizeInput(mgr.sector, currentSubTab) : false;
   const rawSize = showSize ? readSizeValue('txSizeSelect', 'txSizeCustom') : '';
@@ -1709,10 +1791,11 @@ function saveTransaction(e) {
     date, desc: canonicalDesc, size: canonicalSize, qty, unit: canonicalUnit, price, photo: pendingPhotoData
   });
   saveState();
+  document.getElementById('txDescInput').value = '';
   document.getElementById('txQty').value = '';
   document.getElementById('txPrice').value = '';
   document.getElementById('txTotalDisplay').textContent = 'Rp 0';
-  refreshDescDropdown('txDescSelect', 'txDescCustom', canonicalDesc);
+  refreshDescDatalist('txDescDatalist', currentSubTab);
   refreshSizeDropdown('txSizeSelect', 'txSizeCustom', '');
   refreshUnitDropdown('txUnitSelect', 'txUnitCustom', canonicalUnit);
   clearPhoto('tx');
@@ -1723,17 +1806,22 @@ function openEditTxModal(id) {
   const tx = state.transactions.find(t => t.id === id);
   if (!tx) return;
   const mgr = state.managers.find(m => m.id === tx.managerId);
-  const typeLabel = { modal: 'Modal', panen: 'Panen', hutang: 'Hutang' }[tx.type] || 'Transaksi';
+  const tp = (tx.type === 'panen' || tx.type === 'hutang') ? tx.type : 'modal';
+  const typeLabel = { modal: 'Modal', panen: 'Panen', hutang: 'Hutang' }[tp];
   document.getElementById('editModalTitle').textContent = `✏️ Ubah Catatan ${typeLabel}`;
+  document.getElementById('editTxDescLabel').textContent = `Keterangan / Jenis Item (${typeLabel})`;
+  document.getElementById('editTxDescHint').textContent = `Saran khusus ${typeLabel}; jika diketik nama baru akan otomatis tersimpan.`;
+  refreshDescDatalist('editTxDescDatalist', tp);
+
   document.getElementById('editTxId').value = tx.id;
   document.getElementById('editTxDate').value = tx.date || todayISO();
-  refreshDescDropdown('editTxDescSelect', 'editTxDescCustom', tx.desc || '');
+  document.getElementById('editTxDescInput').value = tx.desc || '';
   document.getElementById('editTxQty').value = tx.qty;
   document.getElementById('editTxPrice').value = tx.price;
   refreshUnitDropdown('editTxUnitSelect', 'editTxUnitCustom', tx.unit);
-  const showSize = mgr ? shouldShowSizeInput(mgr.sector, tx.type) : false;
+  const showSize = mgr ? shouldShowSizeInput(mgr.sector, tp) : false;
   document.getElementById('editSizeFieldWrap').classList.toggle('hidden', !showSize);
-  document.getElementById('editSizeFieldLabel').textContent = tx.type === 'modal' ? 'Ukuran (Opsional)' : 'Size / Ukuran Ikan (Opsional)';
+  document.getElementById('editSizeFieldLabel').textContent = tp === 'modal' ? 'Ukuran (Opsional)' : 'Size / Ukuran Ikan (Opsional)';
   if (showSize) {
     refreshSizeDropdown('editTxSizeSelect', 'editTxSizeCustom', tx.size || '');
   } else {
@@ -1753,15 +1841,16 @@ function updateTransaction(e) {
   const tx = state.transactions.find(t => t.id === document.getElementById('editTxId').value);
   if (!tx) return;
   const mgr = state.managers.find(m => m.id === tx.managerId);
-  const rawDesc = readDescValue('editTxDescSelect', 'editTxDescCustom');
-  if (!rawDesc) return alert('Silakan pilih atau ketik keterangan terlebih dahulu.');
-  const canonicalDesc = registerDesc(rawDesc);
+  const tp = (tx.type === 'panen' || tx.type === 'hutang') ? tx.type : 'modal';
+  const rawDesc = document.getElementById('editTxDescInput').value.trim();
+  if (!rawDesc) return alert('Silakan ketik atau pilih keterangan terlebih dahulu.');
+  const canonicalDesc = registerDescByType(tp, rawDesc);
 
   const rawUnit = readUnitValue('editTxUnitSelect', 'editTxUnitCustom');
   if (!rawUnit) return alert('Silakan ketik nama satuan terlebih dahulu.');
   const canonicalUnit = registerUnit(rawUnit);
 
-  const showSize = mgr ? shouldShowSizeInput(mgr.sector, tx.type) : false;
+  const showSize = mgr ? shouldShowSizeInput(mgr.sector, tp) : false;
   const rawSize = showSize ? readSizeValue('editTxSizeSelect', 'editTxSizeCustom') : '';
   const canonicalSize = rawSize ? registerSize(rawSize) : '';
 
@@ -1773,7 +1862,7 @@ function updateTransaction(e) {
   tx.price = parseFloat(document.getElementById('editTxPrice').value) || 0;
   tx.photo = pendingEditPhotoData;
   saveState();
-  refreshDescDropdown('txDescSelect', 'txDescCustom');
+  refreshDescDatalist('txDescDatalist', currentSubTab);
   refreshSizeDropdown('txSizeSelect', 'txSizeCustom');
   refreshUnitDropdown('txUnitSelect', 'txUnitCustom', canonicalUnit);
   closeModal('modalEditTx');
@@ -2386,7 +2475,7 @@ function viewPhoto(id, source) {
   if (source === 'wh') {
     const w = state.warehouseTxs.find(x => x.id === id);
     if (!w || !w.photo) return;
-    document.getElementById('photoModalTitle').textContent = `${w.item} (${w.type.toUpperCase()} - ${w.date})`;
+    document.getElementById('photoModalTitle').textContent = `🖼️ ${w.item} (${w.type.toUpperCase()} - ${w.date})`;
     document.getElementById('photoModalImg').src = w.photo;
     document.getElementById('modalPhoto').classList.add('open');
     return;
@@ -2394,7 +2483,7 @@ function viewPhoto(id, source) {
   const tx = state.transactions.find(t => t.id === id);
   if (!tx || !tx.photo) return;
   const sz = (tx.size && tx.size.trim()) ? ` [${tx.size.trim()}]` : '';
-  document.getElementById('photoModalTitle').textContent = tx.desc + sz + ' (' + tx.date + ')';
+  document.getElementById('photoModalTitle').textContent = '🖼️ ' + tx.desc + sz + ' (' + tx.date + ')';
   document.getElementById('photoModalImg').src = tx.photo;
   document.getElementById('modalPhoto').classList.add('open');
 }
