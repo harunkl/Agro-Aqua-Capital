@@ -1416,15 +1416,16 @@ function clearScanPhoto() {
 }
 
 // PEMINDAI 1: AI VISION (GEMINI VIA APPS SCRIPT BARU)
+// PEMINDAI 1: AI VISION (GEMINI VIA APPS SCRIPT BARU)
 async function scanWithAiVision(dataUrl) {
   if (!SCAN_OCR_SCRIPT_URL || SCAN_OCR_SCRIPT_URL.includes('TEMPEL_URL')) {
-    throw new Error('URL Web App Scan OCR belum diisi');
+    throw new Error('URL Web App Scan OCR belum diisi di tool.html');
   }
-  if (!authSession || !authSession.idToken) {
-    throw new Error('Sesi Google tidak ditemukan');
+  if (!authSession || !authSession.email) {
+    throw new Error('Sesi akun tidak ditemukan');
   }
 
-  setScanStatusMessage('⏳ Membaca angka dengan AI Vision...');
+  setScanStatusMessage('⏳ Mengirim foto ke AI Vision...');
   const compressed = await compressImageForScan(dataUrl, 1200);
   const parts = compressed.split(',');
   const mimeType = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
@@ -1434,7 +1435,8 @@ async function scanWithAiVision(dataUrl) {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({
-      idToken: authSession.idToken,
+      email: authSession.email,
+      idToken: authSession.idToken || '',
       mimeType: mimeType,
       imageBase64: base64Data
     })
@@ -1446,6 +1448,7 @@ async function scanWithAiVision(dataUrl) {
   }
   throw new Error(res && res.message ? res.message : 'Respon AI tidak valid');
 }
+
 
 // PEMINDAI 2: OFFLINE TESSERACT + PENGHAPUS GARIS BUKU & PEMISAH TANDA +
 function removeNotebookLinesAndBinarize(dataUrl) {
@@ -1545,22 +1548,27 @@ async function runOcrOnDataUrl(dataUrl) {
 
   try {
     let extracted = [];
+    let usedEngine = 'AI Vision';
+    let fallbackNote = '';
+
     if (mode === 'ai' && navigator.onLine) {
       try {
         extracted = await scanWithAiVision(dataUrl);
       } catch (aiErr) {
-        setScanStatusMessage('⚠️ AI Vision gagal (' + aiErr.message + '), beralih ke mode offline...');
+        usedEngine = 'Offline Fallback';
+        fallbackNote = ` (AI gagal: ${aiErr.message})`;
         extracted = await scanWithOfflineTesseract(dataUrl);
       }
     } else {
+      usedEngine = 'Offline Lokal';
       extracted = await scanWithOfflineTesseract(dataUrl);
     }
 
     if (extracted.length > 0) {
       tempScanNumbers = extracted;
-      setScanStatusMessage(`✅ Ditemukan ${extracted.length} angka. Silakan periksa & edit jika perlu.`);
+      setScanStatusMessage(`✅ [${usedEngine}] Ditemukan ${extracted.length} angka.${fallbackNote}`);
     } else {
-      setScanStatusMessage('⚠️ Tidak ada angka yang terbaca jelas. Coba foto ulang atau tambah baris manual.');
+      setScanStatusMessage(`⚠️ [${usedEngine}] Tidak ada angka terbaca.${fallbackNote}`);
     }
     renderScanEditList();
   } catch (err) {
@@ -1570,6 +1578,7 @@ async function runOcrOnDataUrl(dataUrl) {
     if (rescanBtn) rescanBtn.disabled = false;
   }
 }
+
 
 function addManualScanRow() {
   tempScanNumbers.push(0);
