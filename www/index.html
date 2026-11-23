@@ -106,6 +106,71 @@
     display: flex; align-items: center; justify-content: center; white-space: nowrap;
   }
   .sector-btn.active { background: #fff; color: var(--primary-dark); text-shadow: none; box-shadow: 0 2px 6px rgba(0,0,0,0.22); }
+
+  /* BAR STICKY NAMA PENGURUS SAAT SCROLL KE BAWAH (PERIKANAN & PERTANIAN) */
+  .sticky-manager-bar {
+    position: sticky;
+    top: var(--header-height, 114px);
+    z-index: 25;
+    background: #ffffff;
+    border-bottom: 2px solid var(--primary);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14);
+    padding: 9px 16px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    animation: slideDownBar 0.16s ease-out;
+  }
+  .sticky-manager-bar.visible {
+    display: flex;
+  }
+  @keyframes slideDownBar {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .sticky-mgr-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .sticky-mgr-label {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--primary-dark);
+    background: var(--primary-light);
+    padding: 3px 7px;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .sticky-mgr-name {
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--text);
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sticky-mgr-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .sticky-mgr-loc {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    max-width: 110px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .container { max-width: 780px; margin: 0 auto; padding: 14px; }
 
   .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
@@ -310,7 +375,7 @@
 
 <!-- APLIKASI UTAMA -->
 <div id="appShell" class="hidden">
-  <div class="header">
+  <div id="mainHeader" class="header">
     <div class="header-top">
       <div class="brand-box">
         <div class="app-logo-badge">
@@ -331,6 +396,18 @@
       <button id="btnSectorFarm" class="sector-btn" onclick="switchSector('pertanian')">🌾 Pertanian</button>
       <button id="btnSectorWh" class="sector-btn" onclick="switchSector('gudang')">🏭 Gudang</button>
       <a href="tool.html" class="sector-btn">🛠️ Tool</a>
+    </div>
+  </div>
+
+  <!-- BAR STICKY PENGURUS (HANYA MUNCUL SAAT SCROLL KE BAWAH DI PERIKANAN & PERTANIAN) -->
+  <div id="stickyManagerBar" class="sticky-manager-bar">
+    <div class="sticky-mgr-left">
+      <span class="sticky-mgr-label">Pengurus</span>
+      <span id="stickyMgrName" class="sticky-mgr-name">-</span>
+    </div>
+    <div class="sticky-mgr-right">
+      <span id="stickyMgrLoc" class="sticky-mgr-loc"></span>
+      <span id="stickyMgrPeriod" class="period-pill"></span>
     </div>
   </div>
 
@@ -357,7 +434,7 @@
 
     <!-- VIEW 2: DETAIL PENGURUS -->
     <div id="viewDetail" class="hidden">
-      <div class="card" style="padding:12px 14px;">
+      <div id="detailProfileCard" class="card" style="padding:12px 14px;">
         <div style="display:flex; flex-direction:column; align-items:flex-start; gap:10px;">
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <button class="btn btn-outline btn-sm" onclick="backToList()">← Kembali</button>
@@ -365,7 +442,7 @@
             <button class="btn btn-pdf btn-sm" onclick="exportManagerPDF(currentManagerId)">📄 PDF</button>
             <button class="btn btn-danger btn-sm" onclick="deleteCurrentManager()">🗑️ Hapus</button>
           </div>
-          <div style="text-align:left; width:100%;">
+          <div id="detailProfileInfo" style="text-align:left; width:100%;">
             <div style="display:flex; align-items:center; justify-content:flex-start; gap:7px; flex-wrap:wrap;">
               <span id="detailName" class="manager-name" style="font-size:19px;"></span>
               <span id="detailPeriod" class="period-pill"></span>
@@ -908,6 +985,7 @@ function logoutGoogle() {
   localStorage.removeItem(AUTH_KEY);
   authSession = null;
   closeModal('modalRestore');
+  updateStickyManagerBar();
   document.getElementById('appShell').classList.add('hidden');
   document.getElementById('loginScreen').classList.remove('hidden');
   const errEl = document.getElementById('loginErrorMsg');
@@ -931,6 +1009,7 @@ function unlockApp() {
   } else {
     renderSectorList();
   }
+  updateStickyManagerBar();
 
   if (navigator.onLine) {
     if (localStorage.getItem(PENDING_SYNC_KEY) === 'true') {
@@ -943,6 +1022,47 @@ function unlockApp() {
     setCloudBadge(hasPending ? '📴 Offline (Antre Sync)' : '📴 Mode Offline', 'rgba(220,38,38,0.55)');
   }
 }
+
+// ================= BAR STICKY PENGURUS SAAT SCROLL (KHUSUS PERIKANAN & PERTANIAN) =================
+function updateStickyManagerBar() {
+  const bar = document.getElementById('stickyManagerBar');
+  const header = document.getElementById('mainHeader');
+  const viewDetail = document.getElementById('viewDetail');
+  const profileInfo = document.getElementById('detailProfileInfo');
+  if (!bar || !header) return;
+
+  const headerH = header.offsetHeight || 114;
+  bar.style.setProperty('--header-height', headerH + 'px');
+
+  const isAllowedSector = (currentSector === 'perikanan' || currentSector === 'pertanian');
+  const isDetailOpen = viewDetail && !viewDetail.classList.contains('hidden') && Boolean(currentManagerId);
+
+  if (!isAllowedSector || !isDetailOpen || !profileInfo) {
+    bar.classList.remove('visible');
+    return;
+  }
+
+  const mgr = state.managers.find(m => m.id === currentManagerId);
+  if (!mgr) {
+    bar.classList.remove('visible');
+    return;
+  }
+
+  document.getElementById('stickyMgrName').textContent = mgr.name || '-';
+  document.getElementById('stickyMgrPeriod').textContent = formatMonthYearNum(mgr.createdAt);
+  document.getElementById('stickyMgrLoc').textContent = mgr.location ? ('📍 ' + mgr.location) : '';
+
+  // Tampilkan bar hanya ketika bagian profil pengurus tergeser ke atas tertutup header
+  const rect = profileInfo.getBoundingClientRect();
+  if (rect.bottom <= headerH + 6) {
+    bar.classList.add('visible');
+  } else {
+    bar.classList.remove('visible');
+  }
+}
+
+window.addEventListener('scroll', updateStickyManagerBar, { passive: true });
+window.addEventListener('resize', updateStickyManagerBar, { passive: true });
 
 // ================= DETEKSI ONLINE / OFFLINE & SYNC OTOMATIS =================
 window.addEventListener('online', () => {
@@ -1106,6 +1226,7 @@ function refreshCurrentView() {
   } else {
     renderSectorList();
   }
+  updateStickyManagerBar();
 }
 
 function normalizeLoadedData(parsed) {
@@ -1576,6 +1697,7 @@ function switchSector(sector) {
   };
   document.getElementById('headerSubtitle').textContent = subtitles[sector];
   document.getElementById('viewDetail').classList.add('hidden');
+  updateStickyManagerBar();
   if (sector === 'gudang') {
     document.getElementById('viewList').classList.add('hidden');
     document.getElementById('viewWarehouse').classList.remove('hidden');
@@ -1596,6 +1718,7 @@ function backToList() {
   document.getElementById('viewList').classList.remove('hidden');
   document.getElementById('viewDetail').classList.add('hidden');
   document.getElementById('viewWarehouse').classList.add('hidden');
+  updateStickyManagerBar();
   renderSectorList();
 }
 
@@ -1730,11 +1853,13 @@ function openManager(id) {
   document.getElementById('viewList').classList.add('hidden');
   document.getElementById('viewWarehouse').classList.add('hidden');
   document.getElementById('viewDetail').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'instant' });
   document.getElementById('txDate').value = todayISO();
   document.getElementById('txUnitInput').value = '';
   refreshSizeDatalist('txSizeDatalist');
   refreshUnitDatalist('txUnitDatalist');
   switchSubTab('modal');
+  updateStickyManagerBar();
 }
 
 function switchSubTab(tab) {
@@ -1999,6 +2124,7 @@ function renderDetail() {
   document.getElementById('detailPeriod').textContent = formatMonthYearNum(mgr.createdAt);
   document.getElementById('detailLoc').textContent = '📍 ' + mgr.location;
   document.getElementById('detailDuration').textContent = '⏱️ ' + formatDurationText(mgr.createdAt);
+  updateStickyManagerBar();
 
   const allMgrTx = state.transactions.filter(t => t.managerId === mgr.id);
   const mModal = allMgrTx.filter(t => t.type === 'modal').reduce((s, t) => s + t.qty * t.price, 0);
