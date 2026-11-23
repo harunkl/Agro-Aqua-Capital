@@ -283,7 +283,7 @@
 </head>
 <body>
 
-<!-- GERBANG KEAMANAN: WAJIB LOGIN AKUN GOOGLE -->
+<!-- GERBANG KEAMANAN: LOGIN AKUN GOOGLE (SESI 30 HARI + OFFLINE-FIRST) -->
 <div id="loginScreen">
   <div class="login-card">
     <div class="login-logo-wrap">
@@ -291,7 +291,7 @@
     </div>
     <div class="login-title">Agro Aqua Capital</div>
     <div class="login-sub">
-      Silakan masuk menggunakan Akun Google terdaftar untuk mengakses catatan modal, panen, stok gudang, dan sinkronisasi Google Drive.
+      Masuk menggunakan Akun Google terdaftar (sesi aktif hingga 30 hari & tetap bisa diakses saat offline).
     </div>
     <button type="button" class="btn-google" onclick="loginWithGoogle()">
       <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20" height="20" alt="G">
@@ -546,10 +546,11 @@
       <button type="button" class="modal-close-btn" onclick="closeModal('modalRestore')">✕</button>
     </div>
     <div class="modal-body-pad">
-      <div style="background:#f8fafc; border:1px solid var(--border); border-radius:11px; padding:10px 12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+      <div style="background:#f8fafc; border:1px solid var(--border); border-radius:11px; padding:10px 12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <div>
           <div style="font-size:11px; color:var(--muted);">Login Sebagai:</div>
           <div id="loggedUserEmail" style="font-weight:700; font-size:13px;">-</div>
+          <div id="sessionExpiryText" style="font-size:11px; color:var(--muted); margin-top:2px;">-</div>
         </div>
         <button type="button" class="btn btn-danger btn-sm" onclick="logoutGoogle()">Keluar Akun</button>
       </div>
@@ -754,6 +755,7 @@ const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx885on5naRgQ91
 const STORAGE_KEY = 'agroaqua_offline_bagihasil_v4';
 const AUTH_KEY = 'agroaqua_google_auth_session';
 const PENDING_SYNC_KEY = 'agroaqua_has_unsynced_changes';
+const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 hari
 
 const defaultData = {
   managers: [],
@@ -777,21 +779,59 @@ let selectedWhItemFilter = '';
 let whTypeFilter = 'all';
 let syncTimer = null;
 
-// ================= AUTENTIKASI GOOGLE OAUTH2 + CUSTOM URL SCHEME =================
+// ================= AUTENTIKASI GOOGLE OAUTH2 + SESI 30 HARI + OFFLINE-FIRST =================
 const GOOGLE_CLIENT_ID = '983703610070-slqlbl5g3r3uebu7rmi4hi0ol9pe4o6o.apps.googleusercontent.com';
 const OAUTH_REDIRECT_URI = 'https://harunkl.github.io/redirect.html';
+
+function saveAuthSession(sessionObj) {
+  try {
+    localStorage.setItem(AUTH_KEY, JSON.stringify(sessionObj));
+    authSession = sessionObj;
+  } catch (e) {}
+}
 
 function loadAuthSession() {
   try {
     const raw = localStorage.getItem(AUTH_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) { return null; }
+    if (!raw) return null;
+    const sess = JSON.parse(raw);
+    if (!sess || !sess.email) return null;
+
+    const now = Date.now();
+    if (!sess.expiresAt) {
+      sess.expiresAt = now + SESSION_MAX_AGE_MS;
+      localStorage.setItem(AUTH_KEY, JSON.stringify(sess));
+    }
+
+    // Jika sedang offline, tetap izinkan akses data lokal selama email tersimpan
+    if (!navigator.onLine) {
+      return sess;
+    }
+
+    // Jika online dan sesi lokal sudah lewat 30 hari, minta login ulang
+    if (now > sess.expiresAt) {
+      return null;
+    }
+
+    // Perpanjang masa aktif 30 hari saat dibuka kembali
+    sess.expiresAt = now + SESSION_MAX_AGE_MS;
+    localStorage.setItem(AUTH_KEY, JSON.stringify(sess));
+    return sess;
+  } catch (e) {
+    return null;
+  }
+}
+
+function formatSessionExpiry(sess) {
+  if (!sess || !sess.expiresAt) return 'Sesi aktif';
+  const d = new Date(sess.expiresAt);
+  return 'Sesi aktif s/d ' + d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function loginWithGoogle() {
   const errEl = document.getElementById('loginErrorMsg');
   if (!navigator.onLine) {
-    errEl.textContent = 'Koneksi internet diperlukan khusus untuk login pertama kali.';
+    errEl.textContent = 'Koneksi internet diperlukan untuk login Akun Google.';
     return;
   }
   errEl.textContent = 'Membuka halaman masuk Google...';
@@ -820,12 +860,14 @@ async function processOAuthUrl(urlStr) {
       errEl.textContent = 'Gagal membaca profil email Google.';
       return false;
     }
-    authSession = {
+    const now = Date.now();
+    saveAuthSession({
       email: profile.email,
       name: profile.name || profile.email,
-      idToken: accessToken
-    };
-    localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
+      idToken: accessToken,
+      createdAt: now,
+      expiresAt: now + SESSION_MAX_AGE_MS
+    });
     errEl.textContent = '';
     unlockApp();
     return true;
@@ -835,31 +877,32 @@ async function processOAuthUrl(urlStr) {
   }
 }
 
-function handleSessionExpired() {
+function handleCloudUnauthorized() {
+  // Tidak menghapus data lokal; hanya menandai sesi cloud perlu diperbarui saat online
+  if (authSession) {
+    authSession.cloudNeedsReauth = true;
+    saveAuthSession(authSession);
+  }
+  setCloudBadge('🔐 Login Ulang Sync', 'rgba(217,119,6,0.8)');
+  setModalStatus('⚠️ Sesi cloud ditolak/berakhir. Data lokal tetap aman; klik "Keluar Akun" lalu masuk ulang untuk menyinkronkan ke Cloud.', '#d97706');
+}
+
+function logoutGoogle() {
+  if (!confirm('Keluar dari akun Google ini? Data di HP tetap tersimpan lokal, tetapi sinkronisasi cloud memerlukan login ulang.')) return;
   localStorage.removeItem(AUTH_KEY);
   authSession = null;
   closeModal('modalRestore');
   document.getElementById('appShell').classList.add('hidden');
   document.getElementById('loginScreen').classList.remove('hidden');
   const errEl = document.getElementById('loginErrorMsg');
-  if (errEl) {
-    errEl.textContent = 'Sesi login Google berakhir atau email belum terdaftar. Silakan masuk ulang.';
-  }
-}
-
-function logoutGoogle() {
-  if (!confirm('Keluar dari akun Google ini? Pastikan data offline sudah tersinkron terlebih dahulu.')) return;
-  localStorage.removeItem(AUTH_KEY);
-  authSession = null;
-  closeModal('modalRestore');
-  document.getElementById('appShell').classList.add('hidden');
-  document.getElementById('loginScreen').classList.remove('hidden');
+  if (errEl) errEl.textContent = '';
 }
 
 function unlockApp() {
   document.getElementById('loginScreen').classList.add('hidden');
   document.getElementById('appShell').classList.remove('hidden');
   document.getElementById('loggedUserEmail').textContent = authSession ? authSession.email : '-';
+  document.getElementById('sessionExpiryText').textContent = formatSessionExpiry(authSession);
   renderSectorList();
 
   if (navigator.onLine) {
@@ -869,7 +912,8 @@ function unlockApp() {
       pullFromServer(false);
     }
   } else {
-    setCloudBadge('📴 Mode Offline', 'rgba(220,38,38,0.55)');
+    const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
+    setCloudBadge(hasPending ? '📴 Offline (Antre Sync)' : '📴 Mode Offline', 'rgba(220,38,38,0.55)');
   }
 }
 
@@ -922,11 +966,15 @@ async function pullFromServer(isManual = false) {
     const res = await response.json();
 
     if (res && res.status === 'unauthorized') {
-      handleSessionExpired();
+      handleCloudUnauthorized();
       return;
     }
 
     if (res && res.status === 'success' && res.payload) {
+      if (authSession.cloudNeedsReauth) {
+        authSession.cloudNeedsReauth = false;
+        saveAuthSession(authSession);
+      }
       const raw = res.payload.data ? res.payload.data : res.payload;
       state = normalizeLoadedData(raw);
       saveState(false);
@@ -981,12 +1029,16 @@ async function pushToServer(isManual = false) {
     const res = await response.json();
 
     if (res && res.status === 'unauthorized') {
-      handleSessionExpired();
+      handleCloudUnauthorized();
       return;
     }
 
     if (res && res.status === 'success') {
       localStorage.removeItem(PENDING_SYNC_KEY);
+      if (authSession.cloudNeedsReauth) {
+        authSession.cloudNeedsReauth = false;
+        saveAuthSession(authSession);
+      }
       if (res.cleanedData) {
         state = normalizeLoadedData(res.cleanedData);
         saveState(false);
@@ -1246,8 +1298,13 @@ function openRestoreModal() {
   document.getElementById('restoreFileInput').value = '';
   document.getElementById('restoreTextInput').value = '';
   document.getElementById('restoreMode').value = 'replace';
+  document.getElementById('sessionExpiryText').textContent = formatSessionExpiry(authSession);
   const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
-  setModalStatus(hasPending ? '⚠️ Ada data offline yang menunggu koneksi internet.' : '✅ Semua data lokal sudah tersinkron.', hasPending ? '#d97706' : '#166534');
+  if (authSession && authSession.cloudNeedsReauth) {
+    setModalStatus('⚠️ Sesi cloud perlu login ulang saat online. Data lokal tetap aman.', '#d97706');
+  } else {
+    setModalStatus(hasPending ? '⚠️ Ada data offline yang menunggu koneksi internet.' : '✅ Semua data lokal sudah tersinkron.', hasPending ? '#d97706' : '#166534');
+  }
   document.getElementById('modalRestore').classList.add('open');
 }
 
