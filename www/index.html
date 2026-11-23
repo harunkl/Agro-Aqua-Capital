@@ -55,11 +55,10 @@
     text-align: center; box-shadow: 0 22px 45px rgba(0,0,0,0.35);
   }
   .login-logo-wrap {
-    width: 78px; height: 78px; margin: 0 auto 12px; border-radius: 18px;
+    width: 78px; height: 78px; margin: 0 auto 14px; border-radius: 18px;
     box-shadow: 0 8px 20px rgba(2, 132, 199, 0.28); overflow: hidden; background: #f8fafc;
   }
-  .login-title { font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 6px; }
-  .login-sub { font-size: 13px; color: #64748b; line-height: 1.5; margin-bottom: 22px; }
+  .login-title { font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 20px; }
   .btn-google {
     width: 100%; padding: 12px 16px; border-radius: 11px; border: 1.5px solid #cbd5e1;
     background: #fff; color: #0f172a; font-weight: 700; font-size: 14px; cursor: pointer;
@@ -195,7 +194,6 @@
     margin-top: 8px; padding: 10px 12px; border-radius: 9px; background: #fff; border: 1px solid var(--border);
     display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 15px;
   }
-  .share-note { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
 
   .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; background: #e2e8f0; padding: 4px; border-radius: 10px; }
   .sub-tab { border: none; padding: 9px; border-radius: 8px; font-weight: 700; font-size: 13px; background: transparent; color: var(--muted); cursor: pointer; }
@@ -301,9 +299,6 @@
       <img src="assets/icon.png" alt="Logo Agro Aqua Capital" style="width:100%; height:100%; object-fit:cover; display:block;">
     </div>
     <div class="login-title">Agro Aqua Capital</div>
-    <div class="login-sub">
-      Masuk menggunakan Akun Google terdaftar (sesi aktif hingga 30 hari & tetap bisa diakses saat offline).
-    </div>
     <button type="button" class="btn-google" onclick="loginWithGoogle()">
       <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20" height="20" alt="G">
       Masuk dengan Akun Google
@@ -361,15 +356,15 @@
     <!-- VIEW 2: DETAIL PENGURUS -->
     <div id="viewDetail" class="hidden">
       <div class="card" style="padding:12px 14px;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; flex-direction:column; align-items:flex-start; gap:10px;">
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <button class="btn btn-outline btn-sm" onclick="backToList()">← Kembali</button>
             <button class="btn btn-edit btn-sm" onclick="openEditManagerModal()">✏️ Edit</button>
             <button class="btn btn-pdf btn-sm" onclick="exportManagerPDF(currentManagerId)">📄 PDF</button>
             <button class="btn btn-danger btn-sm" onclick="deleteCurrentManager()">🗑️ Hapus</button>
           </div>
-          <div style="text-align:right; margin-left:auto;">
-            <div style="display:flex; align-items:center; justify-content:flex-end; gap:7px; flex-wrap:wrap;">
+          <div style="text-align:left; width:100%;">
+            <div style="display:flex; align-items:center; justify-content:flex-start; gap:7px; flex-wrap:wrap;">
               <span id="detailName" class="manager-name" style="font-size:19px;"></span>
               <span id="detailPeriod" class="period-pill"></span>
             </div>
@@ -451,7 +446,7 @@
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title" id="recapCardTitle">Rekap Total per Keterangan & Ukuran (Abjad)</div>
+          <div class="card-title" id="recapCardTitle">Rekap Total</div>
           <button id="btnClearFilter" class="btn btn-outline btn-sm hidden" onclick="clearDescFilter()">Tampilkan Semua</button>
         </div>
         <div id="recapContainer"></div>
@@ -533,7 +528,7 @@
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title">📦 Rekap Stok Barang di Gudang (Abjad)</div>
+          <div class="card-title">📦 Rekap Stok Barang</div>
           <button id="btnClearWhFilter" class="btn btn-outline btn-sm hidden" onclick="clearWhFilter()">Tampilkan Semua</button>
         </div>
         <div id="whStockContainer"></div>
@@ -1368,16 +1363,24 @@ function formatMonthYearNum(createdAtStr) {
 }
 
 function formatShortDayCount(createdAtStr) {
-  if (!createdAtStr) return 'Hari ke-1';
+  if (!createdAtStr) return '0 bln 0 hari';
   const parts = createdAtStr.split('-').map(Number);
-  if (parts.length !== 3) return 'Hari ke-1';
+  if (parts.length !== 3) return '0 bln 0 hari';
   const start = new Date(parts[0], parts[1] - 1, parts[2]);
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const totalDays = Math.floor((today - start) / 86400000);
   if (totalDays < 0) return `Mulai ${Math.abs(totalDays)} hari lagi`;
-  if (totalDays === 0) return 'Hari ke-1 (Hari ini)';
-  return `${totalDays} hari berjalan`;
+  if (totalDays === 0) return '0 bln 0 hari';
+
+  let totalMonths = (today.getFullYear() - start.getFullYear()) * 12 + (today.getMonth() - start.getMonth());
+  let days = today.getDate() - start.getDate();
+  if (days < 0) {
+    totalMonths--;
+    days += new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+  }
+  if (totalMonths < 0) totalMonths = 0;
+  return `${totalMonths} bln ${days} hari`;
 }
 
 function formatDurationText(createdAtStr) {
@@ -1714,7 +1717,7 @@ function switchSubTab(tab) {
   document.getElementById('txDescInput').value = '';
   document.getElementById('txUnitInput').value = '';
 
-  document.getElementById('recapCardTitle').textContent = tab === 'modal' ? 'Rekap Total per Keterangan & Ukuran (Abjad)' : 'Rekap Total per Keterangan (Abjad)';
+  document.getElementById('recapCardTitle').textContent = 'Rekap Total';
   clearPhoto('tx');
   renderDetail();
 }
@@ -1926,7 +1929,6 @@ function renderProfitShareCard(mgr, share) {
         <div class="share-row"><span>5. Total Hutang</span><strong style="color:#dc2626">- ${rp(share.totHutang)}</strong></div>
       </div>
       <div class="share-final"><span>${isPositive ? 'Sisa Bagian Hasil Pengurus:' : 'Kurang / Sisa Tanggungan Pengurus:'}</span><span style="color:${isPositive ? '#059669' : '#dc2626'}">${rp(share.sisaPengurus)}</span></div>
-      <div class="share-note">Rumus: ((Total Panen − Total Modal) ÷ 6) − Total Hutang.</div>
     `;
   } else {
     box.innerHTML = `
@@ -1940,7 +1942,6 @@ function renderProfitShareCard(mgr, share) {
         <div class="share-row"><span>6. Total Hutang</span><strong style="color:#dc2626">- ${rp(share.totalHutangGabungan)}</strong></div>
       </div>
       <div class="share-final"><span>${isPositive ? 'Sisa Bagian Hasil Pengurus:' : 'Kurang / Sisa Tanggungan Pengurus:'}</span><span style="color:${isPositive ? '#059669' : '#dc2626'}">${rp(share.sisaPengurus)}</span></div>
-      <div class="share-note">Rumus: ((Total Panen − ½ Modal) ÷ 2) − (Hutang Tercatat + ½ Modal).</div>
     `;
   }
 }
