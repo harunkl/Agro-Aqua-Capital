@@ -162,14 +162,9 @@
   .scan-preview-box img {
     max-width: 100%; max-height: 210px; border-radius: 7px; object-fit: contain; display: block; margin: 0 auto;
   }
-  .scan-progress-box {
+  .scan-status-box {
     background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px;
-  }
-  .scan-progress-bar {
-    height: 7px; background: #dbeafe; border-radius: 99px; overflow: hidden; margin-top: 6px;
-  }
-  .scan-progress-fill {
-    height: 100%; width: 0%; background: var(--primary); transition: width 0.2s ease;
+    font-size: 12px; font-weight: 700; color: #1e40af;
   }
   .scan-edit-list {
     display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;
@@ -438,7 +433,7 @@
       </div>
     </div>
 
-    <!-- SUB-MENU 3: SCAN ANGKA FOTO / KAMERA (KHUSUS LOKAL PERANGKAT) -->
+    <!-- SUB-MENU 3: SCAN ANGKA FOTO / KAMERA (AI VISION + OFFLINE FALLBACK, LOKAL PERANGKAT) -->
     <div id="toolScanSection" class="hidden">
       <div class="card">
         <div class="card-header">
@@ -466,6 +461,14 @@
             </div>
           </div>
 
+          <div class="form-full">
+            <label>Mesin Pemindai</label>
+            <select id="scanEngineMode" onchange="if(currentScanDataUrl) rescanCurrentImage();">
+              <option value="ai">✨ AI Vision (Akurat untuk Tulisan Tangan & Buku Bergaris)</option>
+              <option value="offline">📴 Offline Lokal (Tesseract + Hapus Garis Buku)</option>
+            </select>
+          </div>
+
           <!-- Pratinjau Foto -->
           <div id="scanPreviewWrap" class="form-full hidden">
             <div class="scan-preview-box">
@@ -477,16 +480,10 @@
             </div>
           </div>
 
-          <!-- Status & Progress OCR -->
-          <div id="scanProgressWrap" class="form-full hidden">
-            <div class="scan-progress-box">
-              <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700; color:#1e40af;">
-                <span id="scanStatusLabel">Mempersiapkan pemindai...</span>
-                <span id="scanPercentLabel">0%</span>
-              </div>
-              <div class="scan-progress-bar">
-                <div id="scanProgressFill" class="scan-progress-fill"></div>
-              </div>
+          <!-- Status Pemindaian -->
+          <div id="scanStatusWrap" class="form-full hidden">
+            <div class="scan-status-box">
+              <span id="scanStatusLabel">Memproses gambar...</span>
             </div>
           </div>
 
@@ -628,6 +625,10 @@
 <script>
 // ================= KONFIGURASI BACKEND & STORAGE TERPADU DENGAN INDEX.HTML =================
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx885on5naRgQ91P1PqRF4GVYXzjHZkfqhjpT-EzdkSH98HA_3kQHGrDQze-3FqqJjM4g/exec';
+
+// GANTI URL DI BAWAH INI DENGAN URL WEB APP PROYEK SCAN OCR BARU ANDA
+const SCAN_OCR_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzLh8TmjpQejLBgpkv4doU4RgK6aospNm9IvmEyHW1eMF8haW81dOBGRoQILbaXMSh7/exec';
+
 const STORAGE_KEY = 'agroaqua_offline_bagihasil_v4';
 const TOOLS_STORAGE_KEY = 'agroaqua_tools_local_v1';
 const SCAN_LOCAL_KEY = 'agroaqua_scan_local_only_v1';
@@ -1355,7 +1356,38 @@ function renderPanenTable() {
   `;
 }
 
-// ================= ALAT 3: SCAN ANGKA DARI KAMERA / GALERI (LOKAL SAJA) =================
+// ================= ALAT 3: SCAN ANGKA DARI KAMERA / GALERI (AI VISION + OFFLINE FALLBACK) =================
+function setScanStatusMessage(msg) {
+  const wrap = document.getElementById('scanStatusWrap');
+  const lbl = document.getElementById('scanStatusLabel');
+  if (!wrap || !lbl) return;
+  wrap.classList.remove('hidden');
+  lbl.textContent = msg;
+}
+
+function compressImageForScan(dataUrl, maxDim = 1200) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      let w = img.width;
+      let h = img.height;
+      if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 function handleScanFileSelected(e) {
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -1380,26 +1412,49 @@ function clearScanPhoto() {
   currentScanDataUrl = '';
   document.getElementById('scanPreviewImg').src = '';
   document.getElementById('scanPreviewWrap').classList.add('hidden');
-  document.getElementById('scanProgressWrap').classList.add('hidden');
+  document.getElementById('scanStatusWrap').classList.add('hidden');
 }
 
-function preprocessImageForOcr(dataUrl) {
+// PEMINDAI 1: AI VISION (GEMINI VIA APPS SCRIPT BARU)
+async function scanWithAiVision(dataUrl) {
+  if (!SCAN_OCR_SCRIPT_URL || SCAN_OCR_SCRIPT_URL.includes('TEMPEL_URL')) {
+    throw new Error('URL Web App Scan OCR belum diisi');
+  }
+  if (!authSession || !authSession.idToken) {
+    throw new Error('Sesi Google tidak ditemukan');
+  }
+
+  setScanStatusMessage('⏳ Membaca angka dengan AI Vision...');
+  const compressed = await compressImageForScan(dataUrl, 1200);
+  const parts = compressed.split(',');
+  const mimeType = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+  const base64Data = parts[1];
+
+  const response = await fetch(SCAN_OCR_SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      idToken: authSession.idToken,
+      mimeType: mimeType,
+      imageBase64: base64Data
+    })
+  });
+
+  const res = await response.json();
+  if (res && res.status === 'success' && Array.isArray(res.numbers)) {
+    return res.numbers.map(n => Number(n)).filter(n => !isNaN(n));
+  }
+  throw new Error(res && res.message ? res.message : 'Respon AI tidak valid');
+}
+
+// PEMINDAI 2: OFFLINE TESSERACT + PENGHAPUS GARIS BUKU & PEMISAH TANDA +
+function removeNotebookLinesAndBinarize(dataUrl) {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
-      const maxDim = 1800;
-      let w = img.width;
-      let h = img.height;
-      if (w < 900 && h < 900) {
-        const scale = 1.6;
-        w = Math.round(w * scale);
-        h = Math.round(h * scale);
-      } else if (w > maxDim || h > maxDim) {
-        const ratio = Math.min(maxDim / w, maxDim / h);
-        w = Math.round(w * ratio);
-        h = Math.round(h * ratio);
-      }
-
+      const scale = img.width < 900 ? 1.8 : 1;
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
       const canvas = document.createElement('canvas');
       canvas.width = w;
       canvas.height = h;
@@ -1407,16 +1462,46 @@ function preprocessImageForOcr(dataUrl) {
       ctx.drawImage(img, 0, 0, w, h);
 
       const imgData = ctx.getImageData(0, 0, w, h);
-      const data = imgData.data;
-      const contrast = 1.45;
-      const intercept = 128 * (1 - contrast);
+      const d = imgData.data;
 
-      for (let i = 0; i < data.length; i += 4) {
-        const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-        const adjusted = Math.min(255, Math.max(0, gray * contrast + intercept));
-        data[i] = adjusted;
-        data[i + 1] = adjusted;
-        data[i + 2] = adjusted;
+      const gray = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        gray[i] = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]);
+      }
+
+      const bin = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        bin[i] = gray[i] < 125 ? 1 : 0;
+      }
+
+      for (let y = 1; y < h - 1; y++) {
+        let runStart = -1;
+        for (let x = 0; x <= w; x++) {
+          const isDark = x < w && bin[y * w + x] === 1;
+          if (isDark && runStart === -1) {
+            runStart = x;
+          } else if (!isDark && runStart !== -1) {
+            const runLen = x - runStart;
+            if (runLen > w * 0.35) {
+              for (let rx = runStart; rx < x; rx++) {
+                const above = bin[(y - 1) * w + rx] === 1;
+                const below = bin[(y + 1) * w + rx] === 1;
+                if (!(above && below)) {
+                  bin[y * w + rx] = 0;
+                }
+              }
+            }
+            runStart = -1;
+          }
+        }
+      }
+
+      for (let i = 0; i < w * h; i++) {
+        const c = bin[i] === 1 ? 0 : 255;
+        d[i * 4] = c;
+        d[i * 4 + 1] = c;
+        d[i * 4 + 2] = c;
+        d[i * 4 + 3] = 255;
       }
       ctx.putImageData(imgData, 0, 0);
       resolve(canvas.toDataURL('image/png'));
@@ -1426,82 +1511,60 @@ function preprocessImageForOcr(dataUrl) {
   });
 }
 
-function extractNumbersFromOcrText(text) {
-  if (!text) return [];
-  const normalized = text
-    .replace(/[Oo]/g, '0')
-    .replace(/[lI|]/g, '1')
-    .replace(/[Ss]/g, '5')
-    .replace(/[Bb]/g, '8');
-
-  const matches = normalized.match(/-?\d+(?:[.,]\d+)*/g) || [];
-  const results = [];
-
-  for (let token of matches) {
-    if (/^-?\d{1,3}(\.\d{3})+$/.test(token)) {
-      token = token.replace(/\./g, '');
-    } else if (/^-?\d{1,3}(,\d{3})+$/.test(token)) {
-      token = token.replace(/,/g, '');
-    } else {
-      token = token.replace(/,/g, '.');
-    }
-
-    const num = parseFloat(token);
-    if (!isNaN(num)) {
-      results.push(num);
-    }
+async function scanWithOfflineTesseract(dataUrl) {
+  if (typeof Tesseract === 'undefined') {
+    throw new Error('Pustaka OCR offline belum termuat.');
   }
-  return results;
+  setScanStatusMessage('⏳ Memindai offline (menghapus garis buku)...');
+  const cleanedUrl = await removeNotebookLinesAndBinarize(dataUrl);
+  const result = await Tesseract.recognize(cleanedUrl, 'eng', {
+    tessedit_char_whitelist: '0123456789+.,-'
+  });
+  const text = (result && result.data && result.data.text) ? result.data.text : '';
+  const tokens = text.split(/[\s+]+/).filter(Boolean);
+  const nums = [];
+  for (let t of tokens) {
+    if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) {
+      t = t.replace(/\./g, '');
+    } else if (/^-?\d{1,3}(,\d{3})+$/.test(t)) {
+      t = t.replace(/,/g, '');
+    } else {
+      t = t.replace(/,/g, '.');
+    }
+    const val = parseFloat(t);
+    if (!isNaN(val)) nums.push(val);
+  }
+  return nums;
 }
 
 async function runOcrOnDataUrl(dataUrl) {
-  if (typeof Tesseract === 'undefined') {
-    alert('Pustaka pemindai (Tesseract.js) belum termuat. Pastikan internet aktif saat pertama kali memuat halaman, atau tambahkan angka manual.');
-    return;
-  }
-
   isScanningOCR = true;
-  const progWrap = document.getElementById('scanProgressWrap');
-  const statusLbl = document.getElementById('scanStatusLabel');
-  const pctLbl = document.getElementById('scanPercentLabel');
-  const fillEl = document.getElementById('scanProgressFill');
   const rescanBtn = document.getElementById('btnRescanPhoto');
-
-  progWrap.classList.remove('hidden');
   if (rescanBtn) rescanBtn.disabled = true;
-  statusLbl.textContent = 'Mempertajam gambar...';
-  pctLbl.textContent = '10%';
-  fillEl.style.width = '10%';
+  const mode = document.getElementById('scanEngineMode').value;
 
   try {
-    const processedDataUrl = await preprocessImageForOcr(dataUrl);
-    const result = await Tesseract.recognize(processedDataUrl, 'eng', {
-      tessedit_char_whitelist: '0123456789.,-',
-      logger: (m) => {
-        if (m.status === 'recognizing text') {
-          const pct = Math.min(99, Math.max(15, Math.round((m.progress || 0) * 100)));
-          statusLbl.textContent = 'Membaca angka pada gambar...';
-          pctLbl.textContent = pct + '%';
-          fillEl.style.width = pct + '%';
-        } else if (m.status) {
-          statusLbl.textContent = 'Menyiapkan mesin OCR...';
-        }
+    let extracted = [];
+    if (mode === 'ai' && navigator.onLine) {
+      try {
+        extracted = await scanWithAiVision(dataUrl);
+      } catch (aiErr) {
+        setScanStatusMessage('⚠️ AI Vision gagal (' + aiErr.message + '), beralih ke mode offline...');
+        extracted = await scanWithOfflineTesseract(dataUrl);
       }
-    });
+    } else {
+      extracted = await scanWithOfflineTesseract(dataUrl);
+    }
 
-    fillEl.style.width = '100%';
-    pctLbl.textContent = '100%';
-
-    const extracted = extractNumbersFromOcrText(result && result.data ? result.data.text : '');
     if (extracted.length > 0) {
       tempScanNumbers = extracted;
-      statusLbl.textContent = `✅ Ditemukan ${extracted.length} angka. Silakan periksa & edit jika perlu.`;
+      setScanStatusMessage(`✅ Ditemukan ${extracted.length} angka. Silakan periksa & edit jika perlu.`);
     } else {
-      statusLbl.textContent = '⚠️ Tidak ada angka yang terbaca jelas. Coba foto ulang atau tambah baris manual.';
+      setScanStatusMessage('⚠️ Tidak ada angka yang terbaca jelas. Coba foto ulang atau tambah baris manual.');
     }
     renderScanEditList();
   } catch (err) {
-    statusLbl.textContent = '❌ Gagal memindai: ' + (err.message || err);
+    setScanStatusMessage('❌ Gagal memindai: ' + (err.message || err));
   } finally {
     isScanningOCR = false;
     if (rescanBtn) rescanBtn.disabled = false;
