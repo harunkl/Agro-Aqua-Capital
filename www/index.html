@@ -138,6 +138,17 @@
   .btn-danger { background: var(--danger-light); color: var(--danger); }
   .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
 
+  .sort-select-sm {
+    width: auto;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: var(--text);
+  }
+
   .photo-btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .btn-cam {
     background: var(--primary-light); color: var(--primary-dark); border: 1.5px dashed var(--primary);
@@ -333,7 +344,15 @@
       <div class="card">
         <div class="card-header">
           <div class="card-title" id="listTitle">Daftar Pengurus Perikanan</div>
-          <button class="btn btn-primary btn-sm" onclick="openAddManagerModal()">+ Tambah Pengurus</button>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <select id="managerSortSelect" class="sort-select-sm" onchange="changeManagerSort(this.value)" title="Urutkan Pengurus">
+              <option value="date_desc">📅 Terbaru Dibuat</option>
+              <option value="date_asc">📅 Terlama Dibuat</option>
+              <option value="name_asc">🔤 Abjad (A → Z)</option>
+              <option value="name_desc">🔤 Abjad (Z → A)</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="openAddManagerModal()">+ Tambah Pengurus</button>
+          </div>
         </div>
         <div id="managerList" class="manager-list"></div>
       </div>
@@ -396,7 +415,7 @@
             </div>
             <div>
               <label>Satuan</label>
-              <input type="text" id="txUnitInput" list="txUnitDatalist" placeholder="Ketik satuan..." autocomplete="off" required>
+              <input type="text" id="txUnitInput" list="txUnitDatalist" placeholder="Ketik atau pilih satuan..." autocomplete="off" required>
               <datalist id="txUnitDatalist"></datalist>
             </div>
             <div>
@@ -432,7 +451,7 @@
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title" id="recapCardTitle">Rekap Total per Keterangan & Ukuran</div>
+          <div class="card-title" id="recapCardTitle">Rekap Total per Keterangan & Ukuran (Abjad)</div>
           <button id="btnClearFilter" class="btn btn-outline btn-sm hidden" onclick="clearDescFilter()">Tampilkan Semua</button>
         </div>
         <div id="recapContainer"></div>
@@ -485,7 +504,7 @@
             </div>
             <div>
               <label>Satuan</label>
-              <input type="text" id="whUnitInput" list="txUnitDatalist" placeholder="Ketik satuan..." autocomplete="off" required>
+              <input type="text" id="whUnitInput" list="txUnitDatalist" placeholder="Ketik atau pilih satuan..." autocomplete="off" required>
             </div>
             <div class="form-full">
               <label id="whNoteLabel">Keterangan / Asal Barang</label>
@@ -514,7 +533,7 @@
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title">📦 Rekap Stok Barang di Gudang</div>
+          <div class="card-title">📦 Rekap Stok Barang di Gudang (Abjad)</div>
           <button id="btnClearWhFilter" class="btn btn-outline btn-sm hidden" onclick="clearWhFilter()">Tampilkan Semua</button>
         </div>
         <div id="whStockContainer"></div>
@@ -698,7 +717,7 @@
           </div>
           <div>
             <label>Satuan</label>
-            <input type="text" id="editTxUnitInput" list="txUnitDatalist" placeholder="Ketik satuan..." autocomplete="off" required>
+            <input type="text" id="editTxUnitInput" list="txUnitDatalist" placeholder="Ketik atau pilih satuan..." autocomplete="off" required>
           </div>
           <div>
             <label>Harga Satuan (Rp)</label>
@@ -755,6 +774,7 @@ const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx885on5naRgQ91
 const STORAGE_KEY = 'agroaqua_offline_bagihasil_v4';
 const AUTH_KEY = 'agroaqua_google_auth_session';
 const PENDING_SYNC_KEY = 'agroaqua_has_unsynced_changes';
+const MANAGER_SORT_KEY = 'agroaqua_manager_sort_mode';
 const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 hari
 
 const defaultData = {
@@ -772,6 +792,7 @@ let currentManagerId = null;
 let currentSubTab = 'modal';
 let selectedDescFilter = '';
 let historyMode = 'list';
+let managerSortMode = localStorage.getItem(MANAGER_SORT_KEY) || 'date_desc';
 let pendingPhotoData = '';
 let pendingEditPhotoData = '';
 let pendingWhPhotoData = '';
@@ -803,17 +824,14 @@ function loadAuthSession() {
       localStorage.setItem(AUTH_KEY, JSON.stringify(sess));
     }
 
-    // Jika sedang offline, tetap izinkan akses data lokal selama email tersimpan
     if (!navigator.onLine) {
       return sess;
     }
 
-    // Jika online dan sesi lokal sudah lewat 30 hari, minta login ulang
     if (now > sess.expiresAt) {
       return null;
     }
 
-    // Perpanjang masa aktif 30 hari saat dibuka kembali
     sess.expiresAt = now + SESSION_MAX_AGE_MS;
     localStorage.setItem(AUTH_KEY, JSON.stringify(sess));
     return sess;
@@ -878,7 +896,6 @@ async function processOAuthUrl(urlStr) {
 }
 
 function handleCloudUnauthorized() {
-  // Tidak menghapus data lokal; hanya menandai sesi cloud perlu diperbarui saat online
   if (authSession) {
     authSession.cloudNeedsReauth = true;
     saveAuthSession(authSession);
@@ -903,6 +920,8 @@ function unlockApp() {
   document.getElementById('appShell').classList.remove('hidden');
   document.getElementById('loggedUserEmail').textContent = authSession ? authSession.email : '-';
   document.getElementById('sessionExpiryText').textContent = formatSessionExpiry(authSession);
+  const sortSel = document.getElementById('managerSortSelect');
+  if (sortSel) sortSel.value = managerSortMode;
   renderSectorList();
 
   if (navigator.onLine) {
@@ -1407,7 +1426,8 @@ function refreshDescDatalist(datalistId, type) {
   const dl = document.getElementById(datalistId);
   if (!dl) return;
   const tp = (type === 'panen' || type === 'hutang') ? type : 'modal';
-  const list = (state.savedDescsByType && state.savedDescsByType[tp]) ? state.savedDescsByType[tp] : [];
+  const list = (state.savedDescsByType && state.savedDescsByType[tp]) ? [...state.savedDescsByType[tp]] : [];
+  list.sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
   dl.innerHTML = list.map(d => `<option value="${esc(d)}"></option>`).join('');
 }
 
@@ -1450,7 +1470,7 @@ function registerSize(rawSize) {
 function refreshSizeDatalist(datalistId) {
   const dl = document.getElementById(datalistId);
   if (!dl) return;
-  const list = state.savedSizes || [];
+  const list = [...(state.savedSizes || [])].sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
   dl.innerHTML = list.map(s => `<option value="${esc(s)}"></option>`).join('');
 }
 
@@ -1467,7 +1487,7 @@ function registerUnit(rawUnit) {
 function refreshUnitDatalist(datalistId) {
   const dl = document.getElementById(datalistId);
   if (!dl) return;
-  const list = state.savedUnits || [];
+  const list = [...(state.savedUnits || [])].sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
   dl.innerHTML = list.map(u => `<option value="${esc(u)}"></option>`).join('');
 }
 
@@ -1511,6 +1531,7 @@ function switchSector(sector) {
     document.getElementById('viewList').classList.add('hidden');
     document.getElementById('viewWarehouse').classList.remove('hidden');
     document.getElementById('whDate').value = todayISO();
+    document.getElementById('whUnitInput').value = '';
     refreshUnitDatalist('txUnitDatalist');
     updateWhTypeUI();
     renderWarehouse();
@@ -1529,8 +1550,42 @@ function backToList() {
   renderSectorList();
 }
 
+function changeManagerSort(mode) {
+  managerSortMode = mode;
+  try { localStorage.setItem(MANAGER_SORT_KEY, mode); } catch (e) {}
+  renderSectorList();
+}
+
+function getSortedManagers(mgrList) {
+  const arr = [...mgrList];
+  if (managerSortMode === 'name_asc') {
+    arr.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'id', { sensitivity: 'base' }));
+  } else if (managerSortMode === 'name_desc') {
+    arr.sort((a, b) => (b.name || '').localeCompare(a.name || '', 'id', { sensitivity: 'base' }));
+  } else if (managerSortMode === 'date_asc') {
+    arr.sort((a, b) => {
+      const da = a.createdAt || '';
+      const db = b.createdAt || '';
+      if (da !== db) return da.localeCompare(db);
+      return (a.id || '').localeCompare(b.id || '');
+    });
+  } else {
+    arr.sort((a, b) => {
+      const da = a.createdAt || '';
+      const db = b.createdAt || '';
+      if (da !== db) return db.localeCompare(da);
+      return (b.id || '').localeCompare(a.id || '');
+    });
+  }
+  return arr;
+}
+
 function renderSectorList() {
-  const mgrs = state.managers.filter(m => m.sector === currentSector);
+  const sortSel = document.getElementById('managerSortSelect');
+  if (sortSel) sortSel.value = managerSortMode;
+
+  const rawMgrs = state.managers.filter(m => m.sector === currentSector);
+  const mgrs = getSortedManagers(rawMgrs);
   const mgrIds = new Set(mgrs.map(m => m.id));
   const txs = state.transactions.filter(t => mgrIds.has(t.managerId));
   const totModal = txs.filter(t => t.type === 'modal').reduce((s, t) => s + t.qty * t.price, 0);
@@ -1627,6 +1682,7 @@ function openManager(id) {
   document.getElementById('viewWarehouse').classList.add('hidden');
   document.getElementById('viewDetail').classList.remove('hidden');
   document.getElementById('txDate').value = todayISO();
+  document.getElementById('txUnitInput').value = '';
   refreshSizeDatalist('txSizeDatalist');
   refreshUnitDatalist('txUnitDatalist');
   switchSubTab('modal');
@@ -1654,9 +1710,11 @@ function switchSubTab(tab) {
 
   updateDescFieldLabels(tab);
   refreshDescDatalist('txDescDatalist', tab);
+  refreshUnitDatalist('txUnitDatalist');
   document.getElementById('txDescInput').value = '';
+  document.getElementById('txUnitInput').value = '';
 
-  document.getElementById('recapCardTitle').textContent = tab === 'modal' ? 'Rekap Total per Keterangan & Ukuran' : 'Rekap Total per Keterangan';
+  document.getElementById('recapCardTitle').textContent = tab === 'modal' ? 'Rekap Total per Keterangan & Ukuran (Abjad)' : 'Rekap Total per Keterangan (Abjad)';
   clearPhoto('tx');
   renderDetail();
 }
@@ -1761,6 +1819,7 @@ function saveTransaction(e) {
   document.getElementById('txDescInput').value = '';
   document.getElementById('txSizeInput').value = '';
   document.getElementById('txQty').value = '';
+  document.getElementById('txUnitInput').value = '';
   document.getElementById('txPrice').value = '';
   document.getElementById('txTotalDisplay').textContent = 'Rp 0';
   refreshDescDatalist('txDescDatalist', currentSubTab);
@@ -1928,7 +1987,7 @@ function renderDetail() {
     groupsMap[key].items.push(t);
   });
 
-  const groups = Object.values(groupsMap).sort((a, b) => b.totalRp - a.totalRp);
+  const groups = Object.values(groupsMap).sort((a, b) => a.label.localeCompare(b.label, 'id', { sensitivity: 'base' }));
   document.getElementById('btnClearFilter').classList.toggle('hidden', !selectedDescFilter);
   const recapEl = document.getElementById('recapContainer');
   if (groups.length === 0) {
@@ -2173,7 +2232,7 @@ function generateManagerPdfBytes(mgr) {
       const u = (t.unit || 'unit').trim();
       map[key].units[u] = (map[key].units[u] || 0) + t.qty;
     });
-    const rows = Object.values(map);
+    const rows = Object.values(map).sort((a, b) => a.label.localeCompare(b.label, 'id', { sensitivity: 'base' }));
 
     const colW = [26, 213, 88, 94, 102];
     const colX = [ML];
@@ -2367,7 +2426,8 @@ function setWhTypeFilter(mode) {
 
 function renderWarehouse() {
   const list = state.warehouseTxs || [];
-  document.getElementById('whItemSuggestions').innerHTML = [...new Set(list.map(w => w.item))].map(i => `<option value="${esc(i)}">`).join('');
+  const uniqueItems = [...new Set(list.map(w => w.item))].sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
+  document.getElementById('whItemSuggestions').innerHTML = uniqueItems.map(i => `<option value="${esc(i)}">`).join('');
   const stockMap = {};
   let totalInCount = 0, totalOutCount = 0;
   list.forEach(w => {
@@ -2378,7 +2438,7 @@ function renderWarehouse() {
     if (w.type === 'masuk') stockMap[key].inQty += w.qty; else stockMap[key].outQty += w.qty;
   });
 
-  const stockItems = Object.values(stockMap).sort((a, b) => a.item.localeCompare(b.item));
+  const stockItems = Object.values(stockMap).sort((a, b) => a.item.localeCompare(b.item, 'id', { sensitivity: 'base' }));
   const readyCount = stockItems.filter(s => (s.inQty - s.outQty) > 0).length;
   document.getElementById('whSummary').innerHTML = `
     <div class="stat-card"><div class="stat-label">Jenis Barang</div><div class="stat-val amber">${stockItems.length} Item (${readyCount} Ready)</div></div>
