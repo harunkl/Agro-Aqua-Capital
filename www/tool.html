@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tool Bawon & Panen - Agro Aqua Capital</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --tool: #4f46e5;
+    --tool-light: #eef2ff;
+    --tool-dark: #3730a3;
+    --danger: #dc2626;
+    --danger-light: #fee2e2;
+    --primary: var(--tool);
+    --primary-light: var(--tool-light);
+    --primary-dark: var(--tool-dark);
+    --header-bg-img: url('assets/banner-tool.png');
+    --header-overlay: rgba(67, 56, 202, 0.54), rgba(15, 23, 42, 0.72);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 40px; font-size: 14px; }
+
+  /* HEADER DENGAN BANNER-TOOL.PNG & LOGO IDENTIK INDEX.HTML */
+  .header {
+    background: linear-gradient(180deg, var(--header-overlay)), var(--header-bg-img), var(--primary);
+    background-size: cover, cover, auto;
+    background-position: center, center, center;
+    background-repeat: no-repeat;
+    color: #fff; padding: 14px 16px 15px;
+    position: sticky; top: 0; z-index: 30;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.24);
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+  .brand-box { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .app-logo-badge {
+    width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+    background: #fff; padding: 2px; box-shadow: 0 3px 8px rgba(0,0,0,0.28);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .header h1 { font-size: 17px; font-weight: 800; line-height: 1.2; white-space: nowrap; text-shadow: 0 1px 4px rgba(0,0,0,0.65); }
+  .header small { font-size: 11px; opacity: 0.96; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
+  .header-actions { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+  .cloud-pill {
+    background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(4px);
+    border: 1px solid rgba(255,255,255,0.25); color: #fff;
+    font-size: 10.5px; font-weight: 700; padding: 4px 8px; border-radius: 99px;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+
+  .sector-tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+    background: rgba(15, 23, 42, 0.46); backdrop-filter: blur(4px);
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 4px; border-radius: 10px;
+  }
+  .sector-btn {
+    border: none; padding: 9px 4px; border-radius: 8px; font-weight: 700; font-size: 11.5px;
+    cursor: pointer; background: transparent; color: #fff; text-decoration: none;
+    text-align: center; display: flex; align-items: center; justify-content: center;
+    white-space: nowrap; transition: 0.2s; text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+  }
+  .sector-btn.active { background: #fff; color: var(--primary-dark); text-shadow: none; box-shadow: 0 2px 6px rgba(0,0,0,0.22); }
+
+  .container { max-width: 780px; margin: 0 auto; padding: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+  .card-title { font-size: 15px; font-weight: 700; }
+
+  .sub-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 14px; background: #e2e8f0; padding: 4px; border-radius: 10px; }
+  .sub-tab { border: none; padding: 9px; border-radius: 8px; font-weight: 700; font-size: 13px; background: transparent; color: var(--muted); cursor: pointer; }
+  .sub-tab.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+  .btn {
+    border: none; border-radius: 9px; padding: 8px 12px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: transform 0.1s ease, opacity 0.15s ease;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14); }
+  .btn-sheets { background: #0f9d58; color: #fff; }
+  .btn-sheets-light { background: #e6f4ea; border: 1px solid #ceead6; color: #137333; }
+  .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+  .btn-pdf { background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; }
+  .btn-json { background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; }
+  .btn-danger { background: var(--danger-light); color: var(--danger); }
+  .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-full { grid-column: 1 / -1; }
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; padding: 9.5px 11px; border: 1px solid var(--border); border-radius: 9px;
+    font-size: 13px; background: #fff; color: var(--text);
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14); }
+
+  .stepper-group {
+    display: flex; align-items: stretch; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: #fff;
+  }
+  .stepper-btn {
+    width: 44px; border: none; background: #f1f5f9; color: var(--text); font-size: 18px; font-weight: 800;
+    cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  }
+  .stepper-btn:active { background: #e2e8f0; }
+  .stepper-group input {
+    border: none; border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+    border-radius: 0; text-align: center; font-weight: 800; font-size: 15px; padding: 8px 4px;
+  }
+
+  .scale-screen-box {
+    background: #0f172a; border-radius: 12px; padding: 12px; border: 2px solid var(--primary);
+  }
+  .scale-screen-label {
+    color: #94a3b8; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+    margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .scale-screen-row { display: flex; gap: 8px; align-items: stretch; }
+  .scale-screen-input {
+    background: #1e293b !important; color: #38bdf8 !important; border: 1.5px solid #334155 !important;
+    font-size: 30px !important; font-weight: 800 !important; padding: 13px 14px !important;
+    text-align: right; letter-spacing: 0.5px; border-radius: 10px !important;
+  }
+  .scale-screen-input::placeholder { color: #475569; }
+  .scale-enter-btn {
+    background: var(--primary); color: #fff; border: none; border-radius: 10px;
+    padding: 0 16px; font-weight: 800; font-size: 14px; cursor: pointer; flex-shrink: 0;
+  }
+
+  .temp-weights-box {
+    background: var(--primary-light); border: 1.5px dashed var(--primary);
+    border-radius: 10px; padding: 10px;
+  }
+  .temp-chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .weight-chip {
+    background: #fff; border: 1px solid var(--primary); color: var(--primary-dark);
+    font-weight: 700; font-size: 12.5px; padding: 4px 10px; border-radius: 99px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .weight-chip.neg {
+    background: #fee2e2; border-color: #dc2626; color: #b91c1c;
+  }
+  .temp-stats-line { font-size: 12px; color: var(--text); line-height: 1.5; }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  .tool-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .tool-table th {
+    background: #f8fafc; color: var(--muted); font-weight: 700; text-align: left;
+    padding: 8px 9px; border-bottom: 1.5px solid var(--border); white-space: nowrap;
+  }
+  .tool-table td {
+    padding: 8px 9px; border-bottom: 1px solid var(--border); vertical-align: middle;
+  }
+  .tool-table tfoot td {
+    background: var(--primary-light); color: var(--primary-dark); font-weight: 800;
+    border-top: 1.5px solid var(--primary); border-bottom: none; white-space: nowrap;
+  }
+  .tool-table th.num-col, .tool-table td.num-col { text-align: right; white-space: nowrap; }
+  .weight-detail-list { font-size: 12px; color: var(--text); line-height: 1.45; word-break: break-word; }
+
+  .toggle-detail-btn {
+    display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;
+    background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155;
+    font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; cursor: pointer;
+  }
+  .kotor-detail-box {
+    margin-top: 5px; padding: 5px 7px; background: #f8fafc; border-left: 2.5px solid var(--primary);
+    border-radius: 4px; font-size: 11px; color: #334155; line-height: 1.4; word-break: break-word;
+  }
+
+  /* MODAL BACKUP JSON & SYNC */
+  @keyframes modalPopIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.68);
+    backdrop-filter: blur(3px);
+    z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-box {
+    background: #fff; border-radius: 18px; max-width: 480px; width: 100%;
+    padding: 0; max-height: 92vh; overflow-y: auto;
+    box-shadow: 0 24px 48px rgba(15, 23, 42, 0.35);
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    animation: modalPopIn 0.18s ease-out;
+  }
+  .modal-top-bar {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff; padding: 14px 16px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    position: sticky; top: 0; z-index: 5;
+  }
+  .modal-top-title { font-size: 15px; font-weight: 800; }
+  .modal-close-btn {
+    width: 30px; height: 30px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.16); color: #fff; font-weight: 800; font-size: 13px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .modal-body-pad { padding: 16px; }
+  .local-backup-box { background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .sheets-box { background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .sync-status { font-size: 12px; font-weight: 600; color: #166534; margin-top: 8px; line-height: 1.4; }
+
+  .empty { text-align: center; color: var(--muted); padding: 24px 12px; font-size: 13px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-top">
+      <div class="brand-box">
+        <div class="app-logo-badge">
+          <img src="assets/icon.png" alt="Logo" style="width:100%; height:100%; object-fit:cover; border-radius:8px; display:block;">
+        </div>
+        <div style="min-width:0;">
+          <h1>Agro Aqua Capital</h1>
+          <small>Alat Hitung Timbangan Bawon & Panen</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="cloudSyncBadge" class="cloud-pill">⏳ Cek Koneksi...</span>
+        <button type="button" class="btn btn-sm" style="background:rgba(15,23,42,0.52);border:1px solid rgba(255,255,255,0.25);color:#fff;" onclick="openSyncAccountModal()">💾 Sync & Akun</button>
+      </div>
+    </div>
+    <div class="sector-tabs">
+      <a href="index.html?sector=perikanan" class="sector-btn">🐟 Perikanan</a>
+      <a href="index.html?sector=pertanian" class="sector-btn">🌾 Pertanian</a>
+      <a href="index.html?sector=gudang" class="sector-btn">🏭 Gudang</a>
+      <button type="button" class="sector-btn active">🛠️ Tool</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="sub-tabs">
+      <button id="tabToolBawon" class="sub-tab active" onclick="switchToolSubTab('bawon')">⚖️ Bawon</button>
+      <button id="tabToolPanen" class="sub-tab" onclick="switchToolSubTab('panen')">🌾 Panen</button>
+    </div>
+
+    <!-- SUB-MENU 1: BAWON -->
+    <div id="toolBawonSection">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Kalkulator Timbangan Bawon</div>
+        </div>
+        <div class="form-grid">
+          <div class="form-full">
+            <label>Nama</label>
+            <input type="text" id="bawonNama" placeholder="Masukkan nama..." autocomplete="off">
+          </div>
+          <div>
+            <label>Bagian (Pembagi)</label>
+            <div class="stepper-group">
+              <button type="button" class="stepper-btn" onclick="adjustBawonBagian(-1)">−</button>
+              <input type="number" id="bawonBagian" value="6" min="1" step="1" oninput="renderTempBawonWeights()">
+              <button type="button" class="stepper-btn" onclick="adjustBawonBagian(1)">+</button>
+            </div>
+          </div>
+          <div>
+            <label>Harga (Rp)</label>
+            <input type="number" step="any" id="bawonHarga" placeholder="0" oninput="renderTempBawonWeights()">
+          </div>
+          <div class="form-full">
+            <div class="scale-screen-box">
+              <div class="scale-screen-label">
+                <span>Layar Input Timbangan</span>
+                <span>Tekan Enter untuk tambah</span>
+              </div>
+              <div class="scale-screen-row">
+                <input type="number" step="any" id="bawonScaleInput" class="scale-screen-input" placeholder="0" onkeydown="handleBawonWeightKey(event)">
+                <button type="button" class="scale-enter-btn" onclick="addTempBawonWeight()">Enter ↵</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="bawonTempWrap" class="form-full hidden">
+            <div class="temp-weights-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="font-size:11.5px; font-weight:800; color:var(--primary-dark);">Daftar Timbangan Sementara (Ketuk untuk hapus):</span>
+                <button type="button" class="btn btn-danger btn-sm" style="padding:2px 7px; font-size:11px;" onclick="clearTempBawonWeights()">Reset</button>
+              </div>
+              <div id="bawonTempChips" class="temp-chips-wrap"></div>
+              <div id="bawonTempStats" class="temp-stats-line"></div>
+            </div>
+          </div>
+
+          <div class="form-full">
+            <button type="button" class="btn btn-primary" style="width:100%; padding:11px;" onclick="saveBawonEntry()">💾 Simpan ke Tabel Bawon</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Rekap Hasil Bawon</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-pdf btn-sm" onclick="exportBawonPDF()">📄 PDF</button>
+            <button type="button" class="btn btn-json btn-sm" onclick="openToolsBackupModal('bawon')">💾 JSON</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="clearAllBawon()">🗑️ Hapus</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="tool-table">
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th class="num-col">Kotor</th>
+                <th class="num-col">Bawon</th>
+                <th class="num-col">Bersih</th>
+                <th class="num-col">Nilai</th>
+                <th style="text-align:center;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="bawonTableBody"></tbody>
+            <tfoot id="bawonTableFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-MENU 2: PANEN -->
+    <div id="toolPanenSection" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Kalkulator Timbangan Panen</div>
+        </div>
+        <div class="form-grid">
+          <div class="form-full">
+            <label>Keterangan / Kelompok</label>
+            <input type="text" id="panenToolKet" placeholder="Misal: Petak A / Karung 1" autocomplete="off">
+          </div>
+          <div class="form-full">
+            <div class="scale-screen-box">
+              <div class="scale-screen-label">
+                <span>Layar Input Timbangan</span>
+                <span>Minus (-) untuk pengurang</span>
+              </div>
+              <div class="scale-screen-row">
+                <input type="number" step="any" id="panenScaleInput" class="scale-screen-input" placeholder="0" onkeydown="handlePanenWeightKey(event)">
+                <button type="button" class="scale-enter-btn" onclick="addTempPanenWeight()">Enter ↵</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="panenTempWrap" class="form-full hidden">
+            <div class="temp-weights-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="font-size:11.5px; font-weight:800; color:var(--primary-dark);">Daftar Timbangan Sementara (Ketuk untuk hapus):</span>
+                <button type="button" class="btn btn-danger btn-sm" style="padding:2px 7px; font-size:11px;" onclick="clearTempPanenWeights()">Reset</button>
+              </div>
+              <div id="panenTempChips" class="temp-chips-wrap"></div>
+              <div id="panenTempStats" class="temp-stats-line"></div>
+            </div>
+          </div>
+
+          <div class="form-full">
+            <button type="button" class="btn btn-primary" style="width:100%; padding:11px;" onclick="savePanenToolEntry()">💾 Simpan ke Tabel Panen</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Rekap Timbangan Panen</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-pdf btn-sm" onclick="exportPanenPDF()">📄 PDF</button>
+            <button type="button" class="btn btn-json btn-sm" onclick="openToolsBackupModal('panen')">💾 JSON</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="clearAllPanenTool()">🗑️ Hapus</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="tool-table">
+            <thead>
+              <tr>
+                <th>Keterangan</th>
+                <th>Rincian Timbangan</th>
+                <th class="num-col">Total Berat</th>
+                <th style="text-align:center;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="panenTableBody"></tbody>
+            <tfoot id="panenTableFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SYNC CLOUD & AKUN (TERHUBUNG DENGAN INDEX.HTML) -->
+  <div id="modalSyncAccount" class="modal-bg">
+    <div class="modal-box">
+      <div class="modal-top-bar">
+        <div class="modal-top-title">💾 Sinkronisasi Cloud & Akun</div>
+        <button type="button" class="modal-close-btn" onclick="closeModal('modalSyncAccount')">✕</button>
+      </div>
+      <div class="modal-body-pad">
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:11px; padding:10px 12px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <div style="font-size:11px; color:var(--muted);">Login Sebagai:</div>
+            <div id="loggedUserEmail" style="font-weight:700; font-size:13px;">-</div>
+            <div id="sessionExpiryText" style="font-size:11px; color:var(--muted); margin-top:2px;">-</div>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" onclick="logoutGoogle()">Keluar Akun</button>
+        </div>
+
+        <div class="sheets-box">
+          <div style="font-weight:800; font-size:13.5px; color:#14532d; margin-bottom:6px;">
+            ☁️ Sinkronisasi Google Drive & Sheets
+          </div>
+          <div style="font-size:12px; color:#166534; margin-bottom:10px; line-height:1.45;">
+            Data Tool Bawon & Panen tersinkron otomatis dengan data utama di beranda (pastikan VPN dimatikan jika gagal terhubung).
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" class="btn btn-sheets" onclick="pushToServer(true)">⬆️ Kirim ke Cloud</button>
+            <button type="button" class="btn btn-sheets-light" onclick="pullFromServer(true)">⬇️ Tarik dari Cloud</button>
+          </div>
+          <div id="gsheetsStatusText" class="sync-status">Siap menyinkronkan data.</div>
+        </div>
+
+        <button type="button" class="btn btn-outline" style="width:100%;" onclick="closeModal('modalSyncAccount')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL BACKUP & RESTORE JSON -->
+  <div id="modalToolsBackup" class="modal-bg">
+    <div class="modal-box">
+      <div class="modal-top-bar">
+        <div class="modal-top-title">💾 Backup & Restore Tool (JSON)</div>
+        <button type="button" class="modal-close-btn" onclick="closeToolsBackupModal()">✕</button>
+      </div>
+      <div class="modal-body-pad">
+        <div class="local-backup-box">
+          <div style="font-weight:800; font-size:13.5px; color:#0369a1; margin-bottom:8px;">
+            ⬇️ Ekspor File Cadangan JSON
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="exportToolsJSON('bawon')">⚖️ JSON Bawon</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="exportToolsJSON('panen')">🌾 JSON Panen</button>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" style="width:100%; margin-bottom:6px;" onclick="exportToolsJSON('all')">📦 Ekspor Semua (Bawon + Panen)</button>
+          <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="copyToolsJSONText()">📋 Salin Teks JSON ke Clipboard</button>
+        </div>
+
+        <div class="local-backup-box" style="background:#f8fafc; border-color:var(--border);">
+          <div style="font-weight:800; font-size:13.5px; color:var(--text); margin-bottom:8px;">
+            ⬆️ Pulihkan (Restore) Data JSON
+          </div>
+          <div style="margin-bottom:8px;">
+            <label>Mode Pemulihan</label>
+            <select id="toolsRestoreMode">
+              <option value="replace">Timpa Data Saat Ini</option>
+              <option value="merge">Gabungkan dengan Data Saat Ini</option>
+            </select>
+          </div>
+          <form onsubmit="handleToolsRestoreFile(event)" style="margin-bottom:10px;">
+            <input type="file" id="toolsRestoreFileInput" accept="*/*" style="margin-bottom:6px;" required>
+            <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Pulihkan dari File .json</button>
+          </form>
+          <div>
+            <label>Atau Tempel Teks JSON</label>
+            <textarea id="toolsRestoreTextInput" rows="3" placeholder='Tempel teks JSON di sini...'></textarea>
+            <button type="button" class="btn btn-outline btn-sm" style="width:100%; margin-top:6px;" onclick="handleToolsRestoreText()">Pulihkan dari Teks JSON</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-outline" style="width:100%;" onclick="closeToolsBackupModal()">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ================= KONFIGURASI BACKEND & STORAGE TERPADU DENGAN INDEX.HTML =================
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx885on5naRgQ91P1PqRF4GVYXzjHZkfqhjpT-EzdkSH98HA_3kQHGrDQze-3FqqJjM4g/exec';
+const STORAGE_KEY = 'agroaqua_offline_bagihasil_v4';
+const TOOLS_STORAGE_KEY = 'agroaqua_tools_local_v1';
+const AUTH_KEY = 'agroaqua_google_auth_session';
+const PENDING_SYNC_KEY = 'agroaqua_has_unsynced_changes';
+const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+let authSession = loadAuthSession();
+let toolsState = loadToolsState();
+let currentToolSubTab = 'bawon';
+let tempBawonWeights = [];
+let tempPanenWeights = [];
+let expandedBawonIds = new Set();
+let syncTimer = null;
+
+// ================= AUTENTIKASI & SESI BERSAMA INDEX.HTML =================
+function loadAuthSession() {
+  try {
+    const raw = localStorage.getItem(AUTH_KEY);
+    if (!raw) return null;
+    const sess = JSON.parse(raw);
+    if (!sess || !sess.email) return null;
+
+    const now = Date.now();
+    if (!sess.expiresAt) {
+      sess.expiresAt = now + SESSION_MAX_AGE_MS;
+      localStorage.setItem(AUTH_KEY, JSON.stringify(sess));
+    }
+    if (!navigator.onLine) return sess;
+    if (now > sess.expiresAt) return null;
+
+    sess.expiresAt = now + SESSION_MAX_AGE_MS;
+    localStorage.setItem(AUTH_KEY, JSON.stringify(sess));
+    return sess;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveAuthSession(sessionObj) {
+  try {
+    localStorage.setItem(AUTH_KEY, JSON.stringify(sessionObj));
+    authSession = sessionObj;
+  } catch (e) {}
+}
+
+function formatSessionExpiry(sess) {
+  if (!sess || !sess.expiresAt) return 'Sesi aktif';
+  const d = new Date(sess.expiresAt);
+  return 'Sesi aktif s/d ' + d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function logoutGoogle() {
+  if (!confirm('Keluar dari akun Google ini?')) return;
+  localStorage.removeItem(AUTH_KEY);
+  window.location.href = 'index.html';
+}
+
+function openSyncAccountModal() {
+  document.getElementById('loggedUserEmail').textContent = authSession ? authSession.email : '-';
+  document.getElementById('sessionExpiryText').textContent = formatSessionExpiry(authSession);
+  const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
+  if (authSession && authSession.cloudNeedsReauth) {
+    setModalStatus('⚠️ Sesi cloud perlu login ulang di halaman utama. Data lokal tetap aman.', '#d97706');
+  } else {
+    setModalStatus(hasPending ? '⚠️ Ada data offline yang menunggu koneksi internet.' : '✅ Semua data lokal sudah tersinkron.', hasPending ? '#d97706' : '#166534');
+  }
+  document.getElementById('modalSyncAccount').classList.add('open');
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('open');
+}
+
+// ================= SINKRONISASI STATE LOKAL & GOOGLE DRIVE/SHEETS =================
+function getFullUnifiedState() {
+  let mainState = {
+    managers: [],
+    transactions: [],
+    warehouseTxs: [],
+    savedUnits: [],
+    savedDescsByType: { modal: [], panen: [], hutang: [] },
+    savedSizes: [],
+    tools: { bawonList: [], panenList: [] }
+  };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      mainState = {
+        managers: Array.isArray(parsed.managers) ? parsed.managers : [],
+        transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+        warehouseTxs: Array.isArray(parsed.warehouseTxs) ? parsed.warehouseTxs : [],
+        savedUnits: Array.isArray(parsed.savedUnits) ? parsed.savedUnits : [],
+        savedDescsByType: parsed.savedDescsByType || { modal: [], panen: [], hutang: [] },
+        savedSizes: Array.isArray(parsed.savedSizes) ? parsed.savedSizes : [],
+        tools: (parsed.tools && typeof parsed.tools === 'object') ? parsed.tools : { bawonList: [], panenList: [] }
+      };
+    }
+  } catch (e) {}
+  mainState.tools = {
+    bawonList: Array.isArray(toolsState.bawonList) ? toolsState.bawonList : [],
+    panenList: Array.isArray(toolsState.panenList) ? toolsState.panenList : []
+  };
+  return mainState;
+}
+
+function loadToolsState() {
+  let bawonList = [];
+  let panenList = [];
+  try {
+    const rawMain = localStorage.getItem(STORAGE_KEY);
+    if (rawMain) {
+      const pm = JSON.parse(rawMain);
+      if (pm && pm.tools && typeof pm.tools === 'object') {
+        if (Array.isArray(pm.tools.bawonList)) bawonList = pm.tools.bawonList;
+        if (Array.isArray(pm.tools.panenList)) panenList = pm.tools.panenList;
+      }
+    }
+    const rawTools = localStorage.getItem(TOOLS_STORAGE_KEY);
+    if (rawTools) {
+      const pt = JSON.parse(rawTools);
+      if (bawonList.length === 0 && Array.isArray(pt.bawonList)) bawonList = pt.bawonList;
+      if (panenList.length === 0 && Array.isArray(pt.panenList)) panenList = pt.panenList;
+    }
+  } catch (e) {}
+  return { bawonList, panenList };
+}
+
+function saveToolsState(syncToCloud = true) {
+  try {
+    localStorage.setItem(TOOLS_STORAGE_KEY, JSON.stringify(toolsState));
+    const unified = getFullUnifiedState();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(unified));
+  } catch (e) {}
+  if (syncToCloud) schedulePushToServer();
+}
+
+function setCloudBadge(text, bg) {
+  const el = document.getElementById('cloudSyncBadge');
+  if (!el) return;
+  el.textContent = text;
+  if (bg) el.style.background = bg;
+}
+
+function setModalStatus(msg, color) {
+  const el = document.getElementById('gsheetsStatusText');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.color = color || '#166534';
+}
+
+function handleCloudUnauthorized() {
+  if (authSession) {
+    authSession.cloudNeedsReauth = true;
+    saveAuthSession(authSession);
+  }
+  setCloudBadge('🔐 Login Ulang Sync', 'rgba(217,119,6,0.8)');
+  setModalStatus('⚠️ Sesi cloud ditolak/berakhir. Data lokal tetap aman; klik "Keluar Akun" lalu masuk ulang di halaman utama.', '#d97706');
+}
+
+function schedulePushToServer() {
+  localStorage.setItem(PENDING_SYNC_KEY, 'true');
+  if (!navigator.onLine) {
+    setCloudBadge('📴 Offline (Antre Sync)', 'rgba(217,119,6,0.75)');
+    return;
+  }
+  setCloudBadge('⏳ Menyimpan...', 'rgba(245,158,11,0.55)');
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => pushToServer(false), 800);
+}
+
+async function pushToServer(isManual = false) {
+  if (!navigator.onLine) {
+    localStorage.setItem(PENDING_SYNC_KEY, 'true');
+    setCloudBadge('📴 Offline (Antre Sync)', 'rgba(217,119,6,0.75)');
+    if (isManual) setModalStatus('📴 Anda sedang offline. Data sudah tersimpan di HP dan akan otomatis terkirim saat online.', '#d97706');
+    return;
+  }
+  if (!authSession) return;
+
+  setCloudBadge('⏳ Mengunggah...', 'rgba(245,158,11,0.55)');
+  if (isManual) setModalStatus('⏳ Mengunggah data ke Google Drive...', '#1d4ed8');
+
+  try {
+    const unifiedState = getFullUnifiedState();
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'push', idToken: authSession.idToken, state: unifiedState })
+    });
+    const res = await response.json();
+
+    if (res && res.status === 'unauthorized') {
+      handleCloudUnauthorized();
+      return;
+    }
+
+    if (res && res.status === 'success') {
+      localStorage.removeItem(PENDING_SYNC_KEY);
+      if (authSession.cloudNeedsReauth) {
+        authSession.cloudNeedsReauth = false;
+        saveAuthSession(authSession);
+      }
+      if (res.cleanedData) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(res.cleanedData));
+        if (res.cleanedData.tools) {
+          toolsState = {
+            bawonList: Array.isArray(res.cleanedData.tools.bawonList) ? res.cleanedData.tools.bawonList : toolsState.bawonList,
+            panenList: Array.isArray(res.cleanedData.tools.panenList) ? res.cleanedData.tools.panenList : toolsState.panenList
+          };
+          localStorage.setItem(TOOLS_STORAGE_KEY, JSON.stringify(toolsState));
+          renderBawonTable();
+          renderPanenTable();
+        }
+      }
+      setCloudBadge('☁️ Tersinkron', 'rgba(16,185,129,0.55)');
+      if (isManual) {
+        setModalStatus('✅ Tersimpan ke Google Drive & Sheets (' + res.lastSync + ')', '#047857');
+        alert('Data Tool & Utama berhasil disinkronkan ke Google Drive & Sheets!');
+      }
+    } else {
+      setCloudBadge('⚠️ Antre Sync', 'rgba(220,38,38,0.55)');
+      const msg = res ? res.message : 'Gagal menyimpan data.';
+      if (isManual) setModalStatus('❌ ' + msg, '#dc2626');
+    }
+  } catch (err) {
+    setCloudBadge('⚠️ Gagal Sync', 'rgba(220,38,38,0.55)');
+    if (isManual) setModalStatus('❌ Gagal terhubung ke server: ' + (err.message || err), '#dc2626');
+  }
+}
+
+async function pullFromServer(isManual = false) {
+  if (!navigator.onLine) {
+    setCloudBadge('📴 Mode Offline', 'rgba(220,38,38,0.55)');
+    if (isManual) setModalStatus('📴 Tidak ada koneksi internet. Aplikasi berjalan di mode offline.', '#dc2626');
+    return;
+  }
+  if (!authSession) return;
+
+  setCloudBadge('⏳ Memuat Cloud...', 'rgba(15,23,42,0.5)');
+  if (isManual) setModalStatus('⏳ Mengambil data terbaru dari Google Drive...', '#1d4ed8');
+
+  try {
+    const response = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'pull', idToken: authSession.idToken })
+    });
+    const res = await response.json();
+
+    if (res && res.status === 'unauthorized') {
+      handleCloudUnauthorized();
+      return;
+    }
+
+    if (res && res.status === 'success' && res.payload) {
+      if (authSession.cloudNeedsReauth) {
+        authSession.cloudNeedsReauth = false;
+        saveAuthSession(authSession);
+      }
+      const raw = res.payload.data ? res.payload.data : res.payload;
+      const incomingTools = (raw && raw.tools && typeof raw.tools === 'object') ? raw.tools : null;
+      if (incomingTools) {
+        toolsState = {
+          bawonList: Array.isArray(incomingTools.bawonList) ? incomingTools.bawonList : [],
+          panenList: Array.isArray(incomingTools.panenList) ? incomingTools.panenList : []
+        };
+      } else {
+        raw.tools = toolsState;
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(raw));
+      localStorage.setItem(TOOLS_STORAGE_KEY, JSON.stringify(toolsState));
+      renderBawonTable();
+      renderPanenTable();
+      setCloudBadge('☁️ Tersinkron', 'rgba(16,185,129,0.55)');
+      if (isManual) {
+        setModalStatus('✅ Data berhasil dimuat (Sync: ' + (res.lastSync || 'terbaru') + ')', '#047857');
+        alert('Data berhasil dimuat dari Google Drive!');
+      }
+    } else if (res && res.status === 'empty') {
+      setCloudBadge('☁️ Cloud Siap', 'rgba(15,23,42,0.5)');
+      if (isManual) setModalStatus('Belum ada data di Google Drive.', '#64748b');
+    } else {
+      setCloudBadge('⚠️ Gagal Muat', 'rgba(220,38,38,0.55)');
+      if (isManual) setModalStatus('❌ ' + (res ? res.message : 'Gagal memuat data.'), '#dc2626');
+    }
+  } catch (err) {
+    setCloudBadge('📴 Offline / Gangguan', 'rgba(220,38,38,0.55)');
+    if (isManual) setModalStatus('❌ Gagal terhubung ke server: ' + err.message, '#dc2626');
+  }
+}
+
+window.addEventListener('online', () => {
+  setCloudBadge('🔄 Menyambungkan...', 'rgba(245,158,11,0.55)');
+  if (localStorage.getItem(PENDING_SYNC_KEY) === 'true') {
+    pushToServer(false);
+  } else {
+    pullFromServer(false);
+  }
+});
+
+window.addEventListener('offline', () => {
+  const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
+  setCloudBadge(hasPending ? '📴 Offline (Antre Sync)' : '📴 Mode Offline', 'rgba(220,38,38,0.55)');
+});
+
+// ================= UTILITAS FORMAT =================
+function todayISO() {
+  const d = new Date();
+  const tzOffset = d.getTimezoneOffset() * 60000;
+  return new Date(d.getTime() - tzOffset).toISOString().slice(0, 10);
+}
+
+function rp(num) {
+  const val = Math.round(num || 0);
+  return (val < 0 ? '-Rp ' : 'Rp ') + Math.abs(val).toLocaleString('id-ID');
+}
+
+function fmtNum(n) {
+  const num = Number(n) || 0;
+  return num.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+}
+
+function formatWeightExpression(weights) {
+  if (!Array.isArray(weights) || weights.length === 0) return '';
+  return weights.map((w, idx) => {
+    const val = Number(w) || 0;
+    if (idx === 0) return fmtNum(val);
+    return val < 0 ? `- ${fmtNum(Math.abs(val))}` : `+ ${fmtNum(val)}`;
+  }).join(' ');
+}
+
+function esc(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+function switchToolSubTab(tab) {
+  currentToolSubTab = tab;
+  document.getElementById('tabToolBawon').classList.toggle('active', tab === 'bawon');
+  document.getElementById('tabToolPanen').classList.toggle('active', tab === 'panen');
+  document.getElementById('toolBawonSection').classList.toggle('hidden', tab !== 'bawon');
+  document.getElementById('toolPanenSection').classList.toggle('hidden', tab !== 'panen');
+
+  if (tab === 'bawon') {
+    renderTempBawonWeights();
+    renderBawonTable();
+  } else {
+    renderTempPanenWeights();
+    renderPanenTable();
+  }
+}
+
+// ================= ALAT 1: BAWON =================
+function adjustBawonBagian(delta) {
+  const inp = document.getElementById('bawonBagian');
+  const cur = parseFloat(inp.value) || 0;
+  inp.value = Math.max(1, cur + delta);
+  renderTempBawonWeights();
+}
+
+function handleBawonWeightKey(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    addTempBawonWeight();
+  }
+}
+
+function addTempBawonWeight() {
+  const inp = document.getElementById('bawonScaleInput');
+  const val = parseFloat(inp.value);
+  if (isNaN(val) || val <= 0) {
+    inp.focus();
+    return;
+  }
+  tempBawonWeights.push(val);
+  inp.value = '';
+  inp.focus();
+  renderTempBawonWeights();
+}
+
+function removeTempBawonWeight(idx) {
+  tempBawonWeights.splice(idx, 1);
+  renderTempBawonWeights();
+}
+
+function clearTempBawonWeights() {
+  tempBawonWeights = [];
+  renderTempBawonWeights();
+}
+
+function renderTempBawonWeights() {
+  const wrap = document.getElementById('bawonTempWrap');
+  const chipsEl = document.getElementById('bawonTempChips');
+  const statsEl = document.getElementById('bawonTempStats');
+
+  if (tempBawonWeights.length === 0) {
+    wrap.classList.add('hidden');
+    return;
+  }
+
+  wrap.classList.remove('hidden');
+  const kotor = tempBawonWeights.reduce((s, v) => s + v, 0);
+  const bagian = Math.max(1, parseFloat(document.getElementById('bawonBagian').value) || 1);
+  const harga = parseFloat(document.getElementById('bawonHarga').value) || 0;
+  const bawon = kotor / bagian;
+  const bersih = kotor - bawon;
+  const nilai = bawon * harga;
+
+  chipsEl.innerHTML = tempBawonWeights.map((w, i) => `
+    <span class="weight-chip" onclick="removeTempBawonWeight(${i})">${fmtNum(w)} ✕</span>
+  `).join('');
+
+  statsEl.innerHTML = `
+    <div>Timbangan: <b>${tempBawonWeights.length}x</b> • Kotor: <b>${fmtNum(kotor)}</b></div>
+    <div>Bawon (÷${fmtNum(bagian)}): <b>${fmtNum(bawon)}</b> • Bersih: <b>${fmtNum(bersih)}</b> • Nilai: <b>${rp(nilai)}</b></div>
+  `;
+}
+
+function saveBawonEntry() {
+  const nama = (document.getElementById('bawonNama').value || '').trim();
+  const bagian = parseFloat(document.getElementById('bawonBagian').value) || 0;
+  const harga = parseFloat(document.getElementById('bawonHarga').value) || 0;
+
+  const pendingVal = parseFloat(document.getElementById('bawonScaleInput').value);
+  if (!isNaN(pendingVal) && pendingVal > 0) {
+    tempBawonWeights.push(pendingVal);
+    document.getElementById('bawonScaleInput').value = '';
+  }
+
+  if (!nama) {
+    alert('Silakan isi Nama terlebih dahulu.');
+    document.getElementById('bawonNama').focus();
+    return;
+  }
+  if (bagian <= 0) {
+    alert('Nilai Bagian harus lebih dari 0.');
+    return;
+  }
+  if (tempBawonWeights.length === 0) {
+    alert('Masukkan minimal 1 nilai timbangan (tekan Enter setelah mengetik angka).');
+    document.getElementById('bawonScaleInput').focus();
+    return;
+  }
+
+  const kotor = tempBawonWeights.reduce((s, v) => s + v, 0);
+  const bawon = kotor / bagian;
+  const bersih = kotor - bawon;
+  const nilai = bawon * harga;
+
+  toolsState.bawonList.push({
+    id: 'bw_' + Date.now(),
+    nama,
+    bagian,
+    harga,
+    weights: [...tempBawonWeights],
+    kotor,
+    bawon,
+    bersih,
+    nilai
+  });
+
+  saveToolsState(true);
+  tempBawonWeights = [];
+  document.getElementById('bawonNama').value = '';
+  document.getElementById('bawonScaleInput').value = '';
+  renderTempBawonWeights();
+  renderBawonTable();
+}
+
+function toggleBawonDetail(id) {
+  if (expandedBawonIds.has(id)) {
+    expandedBawonIds.delete(id);
+  } else {
+    expandedBawonIds.add(id);
+  }
+  renderBawonTable();
+}
+
+function deleteBawonRow(id) {
+  if (!confirm('Hapus baris data bawon ini?')) return;
+  toolsState.bawonList = toolsState.bawonList.filter(r => r.id !== id);
+  expandedBawonIds.delete(id);
+  saveToolsState(true);
+  renderBawonTable();
+}
+
+function clearAllBawon() {
+  if (toolsState.bawonList.length === 0) return;
+  if (!confirm('Hapus seluruh daftar perhitungan Bawon?')) return;
+  toolsState.bawonList = [];
+  expandedBawonIds.clear();
+  saveToolsState(true);
+  renderBawonTable();
+}
+
+function renderBawonTable() {
+  const tbody = document.getElementById('bawonTableBody');
+  const tfoot = document.getElementById('bawonTableFoot');
+  const list = toolsState.bawonList || [];
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">Belum ada data bawon tersimpan.</td></tr>`;
+    tfoot.innerHTML = '';
+    return;
+  }
+
+  let sumKotor = 0, sumBawon = 0, sumBersih = 0, sumNilai = 0;
+
+  tbody.innerHTML = list.map(r => {
+    sumKotor += Number(r.kotor) || 0;
+    sumBawon += Number(r.bawon) || 0;
+    sumBersih += Number(r.bersih) || 0;
+    sumNilai += Number(r.nilai) || 0;
+
+    const weightsArr = Array.isArray(r.weights) ? r.weights : [];
+    const isExpanded = expandedBawonIds.has(r.id);
+    const detailExpr = weightsArr.length > 0 ? formatWeightExpression(weightsArr) : fmtNum(r.kotor);
+
+    return `
+      <tr>
+        <td>
+          <div style="font-weight:700;">${esc(r.nama)}</div>
+          <button type="button" class="toggle-detail-btn" onclick="toggleBawonDetail('${r.id}')">
+            Rincian (${weightsArr.length || 1}x) ${isExpanded ? '▴' : '▾'}
+          </button>
+          <div class="kotor-detail-box ${isExpanded ? '' : 'hidden'}">
+            ${detailExpr}
+          </div>
+        </td>
+        <td class="num-col">${fmtNum(r.kotor)}</td>
+        <td class="num-col" style="color:#0284c7; font-weight:700;">${fmtNum(r.bawon)}</td>
+        <td class="num-col" style="color:#059669; font-weight:700;">${fmtNum(r.bersih)}</td>
+        <td class="num-col" style="font-weight:800;">${rp(r.nilai)}</td>
+        <td style="text-align:center;">
+          <button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px;" onclick="deleteBawonRow('${r.id}')">✕</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  tfoot.innerHTML = `
+    <tr>
+      <td>TOTAL (${list.length})</td>
+      <td class="num-col">${fmtNum(sumKotor)}</td>
+      <td class="num-col">${fmtNum(sumBawon)}</td>
+      <td class="num-col">${fmtNum(sumBersih)}</td>
+      <td class="num-col">${rp(sumNilai)}</td>
+      <td></td>
+    </tr>
+  `;
+}
+
+// ================= ALAT 2: PANEN (MENDUKUNG NILAI MINUS SEBAGAI PENGURANGAN) =================
+function handlePanenWeightKey(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    addTempPanenWeight();
+  }
+}
+
+function addTempPanenWeight() {
+  const inp = document.getElementById('panenScaleInput');
+  const val = parseFloat(inp.value);
+  if (isNaN(val) || val === 0) {
+    inp.focus();
+    return;
+  }
+  tempPanenWeights.push(val);
+  inp.value = '';
+  inp.focus();
+  renderTempPanenWeights();
+}
+
+function removeTempPanenWeight(idx) {
+  tempPanenWeights.splice(idx, 1);
+  renderTempPanenWeights();
+}
+
+function clearTempPanenWeights() {
+  tempPanenWeights = [];
+  renderTempPanenWeights();
+}
+
+function renderTempPanenWeights() {
+  const wrap = document.getElementById('panenTempWrap');
+  const chipsEl = document.getElementById('panenTempChips');
+  const statsEl = document.getElementById('panenTempStats');
+
+  if (tempPanenWeights.length === 0) {
+    wrap.classList.add('hidden');
+    return;
+  }
+
+  wrap.classList.remove('hidden');
+  const totalBerat = tempPanenWeights.reduce((s, v) => s + v, 0);
+
+  chipsEl.innerHTML = tempPanenWeights.map((w, i) => `
+    <span class="weight-chip ${w < 0 ? 'neg' : ''}" onclick="removeTempPanenWeight(${i})">${fmtNum(w)} ✕</span>
+  `).join('');
+
+  statsEl.innerHTML = `
+    <div>Input Timbangan: <b>${tempPanenWeights.length}x</b> • Total Berat Bersih: <b>${fmtNum(totalBerat)}</b></div>
+  `;
+}
+
+function savePanenToolEntry() {
+  const ket = (document.getElementById('panenToolKet').value || '').trim() || 'Panen';
+
+  const pendingVal = parseFloat(document.getElementById('panenScaleInput').value);
+  if (!isNaN(pendingVal) && pendingVal !== 0) {
+    tempPanenWeights.push(pendingVal);
+    document.getElementById('panenScaleInput').value = '';
+  }
+
+  if (tempPanenWeights.length === 0) {
+    alert('Masukkan minimal 1 nilai timbangan (tekan Enter setelah mengetik angka).');
+    document.getElementById('panenScaleInput').focus();
+    return;
+  }
+
+  const totalBerat = tempPanenWeights.reduce((s, v) => s + v, 0);
+
+  toolsState.panenList.push({
+    id: 'pn_' + Date.now(),
+    ket,
+    weights: [...tempPanenWeights],
+    totalBerat
+  });
+
+  saveToolsState(true);
+  tempPanenWeights = [];
+  document.getElementById('panenToolKet').value = '';
+  document.getElementById('panenScaleInput').value = '';
+  renderTempPanenWeights();
+  renderPanenTable();
+}
+
+function deletePanenToolRow(id) {
+  if (!confirm('Hapus baris data panen ini?')) return;
+  toolsState.panenList = toolsState.panenList.filter(r => r.id !== id);
+  saveToolsState(true);
+  renderPanenTable();
+}
+
+function clearAllPanenTool() {
+  if (toolsState.panenList.length === 0) return;
+  if (!confirm('Hapus seluruh daftar timbangan Panen?')) return;
+  toolsState.panenList = [];
+  saveToolsState(true);
+  renderPanenTable();
+}
+
+function renderPanenTable() {
+  const tbody = document.getElementById('panenTableBody');
+  const tfoot = document.getElementById('panenTableFoot');
+  const list = toolsState.panenList || [];
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" class="empty">Belum ada data timbangan panen tersimpan.</td></tr>`;
+    tfoot.innerHTML = '';
+    return;
+  }
+
+  let sumBerat = 0;
+
+  tbody.innerHTML = list.map(r => {
+    sumBerat += Number(r.totalBerat) || 0;
+    const detailStr = Array.isArray(r.weights) && r.weights.length > 0
+      ? formatWeightExpression(r.weights)
+      : fmtNum(r.totalBerat);
+    return `
+      <tr>
+        <td style="font-weight:700;">${esc(r.ket)}</td>
+        <td><div class="weight-detail-list">${detailStr}</div></td>
+        <td class="num-col" style="font-weight:800; color:${r.totalBerat < 0 ? '#dc2626' : '#059669'};">${fmtNum(r.totalBerat)}</td>
+        <td style="text-align:center;">
+          <button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px;" onclick="deletePanenToolRow('${r.id}')">✕</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  tfoot.innerHTML = `
+    <tr>
+      <td>TOTAL (${list.length})</td>
+      <td></td>
+      <td class="num-col">${fmtNum(sumBerat)}</td>
+      <td></td>
+    </tr>
+  `;
+}
+
+// ================= EKSPOR & SHARE NATIVE CAPACITOR + BROWSER FALLBACK =================
+function uint8ToBase64(uint8Bytes) {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < uint8Bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, uint8Bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+async function shareOrDownloadBinaryFile(uint8Bytes, fileName, mimeType) {
+  const plugins = window.Capacitor && window.Capacitor.Plugins;
+  if (plugins && plugins.Filesystem && plugins.Share) {
+    try {
+      const base64Data = uint8ToBase64(uint8Bytes);
+      const saved = await plugins.Filesystem.writeFile({
+        path: fileName,
+        data: base64Data,
+        directory: 'CACHE'
+      });
+      await plugins.Share.share({
+        title: fileName,
+        url: saved.uri,
+        dialogTitle: 'Simpan atau Bagikan ' + fileName
+      });
+      return true;
+    } catch (err) {
+      if (err && /cancel/i.test(String(err.message || err))) return true;
+      alert('Gagal membuka panel simpan/bagikan: ' + (err.message || err));
+      return false;
+    }
+  }
+
+  try {
+    const blob = new Blob([uint8Bytes], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function shareOrDownloadTextFile(content, fileName, mimeType) {
+  const bytes = new TextEncoder().encode(content);
+  const ok = await shareOrDownloadBinaryFile(bytes, fileName, mimeType);
+  if (!ok) {
+    alert('Gagal menyimpan file otomatis. Gunakan tombol "Salin Teks JSON" sebagai alternatif.');
+  }
+}
+
+// ================= BACKUP & RESTORE JSON =================
+function buildToolsJsonPayload(scope) {
+  const data = {};
+  if (scope === 'bawon' || scope === 'all') data.bawonList = toolsState.bawonList || [];
+  if (scope === 'panen' || scope === 'all') data.panenList = toolsState.panenList || [];
+  return JSON.stringify({
+    app: 'agro_aqua_capital_tools',
+    scope: scope,
+    exportedAt: new Date().toISOString(),
+    data: data
+  }, null, 2);
+}
+
+async function exportToolsJSON(scope = 'all') {
+  const jsonStr = buildToolsJsonPayload(scope);
+  const label = scope === 'bawon' ? 'bawon' : (scope === 'panen' ? 'panen' : 'tool-bawon-panen');
+  await shareOrDownloadTextFile(jsonStr, `backup-${label}-${todayISO()}.json`, 'application/json');
+}
+
+async function copyToolsJSONText() {
+  const jsonStr = buildToolsJsonPayload('all');
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(jsonStr);
+      alert('✅ Teks cadangan JSON berhasil disalin ke clipboard!');
+      return;
+    }
+  } catch (e) {}
+  const ta = document.getElementById('toolsRestoreTextInput');
+  ta.value = jsonStr;
+  ta.select();
+  document.execCommand('copy');
+  alert('✅ Teks cadangan JSON ditampilkan & disalin dari kotak teks.');
+}
+
+function openToolsBackupModal() {
+  document.getElementById('toolsRestoreFileInput').value = '';
+  document.getElementById('toolsRestoreTextInput').value = '';
+  document.getElementById('modalToolsBackup').classList.add('open');
+}
+
+function closeToolsBackupModal() {
+  document.getElementById('modalToolsBackup').classList.remove('open');
+}
+
+function applyRestoredToolsJson(jsonText) {
+  const parsed = JSON.parse(jsonText);
+  const raw = (parsed && parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
+  const toolSource = (raw && raw.tools && typeof raw.tools === 'object') ? raw.tools : raw;
+  if (!toolSource || (!Array.isArray(toolSource.bawonList) && !Array.isArray(toolSource.panenList))) {
+    throw new Error('Format JSON bukan cadangan Tool Bawon/Panen.');
+  }
+
+  const mode = document.getElementById('toolsRestoreMode').value;
+  const incomingBawon = Array.isArray(toolSource.bawonList) ? toolSource.bawonList : null;
+  const incomingPanen = Array.isArray(toolSource.panenList) ? toolSource.panenList : null;
+
+  if (mode === 'replace') {
+    if (!confirm('Data saat ini akan diganti dengan data dari file JSON. Lanjutkan?')) return false;
+    if (incomingBawon !== null) toolsState.bawonList = incomingBawon;
+    if (incomingPanen !== null) toolsState.panenList = incomingPanen;
+  } else {
+    if (incomingBawon !== null) {
+      const mapB = new Map(toolsState.bawonList.map(x => [x.id, x]));
+      incomingBawon.forEach(x => mapB.set(x.id, x));
+      toolsState.bawonList = Array.from(mapB.values());
+    }
+    if (incomingPanen !== null) {
+      const mapP = new Map(toolsState.panenList.map(x => [x.id, x]));
+      incomingPanen.forEach(x => mapP.set(x.id, x));
+      toolsState.panenList = Array.from(mapP.values());
+    }
+  }
+
+  saveToolsState(true);
+  renderBawonTable();
+  renderPanenTable();
+  closeToolsBackupModal();
+  alert(`✅ Data berhasil dipulihkan!
+• Bawon: ${toolsState.bawonList.length} data
+• Panen: ${toolsState.panenList.length} data`);
+  return true;
+}
+
+function handleToolsRestoreFile(e) {
+  e.preventDefault();
+  const input = document.getElementById('toolsRestoreFileInput');
+  const file = input.files[0];
+  if (!file) return alert('Pilih file backup (.json) terlebih dahulu.');
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      applyRestoredToolsJson(ev.target.result);
+    } catch (err) {
+      alert('❌ Gagal memulihkan file: ' + err.message);
+    } finally {
+      input.value = '';
+    }
+  };
+  reader.readAsText(file);
+}
+
+function handleToolsRestoreText() {
+  const txt = document.getElementById('toolsRestoreTextInput').value.trim();
+  if (!txt) return alert('Tempel teks JSON terlebih dahulu.');
+  try {
+    if (applyRestoredToolsJson(txt)) {
+      document.getElementById('toolsRestoreTextInput').value = '';
+    }
+  } catch (err) {
+    alert('❌ Format JSON tidak valid: ' + err.message);
+  }
+}
+
+// ================= GENERATOR PDF A4 OFFLINE =================
+function pdfSafeText(str) {
+  return String(str || '')
+    .replace(/—|–|−/g, '-')
+    .replace(/•/g, '-')
+    .replace(/[^ -~ -ÿ]/g, '');
+}
+
+function pdfEscape(str) {
+  return pdfSafeText(str).replace(/\/g, '\\').replace(/\(/g, '\(').replace(/\)/g, '\)');
+}
+
+function pdfMeasureWidth(str, fontSize, bold) {
+  const s = pdfSafeText(str);
+  return s.length * fontSize * (bold ? 0.54 : 0.50);
+}
+
+function pdfWrapLines(str, maxWidth, fontSize, bold) {
+  const clean = pdfSafeText(str);
+  const words = clean.split(/\s+/);
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (pdfMeasureWidth(test, fontSize, bold) <= maxWidth) {
+      line = test;
+    } else {
+      if (line) lines.push(line);
+      line = w;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+
+function buildPdfDocument(pages, PW, PH) {
+  const objects = [];
+  function addObj(str) {
+    objects.push(str);
+    return objects.length;
+  }
+
+  const catalogId = addObj('');
+  const pagesId = addObj('');
+  const fontRegId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  const fontBoldId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+
+  const pageIds = [];
+  for (const streamContent of pages) {
+    const contentBytes = new TextEncoder().encode(streamContent);
+    const contentId = addObj(`<< /Length ${contentBytes.length} >>
+stream
+${streamContent}
+endstream`);
+    const pageId = addObj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PW.toFixed(2)} ${PH.toFixed(2)}] /Resources << /Font << /F1 ${fontRegId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+    pageIds.push(pageId);
+  }
+
+  objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+  objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
+
+  const encoder = new TextEncoder();
+  const chunks = [];
+  let offset = 0;
+  function pushStr(s) {
+    const b = encoder.encode(s);
+    chunks.push(b);
+    offset += b.length;
+  }
+
+  pushStr('%PDF-1.4
+');
+  const offsets = [0];
+  for (let i = 0; i < objects.length; i++) {
+    offsets.push(offset);
+    pushStr(`${i + 1} 0 obj
+${objects[i]}
+endobj
+`);
+  }
+
+  const xrefOffset = offset;
+  pushStr(`xref
+0 ${objects.length + 1}
+`);
+  pushStr('0000000000 65535 f 
+');
+  for (let i = 1; i <= objects.length; i++) {
+    pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n 
+`);
+  }
+  pushStr(`trailer
+<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>
+startxref
+${xrefOffset}
+%%EOF`);
+
+  const out = new Uint8Array(offset);
+  let pos = 0;
+  for (const c of chunks) {
+    out.set(c, pos);
+    pos += c.length;
+  }
+  return out;
+}
+
+async function exportBawonPDF() {
+  const list = toolsState.bawonList || [];
+  if (list.length === 0) return alert('Belum ada data bawon untuk diekspor ke PDF.');
+
+  const PW = 595.28, PH = 841.89, ML = 36, MR = 36;
+  const CW = PW - ML - MR;
+  const pages = [];
+  let ops = [];
+  let y = 40;
+
+  function startNewPage() {
+    if (ops.length > 0) pages.push(ops.join('
+'));
+    ops = [];
+    y = 40;
+  }
+  function drawRect(x, yTop, w, h, fillGray, strokeGray) {
+    const pdfY = PH - yTop - h;
+    if (fillGray !== null && fillGray !== undefined) ops.push(`${fillGray.toFixed(2)} g ${x.toFixed(2)} ${pdfY.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+    if (strokeGray !== null && strokeGray !== undefined) ops.push(`${strokeGray.toFixed(2)} G 0.6 w ${x.toFixed(2)} ${pdfY.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+  }
+  function drawLine(x1, y1Top, x2, y2Top, width = 0.7, gray = 0.2) {
+    ops.push(`${gray.toFixed(2)} G ${width.toFixed(2)} w ${x1.toFixed(2)} ${(PH - y1Top).toFixed(2)} m ${x2.toFixed(2)} ${(PH - y2Top).toFixed(2)} l S`);
+  }
+  function drawText(str, x, yTop, size = 9.5, bold = false, align = 'left', rgb = [0.06, 0.09, 0.16]) {
+    const safe = pdfSafeText(str);
+    const fontKey = bold ? '/F2' : '/F1';
+    let drawX = x;
+    if (align === 'right') drawX = x - pdfMeasureWidth(safe, size, bold);
+    else if (align === 'center') drawX = x - pdfMeasureWidth(safe, size, bold) / 2;
+    ops.push(`BT ${fontKey} ${size.toFixed(1)} Tf ${rgb[0].toFixed(2)} ${rgb[1].toFixed(2)} ${rgb[2].toFixed(2)} rg ${drawX.toFixed(2)} ${(PH - yTop).toFixed(2)} Td (${pdfEscape(safe)}) Tj ET`);
+  }
+
+  drawText('AGRO AQUA CAPITAL', ML, y + 14, 15, true, 'left');
+  drawText(`Tanggal: ${todayISO()}`, PW - MR, y + 12, 9, false, 'right');
+  drawText('Rekap Perhitungan Timbangan Bawon', ML, y + 28, 10, false, 'left');
+  drawLine(ML, y + 36, PW - MR, y + 36, 1.4, 0.1);
+  y += 48;
+
+  const colW = [26, 175, 72, 72, 72, 106];
+  const colX = [ML];
+  for (let i = 0; i < colW.length; i++) colX.push(colX[i] + colW[i]);
+
+  function drawHeader() {
+    drawRect(ML, y, CW, 20, 0.93, 0.5);
+    for (let i = 1; i < colX.length - 1; i++) drawLine(colX[i], y, colX[i], y + 20, 0.5, 0.5);
+    drawText('No', colX[0] + 5, y + 14, 8.5, true, 'left');
+    drawText('Nama & Rincian Kotor', colX[1] + 5, y + 14, 8.5, true, 'left');
+    drawText('Kotor', colX[3] - 5, y + 14, 8.5, true, 'right');
+    drawText('Bawon', colX[4] - 5, y + 14, 8.5, true, 'right');
+    drawText('Bersih', colX[5] - 5, y + 14, 8.5, true, 'right');
+    drawText('Nilai', colX[6] - 5, y + 14, 8.5, true, 'right');
+    y += 20;
+  }
+
+  drawHeader();
+  let sumKotor = 0, sumBawon = 0, sumBersih = 0, sumNilai = 0;
+
+  list.forEach((r, idx) => {
+    sumKotor += Number(r.kotor) || 0;
+    sumBawon += Number(r.bawon) || 0;
+    sumBersih += Number(r.bersih) || 0;
+    sumNilai += Number(r.nilai) || 0;
+
+    const nameLines = pdfWrapLines(r.nama, colW[1] - 10, 9, true);
+    const detailExpr = Array.isArray(r.weights) && r.weights.length > 0
+      ? `Rincian: ${formatWeightExpression(r.weights)}`
+      : '';
+    const detailLines = detailExpr ? pdfWrapLines(detailExpr, colW[1] - 10, 7.8, false) : [];
+    const totalLines = nameLines.length + detailLines.length;
+    const rowH = Math.max(20, totalLines * 10.5 + 8);
+
+    if (y + rowH > PH - 45) {
+      startNewPage();
+      drawHeader();
+    }
+    drawRect(ML, y, CW, rowH, null, 0.6);
+    for (let i = 1; i < colX.length - 1; i++) drawLine(colX[i], y, colX[i], y + rowH, 0.5, 0.6);
+    drawText(String(idx + 1), colX[0] + 5, y + 13, 8.5, false, 'left');
+
+    let ty = y + 13;
+    nameLines.forEach(ln => {
+      drawText(ln, colX[1] + 5, ty, 9, true, 'left');
+      ty += 11;
+    });
+    detailLines.forEach(ln => {
+      drawText(ln, colX[1] + 5, ty, 7.8, false, 'left', [0.35, 0.4, 0.48]);
+      ty += 10;
+    });
+
+    drawText(fmtNum(r.kotor), colX[3] - 5, y + 13, 8.5, false, 'right');
+    drawText(fmtNum(r.bawon), colX[4] - 5, y + 13, 8.5, true, 'right');
+    drawText(fmtNum(r.bersih), colX[5] - 5, y + 13, 8.5, true, 'right');
+    drawText(rp(r.nilai), colX[6] - 5, y + 13, 8.5, true, 'right');
+    y += rowH;
+  });
+
+  if (y + 22 > PH - 40) startNewPage();
+  drawRect(ML, y, CW, 20, 0.94, 0.5);
+  for (let i = 2; i < colX.length - 1; i++) drawLine(colX[i], y, colX[i], y + 20, 0.5, 0.5);
+  drawText(`TOTAL (${list.length})`, colX[1] + 5, y + 14, 8.5, true, 'left');
+  drawText(fmtNum(sumKotor), colX[3] - 5, y + 14, 8.5, true, 'right');
+  drawText(fmtNum(sumBawon), colX[4] - 5, y + 14, 8.5, true, 'right');
+  drawText(fmtNum(sumBersih), colX[5] - 5, y + 14, 8.5, true, 'right');
+  drawText(rp(sumNilai), colX[6] - 5, y + 14, 8.5, true, 'right');
+
+  if (ops.length > 0) pages.push(ops.join('
+'));
+  const pdfBytes = buildPdfDocument(pages, PW, PH);
+  await shareOrDownloadBinaryFile(pdfBytes, `Rekap-Bawon-${todayISO()}.pdf`, 'application/pdf');
+}
+
+async function exportPanenPDF() {
+  const list = toolsState.panenList || [];
+  if (list.length === 0) return alert('Belum ada data timbangan panen untuk diekspor ke PDF.');
+
+  const PW = 595.28, PH = 841.89, ML = 36, MR = 36;
+  const CW = PW - ML - MR;
+  const pages = [];
+  let ops = [];
+  let y = 40;
+
+  function startNewPage() {
+    if (ops.length > 0) pages.push(ops.join('
+'));
+    ops = [];
+    y = 40;
+  }
+  function drawRect(x, yTop, w, h, fillGray, strokeGray) {
+    const pdfY = PH - yTop - h;
+    if (fillGray !== null && fillGray !== undefined) ops.push(`${fillGray.toFixed(2)} g ${x.toFixed(2)} ${pdfY.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+    if (strokeGray !== null && strokeGray !== undefined) ops.push(`${strokeGray.toFixed(2)} G 0.6 w ${x.toFixed(2)} ${pdfY.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+  }
+  function drawLine(x1, y1Top, x2, y2Top, width = 0.7, gray = 0.2) {
+    ops.push(`${gray.toFixed(2)} G ${width.toFixed(2)} w ${x1.toFixed(2)} ${(PH - y1Top).toFixed(2)} m ${x2.toFixed(2)} ${(PH - y2Top).toFixed(2)} l S`);
+  }
+  function drawText(str, x, yTop, size = 9.5, bold = false, align = 'left') {
+    const safe = pdfSafeText(str);
+    const fontKey = bold ? '/F2' : '/F1';
+    let drawX = x;
+    if (align === 'right') drawX = x - pdfMeasureWidth(safe, size, bold);
+    else if (align === 'center') drawX = x - pdfMeasureWidth(safe, size, bold) / 2;
+    ops.push(`BT ${fontKey} ${size.toFixed(1)} Tf 0.06 0.09 0.16 rg ${drawX.toFixed(2)} ${(PH - yTop).toFixed(2)} Td (${pdfEscape(safe)}) Tj ET`);
+  }
+
+  drawText('AGRO AQUA CAPITAL', ML, y + 14, 15, true, 'left');
+  drawText(`Tanggal: ${todayISO()}`, PW - MR, y + 12, 9, false, 'right');
+  drawText('Rekap Timbangan Panen', ML, y + 28, 10, false, 'left');
+  drawLine(ML, y + 36, PW - MR, y + 36, 1.4, 0.1);
+  y += 48;
+
+  const colW = [28, 135, 270, 90];
+  const colX = [ML];
+  for (let i = 0; i < colW.length; i++) colX.push(colX[i] + colW[i]);
+
+  function drawHeader() {
+    drawRect(ML, y, CW, 20, 0.93, 0.5);
+    for (let i = 1; i < colX.length - 1; i++) drawLine(colX[i], y, colX[i], y + 20, 0.5, 0.5);
+    drawText('No', colX[0] + 6, y + 14, 9, true, 'left');
+    drawText('Keterangan', colX[1] + 6, y + 14, 9, true, 'left');
+    drawText('Rincian Timbangan', colX[2] + 6, y + 14, 9, true, 'left');
+    drawText('Total Berat', colX[4] - 6, y + 14, 9, true, 'right');
+    y += 20;
+  }
+
+  drawHeader();
+  let sumBerat = 0;
+
+  list.forEach((r, idx) => {
+    sumBerat += Number(r.totalBerat) || 0;
+    const ketLines = pdfWrapLines(r.ket, colW[1] - 12, 9, true);
+    const detailStr = Array.isArray(r.weights) && r.weights.length > 0
+      ? formatWeightExpression(r.weights)
+      : fmtNum(r.totalBerat);
+    const detLines = pdfWrapLines(detailStr, colW[2] - 12, 8.5, false);
+    const maxLines = Math.max(ketLines.length, detLines.length);
+    const rowH = Math.max(19, maxLines * 11 + 8);
+
+    if (y + rowH > PH - 45) {
+      startNewPage();
+      drawHeader();
+    }
+    drawRect(ML, y, CW, rowH, null, 0.6);
+    for (let i = 1; i < colX.length - 1; i++) drawLine(colX[i], y, colX[i], y + rowH, 0.5, 0.6);
+    drawText(String(idx + 1), colX[0] + 6, y + 13, 9, false, 'left');
+    ketLines.forEach((ln, li) => drawText(ln, colX[1] + 6, y + 13 + li * 11, 9, true, 'left'));
+    detLines.forEach((ln, li) => drawText(ln, colX[2] + 6, y + 13 + li * 11, 8.5, false, 'left'));
+    drawText(fmtNum(r.totalBerat), colX[4] - 6, y + 13, 9, true, 'right');
+    y += rowH;
+  });
+
+  if (y + 22 > PH - 40) startNewPage();
+  drawRect(ML, y, CW, 20, 0.94, 0.5);
+  drawLine(colX[3], y, colX[3], y + 20, 0.5, 0.5);
+  drawText(`TOTAL (${list.length})`, colX[1] + 6, y + 14, 9, true, 'left');
+  drawText(fmtNum(sumBerat), colX[4] - 6, y + 14, 9.5, true, 'right');
+
+  if (ops.length > 0) pages.push(ops.join('
+'));
+  const pdfBytes = buildPdfDocument(pages, PW, PH);
+  await shareOrDownloadBinaryFile(pdfBytes, `Rekap-Panen-${todayISO()}.pdf`, 'application/pdf');
+}
+
+// ================= TOMBOL BACK ANDROID & SWIPE KANAN KEMBALI KE INDEX.HTML =================
+function setupAndroidBackHandler() {
+  if (!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App)) return;
+  const AppPlugin = window.Capacitor.Plugins.App;
+
+  AppPlugin.addListener('backButton', () => {
+    const modals = ['modalToolsBackup', 'modalSyncAccount'];
+    for (const id of modals) {
+      const el = document.getElementById(id);
+      if (el && el.classList.contains('open')) {
+        closeModal(id);
+        return;
+      }
+    }
+    window.location.href = 'index.html';
+  });
+}
+
+(function setupSwipeBackToMain() {
+  let startX = 0;
+  let startY = 0;
+
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    if (!e.changedTouches || e.changedTouches.length !== 1) return;
+    if (document.querySelector('.modal-bg.open')) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+
+    if (dx > 75 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      window.location.href = 'index.html?sector=gudang';
+    }
+  }, { passive: true });
+})();
+
+// ================= INISIALISASI SAAT HALAMAN TOOL DIBUKA =================
+window.addEventListener('load', () => {
+  if (!authSession || !authSession.email) {
+    window.location.href = 'index.html';
+    return;
+  }
+
+  setupAndroidBackHandler();
+  switchToolSubTab('bawon');
+
+  if (navigator.onLine) {
+    if (localStorage.getItem(PENDING_SYNC_KEY) === 'true') {
+      pushToServer(false);
+    } else {
+      pullFromServer(false);
+    }
+  } else {
+    const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
+    setCloudBadge(hasPending ? '📴 Offline (Antre Sync)' : '📴 Mode Offline', 'rgba(220,38,38,0.55)');
+  }
+});
+</script>
+</body>
+</html>

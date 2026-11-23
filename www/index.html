@@ -94,15 +94,16 @@
     display: inline-flex; align-items: center; gap: 4px;
   }
   .sector-tabs {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
     background: rgba(15, 23, 42, 0.46); backdrop-filter: blur(4px);
     border: 1px solid rgba(255,255,255,0.18);
     padding: 4px; border-radius: 10px;
   }
   .sector-btn {
-    border: none; padding: 9px 6px; border-radius: 8px; font-weight: 700; font-size: 12px;
+    border: none; padding: 9px 4px; border-radius: 8px; font-weight: 700; font-size: 11.5px;
     cursor: pointer; background: transparent; color: #fff; transition: 0.2s;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.45); text-decoration: none;
+    display: flex; align-items: center; justify-content: center; white-space: nowrap;
   }
   .sector-btn.active { background: #fff; color: var(--primary-dark); text-shadow: none; box-shadow: 0 2px 6px rgba(0,0,0,0.22); }
   .container { max-width: 780px; margin: 0 auto; padding: 14px; }
@@ -329,6 +330,7 @@
       <button id="btnSectorFish" class="sector-btn active" onclick="switchSector('perikanan')">🐟 Perikanan</button>
       <button id="btnSectorFarm" class="sector-btn" onclick="switchSector('pertanian')">🌾 Pertanian</button>
       <button id="btnSectorWh" class="sector-btn" onclick="switchSector('gudang')">🏭 Gudang</button>
+      <a href="tool.html" class="sector-btn">🛠️ Tool</a>
     </div>
   </div>
 
@@ -767,6 +769,7 @@
 // ================= KONFIGURASI BACKEND & KEAMANAN =================
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx885on5naRgQ91P1PqRF4GVYXzjHZkfqhjpT-EzdkSH98HA_3kQHGrDQze-3FqqJjM4g/exec';
 const STORAGE_KEY = 'agroaqua_offline_bagihasil_v4';
+const TOOLS_STORAGE_KEY = 'agroaqua_tools_local_v1';
 const AUTH_KEY = 'agroaqua_google_auth_session';
 const PENDING_SYNC_KEY = 'agroaqua_has_unsynced_changes';
 const MANAGER_SORT_KEY = 'agroaqua_manager_sort_mode';
@@ -778,7 +781,8 @@ const defaultData = {
   warehouseTxs: [],
   savedUnits: [],
   savedDescsByType: { modal: [], panen: [], hutang: [] },
-  savedSizes: []
+  savedSizes: [],
+  tools: { bawonList: [], panenList: [] }
 };
 let state = loadState();
 let authSession = loadAuthSession();
@@ -917,7 +921,16 @@ function unlockApp() {
   document.getElementById('sessionExpiryText').textContent = formatSessionExpiry(authSession);
   const sortSel = document.getElementById('managerSortSelect');
   if (sortSel) sortSel.value = managerSortMode;
-  renderSectorList();
+  const urlParams = new URLSearchParams(window.location.search);
+  const reqSector = urlParams.get('sector');
+  if (reqSector === 'pertanian' || reqSector === 'gudang' || reqSector === 'perikanan') {
+    switchSector(reqSector);
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, '', 'index.html');
+    }
+  } else {
+    renderSectorList();
+  }
 
   if (navigator.onLine) {
     if (localStorage.getItem(PENDING_SYNC_KEY) === 'true') {
@@ -1133,13 +1146,30 @@ function normalizeLoadedData(parsed) {
     }
   });
 
+  let localTools = { bawonList: [], panenList: [] };
+  try {
+    const rawTools = localStorage.getItem(TOOLS_STORAGE_KEY);
+    if (rawTools) {
+      const pt = JSON.parse(rawTools);
+      localTools.bawonList = Array.isArray(pt.bawonList) ? pt.bawonList : [];
+      localTools.panenList = Array.isArray(pt.panenList) ? pt.panenList : [];
+    }
+  } catch (e) {}
+
+  const parsedTools = (parsed.tools && typeof parsed.tools === 'object') ? parsed.tools : null;
+  const cleanTools = {
+    bawonList: (parsedTools && Array.isArray(parsedTools.bawonList)) ? parsedTools.bawonList : localTools.bawonList,
+    panenList: (parsedTools && Array.isArray(parsedTools.panenList)) ? parsedTools.panenList : localTools.panenList
+  };
+
   const clean = {
     managers: Array.isArray(parsed.managers) ? parsed.managers : [],
     transactions: txs,
     warehouseTxs: Array.isArray(parsed.warehouseTxs) ? parsed.warehouseTxs : [],
     savedUnits: Array.isArray(parsed.savedUnits) ? parsed.savedUnits : [],
     savedDescsByType: byType,
-    savedSizes: Array.isArray(parsed.savedSizes) ? parsed.savedSizes : []
+    savedSizes: Array.isArray(parsed.savedSizes) ? parsed.savedSizes : [],
+    tools: cleanTools
   };
 
   clean.managers.forEach(m => {
@@ -1182,7 +1212,12 @@ function loadState() {
 }
 
 function saveState(syncToCloud = true) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (state.tools) {
+      localStorage.setItem(TOOLS_STORAGE_KEY, JSON.stringify(state.tools));
+    }
+  } catch (e) {}
   if (syncToCloud) schedulePushToServer();
 }
 
@@ -1299,6 +1334,17 @@ function applyRestoredJsonString(jsonText) {
       (incoming.savedDescsByType[tp] || []).forEach(d => registerDescByType(tp, d));
     });
     incoming.savedSizes.forEach(s => registerSize(s));
+
+    if (!state.tools) state.tools = { bawonList: [], panenList: [] };
+    if (incoming.tools) {
+      const mapB = new Map((state.tools.bawonList || []).map(x => [x.id, x]));
+      (incoming.tools.bawonList || []).forEach(x => mapB.set(x.id, x));
+      state.tools.bawonList = Array.from(mapB.values());
+
+      const mapP = new Map((state.tools.panenList || []).map(x => [x.id, x]));
+      (incoming.tools.panenList || []).forEach(x => mapP.set(x.id, x));
+      state.tools.panenList = Array.from(mapP.values());
+    }
   }
 
   saveState(true);
@@ -2603,8 +2649,12 @@ function setupAndroidBackHandler() {
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) {
       const idx = SECTORS.indexOf(currentSector);
       if (idx === -1) return;
-      if (dx < 0 && idx < SECTORS.length - 1) {
-        switchSector(SECTORS[idx + 1]);
+      if (dx < 0) {
+        if (idx < SECTORS.length - 1) {
+          switchSector(SECTORS[idx + 1]);
+        } else {
+          window.location.href = 'tool.html';
+        }
       } else if (dx > 0 && idx > 0) {
         switchSector(SECTORS[idx - 1]);
       }
