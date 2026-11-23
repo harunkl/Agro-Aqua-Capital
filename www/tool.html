@@ -26,7 +26,6 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: var(--bg); color: var(--text); padding-bottom: 40px; font-size: 14px; }
 
-  /* HEADER DENGAN BANNER-TOOL.PNG & LOGO IDENTIK INDEX.HTML */
   .header {
     background: linear-gradient(180deg, var(--header-overlay)), var(--header-bg-img), var(--primary);
     background-size: cover, cover, auto;
@@ -148,62 +147,37 @@
   }
   .temp-stats-line { font-size: 12px; color: var(--text); line-height: 1.5; }
 
-  /* SCAN OCR & FULL-SCREEN CROP STYLES */
+  /* SCAN OCR 1 KOLOM UTUH */
   .scan-source-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .scan-source-btn {
     border: 1.5px dashed var(--primary); background: var(--primary-light); color: var(--primary-dark);
-    border-radius: 10px; padding: 12px 10px; font-weight: 700; font-size: 13px;
+    border-radius: 10px; padding: 11px 10px; font-weight: 700; font-size: 13px;
     cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   }
   .scan-source-btn:active { transform: scale(0.98); background: #e0e7ff; }
-  .scan-preview-box {
-    background: #0f172a; border-radius: 10px; padding: 8px; text-align: center; position: relative;
+  .scan-thumb-strip {
+    display: flex; align-items: center; gap: 10px;
+    background: #0f172a; border-radius: 10px; padding: 8px 10px;
   }
-  .scan-preview-box img {
-    max-width: 100%; max-height: 280px; width: 100%; border-radius: 7px; object-fit: contain; display: block; margin: 0 auto; cursor: pointer;
+  .scan-thumb-strip img {
+    width: 54px; height: 68px; border-radius: 7px; object-fit: cover; flex-shrink: 0;
+    border: 1px solid #334155; cursor: pointer;
   }
   .scan-status-box {
-    background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px;
+    background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 8px 10px;
     font-size: 12px; font-weight: 700; color: #1e40af;
   }
-
-  /* KOLOM KESAMPING (HORIZONTAL GRID) UNTUK ANGKA HASIL SCAN */
-  .scan-edit-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
-    gap: 8px;
-    margin-bottom: 10px;
+  .scan-single-textarea {
+    width: 100%; min-height: 170px; padding: 11px 12px;
+    border: 1.5px solid #cbd5e1; border-radius: 10px;
+    background: #fff; color: var(--text);
+    font-size: 15px; font-weight: 700; line-height: 1.55;
+    resize: vertical;
   }
-  .scan-edit-row {
-    display: flex; flex-direction: column; gap: 4px; background: #fff;
-    border: 1px solid #cbd5e1; border-radius: 9px; padding: 6px 7px;
-  }
-  .scan-row-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 4px;
-  }
-  .scan-row-num {
-    min-width: 22px; height: 20px; border-radius: 6px; background: var(--primary-light);
-    color: var(--primary-dark); font-size: 10.5px; font-weight: 800;
-    display: inline-flex; align-items: center; justify-content: center; padding: 0 5px;
-  }
-  .scan-row-del {
-    border: none; background: var(--danger-light); color: var(--danger);
-    width: 20px; height: 20px; border-radius: 6px; font-size: 11px; font-weight: 800;
-    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  }
-  .scan-edit-input {
-    border: 1px solid #e2e8f0 !important; border-radius: 7px !important;
-    padding: 6px 6px !important; font-size: 15px !important;
-    font-weight: 800 !important; text-align: center; color: var(--text);
-    background: #f8fafc !important; box-shadow: none !important;
-  }
-  .scan-edit-input:focus {
-    background: #fff !important; border-color: var(--primary) !important;
-  }
-
   .scan-total-banner {
     background: #0f172a; color: #fff; border-radius: 10px; padding: 10px 12px;
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    margin-top: 8px;
   }
 
   /* MODAL CROP UKURAN PENUH */
@@ -292,7 +266,6 @@
     border-radius: 4px; font-size: 11px; color: #334155; line-height: 1.4; word-break: break-word;
   }
 
-  /* MODAL BACKUP JSON & SYNC */
   @keyframes modalPopIn {
     from { opacity: 0; transform: translateY(12px) scale(0.97); }
     to { opacity: 1; transform: translateY(0) scale(1); }
@@ -512,42 +485,43 @@
       </div>
     </div>
 
-    <!-- SUB-MENU 3: SCAN ANGKA FOTO / KAMERA + CROP PENUH -->
+    <!-- SUB-MENU 3: SCAN ANGKA 1 KOLOM UTUH -->
     <div id="toolScanSection" class="hidden">
       <div class="card">
         <div class="form-grid">
           <div class="form-full">
-            <label>Ambil Foto / Galeri + Crop Kolom Angka</label>
             <input type="file" id="scanCameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleScanFileSelected(event)">
             <input type="file" id="scanGalleryInput" accept="image/*" class="hidden" onchange="handleScanFileSelected(event)">
             <div class="scan-source-grid">
               <button type="button" class="scan-source-btn" onclick="document.getElementById('scanCameraInput').click()">
-                <span style="font-size:20px;">📷</span>
+                <span style="font-size:18px;">📷</span>
                 <span>Ambil Foto</span>
               </button>
               <button type="button" class="scan-source-btn" onclick="document.getElementById('scanGalleryInput').click()">
-                <span style="font-size:20px;">🖼️</span>
+                <span style="font-size:18px;">🖼️</span>
                 <span>Galeri + Crop</span>
               </button>
             </div>
           </div>
 
           <div class="form-full">
-            <label>Mesin Pemindai</label>
             <select id="scanEngineMode" onchange="if(currentScanCropDataUrl || currentScanDataUrl) rescanCurrentImage();">
-              <option value="mistral">✨ Mistral AI (Pixtral Vision & OCR Tulisan Tangan)</option>
+              <option value="mistral">✨ Mistral AI (Tulisan Tangan & Catatan)</option>
               <option value="offline">📴 Offline Lokal (Tesseract + Hapus Garis Buku)</option>
             </select>
           </div>
 
-          <!-- Pratinjau Foto -->
+          <!-- Strip Thumbnail Ringkas (Hemat Tempat) -->
           <div id="scanPreviewWrap" class="form-full hidden">
-            <div class="scan-preview-box">
-              <img id="scanPreviewImg" alt="Pratinjau Hasil Crop" onclick="openFullCropModal()">
-              <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:8px;">
-                <button type="button" class="btn btn-outline btn-sm" onclick="openFullCropModal()">🔍 Pop-Up Crop Penuh</button>
-                <button type="button" id="btnRescanPhoto" class="btn btn-primary btn-sm" onclick="rescanCurrentImage()">🔄 Scan Ulang</button>
-                <button type="button" class="btn btn-danger btn-sm" onclick="clearScanPhoto()">✕ Hapus</button>
+            <div class="scan-thumb-strip">
+              <img id="scanPreviewImg" alt="Crop" onclick="openFullCropModal()">
+              <div style="flex:1; min-width:0;">
+                <div style="font-size:11px; color:#cbd5e1; margin-bottom:6px;">Ketuk thumbnail untuk crop ulang</div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:11px;" onclick="openFullCropModal()">🔍 Crop</button>
+                  <button type="button" id="btnRescanPhoto" class="btn btn-primary btn-sm" style="padding:4px 8px; font-size:11px;" onclick="rescanCurrentImage()">🔄 Scan Ulang</button>
+                  <button type="button" class="btn btn-danger btn-sm" style="padding:4px 8px; font-size:11px;" onclick="clearScanPhoto()">✕</button>
+                </div>
               </div>
             </div>
           </div>
@@ -559,26 +533,23 @@
             </div>
           </div>
 
-          <!-- Kolom Angka Hasil Scan (Kesamping & Bisa Diedit Manual) -->
+          <!-- Hasil Scan 1 Kolom Utuh (Bisa Diedit Langsung) -->
           <div class="form-full">
-            <div class="temp-weights-box">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:6px; flex-wrap:wrap;">
-                <span style="font-size:12px; font-weight:800; color:var(--primary-dark);">Urutan Angka Hasil Scan (Ketuk untuk edit / sesuaikan):</span>
-                <div style="display:flex; gap:5px;">
-                  <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px; font-size:11px;" onclick="addManualScanRow()">+ Tambah</button>
-                  <button type="button" class="btn btn-danger btn-sm" style="padding:3px 8px; font-size:11px;" onclick="clearScanNumbers()">Reset</button>
-                </div>
-              </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+              <label style="margin:0; color:var(--text); font-weight:700;">Hasil Scan (1 Kolom Utuh — Bisa Diedit)</label>
+              <button type="button" class="btn btn-danger btn-sm" style="padding:2px 8px; font-size:11px;" onclick="clearScanText()">Bersihkan</button>
+            </div>
+            <textarea
+              id="scanRawTextarea"
+              class="scan-single-textarea"
+              placeholder="38&#10;66 + 67&#10;64 + 62&#10;60 + 56 + 34"
+              oninput="recalculateScanFromTextarea()"></textarea>
 
-              <div id="scanEditList" class="scan-edit-list"></div>
-
-              <div class="scan-total-banner">
-                <div>
-                  <div style="font-size:11px; color:#94a3b8; font-weight:700;">JUMLAH TOTAL (<span id="scanCountLabel">0</span> angka)</div>
-                  <div style="font-size:11px; color:#cbd5e1;">Urutan tetap sesuai scan & bisa diubah manual</div>
-                </div>
-                <div id="scanTotalValue" style="font-size:24px; font-weight:800; color:#38bdf8;">0</div>
+            <div class="scan-total-banner">
+              <div>
+                <div style="font-size:11px; color:#94a3b8; font-weight:700;">JUMLAH TOTAL (<span id="scanCountLabel">0</span> angka)</div>
               </div>
+              <div id="scanTotalValue" style="font-size:24px; font-weight:800; color:#38bdf8;">0</div>
             </div>
           </div>
 
@@ -647,7 +618,7 @@
     </div>
   </div>
 
-  <!-- MODAL SYNC CLOUD & AKUN (TERHUBUNG DENGAN INDEX.HTML) -->
+  <!-- MODAL SYNC CLOUD & AKUN -->
   <div id="modalSyncAccount" class="modal-bg">
     <div class="modal-box">
       <div class="modal-top-bar">
@@ -734,7 +705,7 @@
 // ================= KONFIGURASI BACKEND, MISTRAL AI & STORAGE TERPADU =================
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx885on5naRgQ91P1PqRF4GVYXzjHZkfqhjpT-EzdkSH98HA_3kQHGrDQze-3FqqJjM4g/exec';
 
-// TEMPEL API KEY MISTRAL AI DARI https://console.mistral.ai/api-keys/
+// TEMPEL API KEY MISTRAL AI BARU ANDA DI SINI
 const MISTRAL_API_KEY = 'mstrl_UcLneFBW9cArNNfkxuhWB9uBqV2mpWb2_1lPpgl';
 
 const STORAGE_KEY = 'agroaqua_offline_bagihasil_v4';
@@ -750,7 +721,7 @@ let scanLocalList = loadScanLocalList();
 let currentToolSubTab = 'bawon';
 let tempBawonWeights = [];
 let tempPanenWeights = [];
-let tempScanNumbers = [];
+let parsedScanNumbers = [];
 let currentScanDataUrl = '';
 let currentScanCropDataUrl = '';
 let isScanningOCR = false;
@@ -817,7 +788,7 @@ function closeModal(id) {
   if (el) el.classList.remove('open');
 }
 
-// ================= PENYIMPANAN KHUSUS SCAN (LOKAL SAJA, TANPA SYNC CLOUD) =================
+// ================= PENYIMPANAN KHUSUS SCAN (LOKAL SAJA) =================
 function loadScanLocalList() {
   try {
     const raw = localStorage.getItem(SCAN_LOCAL_KEY);
@@ -835,7 +806,7 @@ function saveScanLocalList() {
   } catch (e) {}
 }
 
-// ================= SINKRONISASI STATE LOKAL & GOOGLE DRIVE/SHEETS (BAWON & PANEN) =================
+// ================= SINKRONISASI STATE LOKAL & GOOGLE DRIVE/SHEETS =================
 function getFullUnifiedState() {
   let mainState = {
     managers: [],
@@ -1120,7 +1091,7 @@ function switchToolSubTab(tab) {
     renderTempPanenWeights();
     renderPanenTable();
   } else {
-    renderScanEditList();
+    recalculateScanFromTextarea();
     renderScanTable();
   }
 }
@@ -1325,7 +1296,7 @@ function renderBawonTable() {
   `;
 }
 
-// ================= ALAT 2: PANEN (MENDUKUNG NILAI MINUS SEBAGAI PENGURANGAN) =================
+// ================= ALAT 2: PANEN =================
 function handlePanenWeightKey(e) {
   if (e.key === 'Enter' || e.keyCode === 13) {
     e.preventDefault();
@@ -1465,7 +1436,7 @@ function renderPanenTable() {
   `;
 }
 
-// ================= ALAT 3: SCAN ANGKA + MODAL POP-UP CROP PENUH =================
+// ================= ALAT 3: SCAN ANGKA 1 KOLOM UTUH + CROP PENUH =================
 let cropRect = { x: 0.15, y: 0.1, w: 0.7, h: 0.8 };
 let cropDragState = null;
 
@@ -1723,25 +1694,32 @@ function clearScanPhoto() {
   document.getElementById('scanStatusWrap').classList.add('hidden');
 }
 
-function parseNumberTokensFromText(rawText) {
-  const tokens = String(rawText || '').split(/[\n\s+]+/).filter(Boolean);
+function clearScanText() {
+  document.getElementById('scanRawTextarea').value = '';
+  recalculateScanFromTextarea();
+}
+
+// Ekstrak semua angka (mendukung tanda + atau - di depan angka) dari teks 1 kolom utuh
+function extractNumbersFromScanText(rawText) {
+  const normalized = String(rawText || '').replace(/,/g, '.');
+  const matches = normalized.match(/[+-]?\s*\d+(?:\.\d+)?/g) || [];
   const nums = [];
-  for (let t of tokens) {
-    if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) {
-      t = t.replace(/\./g, '');
-    } else if (/^-?\d{1,3}(,\d{3})+$/.test(t)) {
-      t = t.replace(/,/g, '');
-    } else {
-      t = t.replace(/,/g, '.');
-    }
-    const cleaned = t.replace(/[^0-9.-]/g, '');
-    const val = parseFloat(cleaned);
+  for (const m of matches) {
+    const val = parseFloat(m.replace(/\s+/g, ''));
     if (!isNaN(val) && isFinite(val)) nums.push(val);
   }
   return nums;
 }
 
-// PEMINDAI 1: MISTRAL AI (PIXTRAL VISION + MISTRAL DOCUMENT OCR)
+function recalculateScanFromTextarea() {
+  const txt = document.getElementById('scanRawTextarea').value || '';
+  parsedScanNumbers = extractNumbersFromScanText(txt);
+  const total = parsedScanNumbers.reduce((s, v) => s + v, 0);
+  document.getElementById('scanCountLabel').textContent = parsedScanNumbers.length;
+  document.getElementById('scanTotalValue').textContent = fmtNum(total);
+}
+
+// PEMINDAI 1: MISTRAL AI (MENGHASILKAN TEKS 1 KOLOM UTUH SEPERTI FOTO)
 async function scanWithMistralAI(dataUrl) {
   if (!cekMistralValid()) {
     throw new Error('API Key Mistral AI belum diisi di tool.html');
@@ -1753,11 +1731,9 @@ async function scanWithMistralAI(dataUrl) {
   const base64Data = parts[1];
   const dataUri = `data:${mimeType};base64,${base64Data}`;
 
-  const prompt = `Ini adalah foto hasil crop kolom angka catatan timbangan atau nota tulisan tangan.
-Baca setiap angka secara berurutan dari atas ke bawah (dan kiri ke kanan jika ada beberapa angka dalam satu baris seperti "66 + 67").
-Abaikan garis buku, coretan, atau tanda "+".
-Kembalikan HANYA array JSON murni berisi angka-angka tersebut sesuai urutan aslinya.
-Contoh: [38, 66, 67, 64, 62]`;
+  const prompt = `Baca tulisan tangan pada foto kolom catatan angka ini.
+Salin secara utuh baris demi baris dari atas ke bawah persis seperti terlihat pada catatan (termasuk tanda "+" jika ada, misal "66 + 67" atau "60 + 56 + 34").
+Jangan hitung hasilnya dan jangan tambahkan penjelasan apa pun. Kembalikan teks murni saja.`;
 
   const visionModels = ['pixtral-12b-2409', 'mistral-small-latest', 'pixtral-large-latest'];
   let lastErr = null;
@@ -1797,20 +1773,14 @@ Contoh: [38, 66, 67, 64, 62]`;
         ? content.map(c => (c && c.text) || '').join('\n')
         : String(content || '');
 
-      const match = rawStr.match(/\[[\s\S]*?\]/);
-      if (match) {
-        const arr = JSON.parse(match[0]);
-        if (Array.isArray(arr)) {
-          const parsedNums = arr.map(n => parseDecimalInput(n)).filter(n => !isNaN(n));
-          if (parsedNums.length > 0) {
-            return { numbers: parsedNums, label: `Mistral ${modelName}` };
-          }
-        }
-      }
+      const cleanLines = rawStr
+        .replace(/^```[\w]*\n?|```$/g, '')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean);
 
-      const fallbackNums = parseNumberTokensFromText(rawStr);
-      if (fallbackNums.length > 0) {
-        return { numbers: fallbackNums, label: `Mistral ${modelName}` };
+      if (cleanLines.length > 0 && extractNumbersFromScanText(cleanLines.join('\n')).length > 0) {
+        return { text: cleanLines.join('\n'), label: `Mistral ${modelName}` };
       }
 
       throw new Error('Tidak ada angka terbaca dari respon model');
@@ -1842,10 +1812,9 @@ Contoh: [38, 66, 67, 64, 62]`;
     }
 
     const ocrData = await ocrRes.json();
-    const markdownText = (ocrData.pages || []).map(p => p.markdown || '').join('\n');
-    const ocrNums = parseNumberTokensFromText(markdownText);
-    if (ocrNums.length > 0) {
-      return { numbers: ocrNums, label: 'Mistral OCR' };
+    const markdownText = (ocrData.pages || []).map(p => p.markdown || '').join('\n').trim();
+    if (markdownText && extractNumbersFromScanText(markdownText).length > 0) {
+      return { text: markdownText, label: 'Mistral OCR' };
     }
   } catch (ocrErr) {
     lastErr = ocrErr;
@@ -1854,7 +1823,7 @@ Contoh: [38, 66, 67, 64, 62]`;
   throw lastErr || new Error('Gagal memanggil Mistral AI');
 }
 
-// PEMINDAI 2: OFFLINE TESSERACT + PENGHAPUS GARIS BUKU & PEMISAH TANDA +
+// PEMINDAI 2: OFFLINE TESSERACT + PENGHAPUS GARIS BUKU
 function removeNotebookLinesAndBinarize(dataUrl) {
   return new Promise((resolve) => {
     const img = new Image();
@@ -1928,7 +1897,8 @@ async function scanWithOfflineTesseract(dataUrl) {
     tessedit_char_whitelist: '0123456789+.,-'
   });
   const text = (result && result.data && result.data.text) ? result.data.text : '';
-  return parseNumberTokensFromText(text);
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  return lines.join('\n');
 }
 
 async function runOcrOnDataUrl(dataUrl) {
@@ -1938,35 +1908,36 @@ async function runOcrOnDataUrl(dataUrl) {
   const mode = document.getElementById('scanEngineMode').value;
 
   try {
-    let extracted = [];
+    let rawText = '';
     let usedEngine = 'Mistral AI';
     let fallbackNote = '';
 
     if (mode === 'mistral' && navigator.onLine) {
       try {
         const aiRes = await scanWithMistralAI(dataUrl);
-        extracted = aiRes.numbers;
+        rawText = aiRes.text;
         usedEngine = aiRes.label;
       } catch (aiErr) {
         usedEngine = 'Offline Fallback';
         fallbackNote = ` (${aiErr.message})`;
-        extracted = await scanWithOfflineTesseract(dataUrl);
+        rawText = await scanWithOfflineTesseract(dataUrl);
       }
     } else {
       usedEngine = 'Offline Lokal';
       if (mode === 'mistral' && !navigator.onLine) {
         fallbackNote = ' (perangkat offline)';
       }
-      extracted = await scanWithOfflineTesseract(dataUrl);
+      rawText = await scanWithOfflineTesseract(dataUrl);
     }
 
-    if (extracted.length > 0) {
-      tempScanNumbers = extracted;
-      setScanStatusMessage(`✅ [${usedEngine}] Ditemukan ${extracted.length} angka.${fallbackNote}`);
+    const nums = extractNumbersFromScanText(rawText);
+    if (nums.length > 0) {
+      document.getElementById('scanRawTextarea').value = rawText;
+      recalculateScanFromTextarea();
+      setScanStatusMessage(`✅ [${usedEngine}] Terbaca ${nums.length} angka.${fallbackNote}`);
     } else {
       setScanStatusMessage(`⚠️ [${usedEngine}] Tidak ada angka terbaca.${fallbackNote}`);
     }
-    renderScanEditList();
   } catch (err) {
     setScanStatusMessage('❌ Gagal memindai: ' + (err.message || err));
   } finally {
@@ -1975,72 +1946,12 @@ async function runOcrOnDataUrl(dataUrl) {
   }
 }
 
-function addManualScanRow() {
-  tempScanNumbers.push(0);
-  renderScanEditList();
-  const inputs = document.querySelectorAll('#scanEditList .scan-edit-input');
-  if (inputs.length > 0) {
-    const last = inputs[inputs.length - 1];
-    last.focus();
-    last.select();
-  }
-}
-
-function updateScanNumberAt(idx, rawVal) {
-  const val = parseDecimalInput(rawVal);
-  tempScanNumbers[idx] = isNaN(val) ? 0 : val;
-  updateScanTotalSummary();
-}
-
-function removeScanNumberAt(idx) {
-  tempScanNumbers.splice(idx, 1);
-  renderScanEditList();
-}
-
-function clearScanNumbers() {
-  tempScanNumbers = [];
-  renderScanEditList();
-}
-
-function updateScanTotalSummary() {
-  const validNums = tempScanNumbers.filter(n => !isNaN(Number(n)));
-  const total = validNums.reduce((s, v) => s + (Number(v) || 0), 0);
-  document.getElementById('scanCountLabel').textContent = validNums.length;
-  document.getElementById('scanTotalValue').textContent = fmtNum(total);
-}
-
-function renderScanEditList() {
-  const listEl = document.getElementById('scanEditList');
-  if (tempScanNumbers.length === 0) {
-    listEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; color:var(--muted); font-size:12px; padding:12px 6px;">Belum ada angka. Ambil foto/crop kolom angka atau klik <b>+ Tambah</b>.</div>`;
-    updateScanTotalSummary();
-    return;
-  }
-
-  listEl.innerHTML = tempScanNumbers.map((num, idx) => `
-    <div class="scan-edit-row">
-      <div class="scan-row-top">
-        <span class="scan-row-num">#${idx + 1}</span>
-        <button type="button" class="scan-row-del" title="Hapus" onclick="removeScanNumberAt(${idx})">✕</button>
-      </div>
-      <input type="number" step="any" inputmode="decimal" class="scan-edit-input"
-        value="${num}"
-        oninput="updateScanNumberAt(${idx}, this.value)"
-        placeholder="0">
-    </div>
-  `).join('');
-
-  updateScanTotalSummary();
-}
-
 function saveScanToolEntry() {
-  const ket = 'Scan Angka';
-  const cleanedNumbers = tempScanNumbers
-    .map(n => Number(n) || 0)
-    .filter(n => n !== 0);
+  recalculateScanFromTextarea();
+  const cleanedNumbers = parsedScanNumbers.filter(n => n !== 0);
 
   if (cleanedNumbers.length === 0) {
-    alert('Belum ada angka valid untuk disimpan. Scan foto atau isi minimal 1 angka.');
+    alert('Belum ada angka valid untuk disimpan. Scan foto atau ketik angka di kolom hasil scan.');
     return;
   }
 
@@ -2048,15 +1959,16 @@ function saveScanToolEntry() {
 
   scanLocalList.push({
     id: 'sc_' + Date.now(),
-    ket,
+    ket: 'Scan Angka',
     numbers: [...cleanedNumbers],
     total
   });
 
   saveScanLocalList();
-  tempScanNumbers = [];
+  parsedScanNumbers = [];
+  document.getElementById('scanRawTextarea').value = '';
   clearScanPhoto();
-  renderScanEditList();
+  recalculateScanFromTextarea();
   renderScanTable();
 }
 
