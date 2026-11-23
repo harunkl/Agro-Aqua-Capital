@@ -33,14 +33,17 @@
 
   /* LAYAR LOGIN GOOGLE */
   #loginScreen {
-    position: fixed; inset: 0; background: linear-gradient(160deg, #0369a1 0%, #0f172a 100%);
+    position: fixed; inset: 0; background: linear-gradient(160deg, #0369a1 0%, #064e3b 55%, #0f172a 100%);
     z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px;
   }
   .login-card {
-    background: #fff; border-radius: 16px; padding: 28px 22px; max-width: 380px; width: 100%;
-    text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    background: #fff; border-radius: 18px; padding: 28px 22px; max-width: 380px; width: 100%;
+    text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.35);
   }
-  .login-icon { font-size: 44px; margin-bottom: 10px; }
+  .login-logo-wrap {
+    width: 78px; height: 78px; margin: 0 auto 12px; border-radius: 18px;
+    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.28); overflow: hidden; background: #f8fafc;
+  }
   .login-title { font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 6px; }
   .login-sub { font-size: 13px; color: #64748b; line-height: 1.5; margin-bottom: 22px; }
   .btn-google {
@@ -52,16 +55,22 @@
   .btn-google:active { background: #f8fafc; }
 
   .header {
-    background: var(--primary); color: #fff; padding: 14px 16px;
-    position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    background: var(--primary); color: #fff; padding: 12px 16px 14px;
+    position: sticky; top: 0; z-index: 30; box-shadow: 0 2px 8px rgba(0,0,0,0.14);
   }
-  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
-  .header h1 { font-size: 16px; font-weight: 700; }
-  .header small { font-size: 11px; opacity: 0.92; display: block; }
-  .header-actions { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 11px; gap: 8px; }
+  .brand-box { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .app-logo-badge {
+    width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+    background: #fff; padding: 2px; box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .header h1 { font-size: 16px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+  .header small { font-size: 11px; opacity: 0.92; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .header-actions { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
   .cloud-pill {
-    background: rgba(255,255,255,0.2); color: #fff; font-size: 11px; font-weight: 700;
-    padding: 4px 9px; border-radius: 99px; display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(255,255,255,0.2); color: #fff; font-size: 10.5px; font-weight: 700;
+    padding: 4px 8px; border-radius: 99px; display: inline-flex; align-items: center; gap: 4px;
   }
   .sector-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: rgba(0,0,0,0.18); padding: 4px; border-radius: 10px; }
   .sector-btn {
@@ -70,6 +79,17 @@
   }
   .sector-btn.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
   .container { max-width: 780px; margin: 0 auto; padding: 14px; }
+
+  /* BANNER SEKTOR ATAS (GAMBAR ASSETS) */
+  .sector-banner {
+    border-radius: 14px; margin-bottom: 14px; overflow: hidden;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12); background: var(--card);
+    border: 1px solid var(--border);
+  }
+  .sector-banner img {
+    width: 100%; height: auto; max-height: 165px; object-fit: cover; display: block;
+  }
+
   .summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
   @media(min-width: 600px) { .summary-grid { grid-template-columns: repeat(4, 1fr); } }
   .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
@@ -206,7 +226,9 @@
 <!-- GERBANG KEAMANAN: WAJIB LOGIN AKUN GOOGLE -->
 <div id="loginScreen">
   <div class="login-card">
-    <div class="login-icon">🔐</div>
+    <div class="login-logo-wrap">
+      <img src="assets/icon.png" alt="Logo Agro Aqua Capital" style="width:100%; height:100%; object-fit:cover; display:block;">
+    </div>
     <div class="login-title">Agro Aqua Capital</div>
     <div class="login-sub">
       Silakan masuk menggunakan Akun Google terdaftar untuk mengakses catatan modal, panen, stok gudang, dan sinkronisasi Google Drive.
@@ -223,9 +245,14 @@
 <div id="appShell" class="hidden">
   <div class="header">
     <div class="header-top">
-      <div>
-        <h1>Agro Aqua Capital</h1>
-        <small id="headerSubtitle">Sektor Perikanan (Tambak Bandeng)</small>
+      <div class="brand-box">
+        <div class="app-logo-badge">
+          <img src="assets/icon.png" alt="Logo" style="width:100%; height:100%; object-fit:cover; border-radius:8px; display:block;">
+        </div>
+        <div style="min-width:0;">
+          <h1>Agro Aqua Capital</h1>
+          <small id="headerSubtitle">Sektor Perikanan (Tambak Bandeng)</small>
+        </div>
       </div>
       <div class="header-actions">
         <span id="cloudSyncBadge" class="cloud-pill">⏳ Cek Koneksi...</span>
@@ -242,6 +269,7 @@
   <div class="container">
     <!-- VIEW 1: DAFTAR PENGURUS SEKTOR -->
     <div id="viewList">
+      <div id="sectorBannerSlot"></div>
       <div class="summary-grid" id="sectorSummary"></div>
       <div class="card">
         <div class="card-header">
@@ -294,13 +322,13 @@
             </div>
             <div>
               <label>Keterangan / Jenis Item</label>
-              <input type="text" id="txDesc" list="descSuggestions" placeholder="Misal: Pakan Pelet / Bandeng" required>
-              <datalist id="descSuggestions"></datalist>
+              <select id="txDescSelect" class="hidden" onchange="handleDescChange('txDescSelect', 'txDescCustom')"></select>
+              <input type="text" id="txDescCustom" placeholder="Ketik keterangan (misal: Pakan Pelet / Bandeng)">
             </div>
             <div id="sizeFieldWrap" class="hidden">
               <label id="sizeFieldLabel">Ukuran</label>
-              <input type="text" id="txSize" list="sizeSuggestions" placeholder="Misal: Size 4 / Ukuran 5 cm">
-              <datalist id="sizeSuggestions"></datalist>
+              <select id="txSizeSelect" onchange="handleSizeChange('txSizeSelect', 'txSizeCustom')"></select>
+              <input type="text" id="txSizeCustom" class="hidden" placeholder="Ketik ukuran baru (misal: Size 4 / 50 kg)" style="margin-top:6px;">
             </div>
             <div>
               <label>Jumlah (Qty)</label>
@@ -367,6 +395,7 @@
 
     <!-- VIEW 3: MENU GUDANG -->
     <div id="viewWarehouse" class="hidden">
+      <div id="warehouseBannerSlot"></div>
       <div class="summary-grid" id="whSummary" style="grid-template-columns: repeat(3, 1fr);"></div>
 
       <div class="card">
@@ -469,7 +498,7 @@
 
     <div class="sheets-box">
       <div style="font-weight:800; font-size:13.5px; color:#14532d; margin-bottom:6px;">
-        ☁️ Sinkronisasi Google Drive
+        ☁️ Sinkronisasi Google Drive & Sheets
       </div>
       <div style="font-size:12px; color:#166534; margin-bottom:10px; line-height:1.45;">
         Data offline otomatis dikirim saat internet aktif (pastikan VPN dimatikan jika gagal terhubung).
@@ -591,11 +620,13 @@
         </div>
         <div>
           <label>Keterangan / Jenis Item</label>
-          <input type="text" id="editTxDesc" list="descSuggestions" required>
+          <select id="editTxDescSelect" class="hidden" onchange="handleDescChange('editTxDescSelect', 'editTxDescCustom')"></select>
+          <input type="text" id="editTxDescCustom" placeholder="Ketik keterangan">
         </div>
         <div id="editSizeFieldWrap" class="hidden">
           <label id="editSizeFieldLabel">Ukuran</label>
-          <input type="text" id="editTxSize" list="sizeSuggestions" placeholder="Misal: Size 4 / Ukuran 5 cm">
+          <select id="editTxSizeSelect" onchange="handleSizeChange('editTxSizeSelect', 'editTxSizeCustom')"></select>
+          <input type="text" id="editTxSizeCustom" class="hidden" placeholder="Ketik ukuran baru" style="margin-top:6px;">
         </div>
         <div>
           <label>Jumlah (Qty)</label>
@@ -659,7 +690,14 @@ const STORAGE_KEY = 'agroaqua_offline_bagihasil_v4';
 const AUTH_KEY = 'agroaqua_google_auth_session';
 const PENDING_SYNC_KEY = 'agroaqua_has_unsynced_changes';
 
-const defaultData = { managers: [], transactions: [], warehouseTxs: [], savedUnits: [] };
+const defaultData = {
+  managers: [],
+  transactions: [],
+  warehouseTxs: [],
+  savedUnits: [],
+  savedDescs: [],
+  savedSizes: []
+};
 let state = loadState();
 let authSession = loadAuthSession();
 let currentSector = 'perikanan';
@@ -673,6 +711,21 @@ let pendingWhPhotoData = '';
 let selectedWhItemFilter = '';
 let whTypeFilter = 'all';
 let syncTimer = null;
+
+// ================= RENDER BANNER SEKTOR ATAS (GAMBAR ASSETS) =================
+function renderSectorBanner(sector) {
+  const files = {
+    perikanan: 'assets/banner-perikanan.png',
+    pertanian: 'assets/banner-pertanian.png',
+    gudang: 'assets/banner-gudang.png'
+  };
+  const src = files[sector] || files.perikanan;
+  return `
+    <div class="sector-banner">
+      <img src="${src}" alt="Banner ${sector}" onerror="this.parentElement.style.display='none'">
+    </div>
+  `;
+}
 
 // ================= AUTENTIKASI GOOGLE OAUTH2 + CUSTOM URL SCHEME =================
 const GOOGLE_CLIENT_ID = '983703610070-slqlbl5g3r3uebu7rmi4hi0ol9pe4o6o.apps.googleusercontent.com';
@@ -891,8 +944,8 @@ async function pushToServer(isManual = false) {
       }
       setCloudBadge('☁️ Tersinkron', 'rgba(16,185,129,0.35)');
       if (isManual) {
-        setModalStatus('✅ Tersimpan ke Google Drive (' + res.lastSync + ')', '#047857');
-        alert('Data berhasil disinkronkan ke Google Drive!');
+        setModalStatus('✅ Tersimpan ke Google Drive & Sheets (' + res.lastSync + ')', '#047857');
+        alert('Data berhasil disinkronkan ke Google Drive & Sheets!');
       }
     } else {
       setCloudBadge('⚠️ Antre Sync', 'rgba(220,38,38,0.45)');
@@ -913,9 +966,16 @@ function todayISO() {
 }
 
 function refreshCurrentView() {
-  if (currentSector === 'gudang') renderWarehouse();
-  else if (currentManagerId) renderDetail();
-  else renderSectorList();
+  if (currentSector === 'gudang') {
+    renderWarehouse();
+  } else if (currentManagerId) {
+    refreshDescDropdown('txDescSelect', 'txDescCustom');
+    refreshSizeDropdown('txSizeSelect', 'txSizeCustom');
+    refreshUnitDropdown('txUnitSelect', 'txUnitCustom');
+    renderDetail();
+  } else {
+    renderSectorList();
+  }
 }
 
 function normalizeLoadedData(parsed) {
@@ -923,7 +983,9 @@ function normalizeLoadedData(parsed) {
     managers: Array.isArray(parsed.managers) ? parsed.managers : [],
     transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
     warehouseTxs: Array.isArray(parsed.warehouseTxs) ? parsed.warehouseTxs : [],
-    savedUnits: Array.isArray(parsed.savedUnits) ? parsed.savedUnits : []
+    savedUnits: Array.isArray(parsed.savedUnits) ? parsed.savedUnits : [],
+    savedDescs: Array.isArray(parsed.savedDescs) ? parsed.savedDescs : [],
+    savedSizes: Array.isArray(parsed.savedSizes) ? parsed.savedSizes : []
   };
   clean.managers.forEach(m => {
     if (!m.createdAt) {
@@ -934,14 +996,34 @@ function normalizeLoadedData(parsed) {
       if (!m.createdAt) m.createdAt = todayISO();
     }
   });
-  const seen = new Set(clean.savedUnits.map(u => String(u).toLowerCase()));
+
+  const seenUnits = new Set(clean.savedUnits.map(u => String(u).toLowerCase()));
   [...clean.transactions, ...clean.warehouseTxs].forEach(t => {
     const u = (t.unit || '').trim();
-    if (u && !seen.has(u.toLowerCase())) {
-      seen.add(u.toLowerCase());
+    if (u && !seenUnits.has(u.toLowerCase())) {
+      seenUnits.add(u.toLowerCase());
       clean.savedUnits.push(u);
     }
   });
+
+  const seenDescs = new Set(clean.savedDescs.map(d => String(d).toLowerCase()));
+  clean.transactions.forEach(t => {
+    const d = (t.desc || '').trim();
+    if (d && !seenDescs.has(d.toLowerCase())) {
+      seenDescs.add(d.toLowerCase());
+      clean.savedDescs.push(d);
+    }
+  });
+
+  const seenSizes = new Set(clean.savedSizes.map(s => String(s).toLowerCase()));
+  clean.transactions.forEach(t => {
+    const s = (t.size || '').trim();
+    if (s && !seenSizes.has(s.toLowerCase())) {
+      seenSizes.add(s.toLowerCase());
+      clean.savedSizes.push(s);
+    }
+  });
+
   return clean;
 }
 
@@ -1016,7 +1098,7 @@ async function shareOrDownloadTextFile(content, fileName, mimeType) {
 }
 
 function buildBackupPayloadString() {
-  const payload = { app: 'agro_aqua_capital', version: 9, exportedAt: new Date().toISOString(), data: state };
+  const payload = { app: 'agro_aqua_capital', version: 12, exportedAt: new Date().toISOString(), data: state };
   return JSON.stringify(payload, null, 2);
 }
 
@@ -1067,6 +1149,8 @@ function applyRestoredJsonString(jsonText) {
     state.warehouseTxs = Array.from(whMap.values());
 
     incoming.savedUnits.forEach(u => registerUnit(u));
+    incoming.savedDescs.forEach(d => registerDesc(d));
+    incoming.savedSizes.forEach(s => registerSize(s));
   }
 
   saveState(true);
@@ -1167,6 +1251,124 @@ function rp(num) {
   return (val < 0 ? '-Rp ' : 'Rp ') + Math.abs(val).toLocaleString('id-ID');
 }
 
+// ================= DROPDOWN DINAMIS: KETERANGAN, UKURAN & SATUAN =================
+function registerDesc(rawDesc) {
+  const desc = (rawDesc || '').trim();
+  if (!desc) return '';
+  const existing = state.savedDescs.find(d => d.toLowerCase() === desc.toLowerCase());
+  if (existing) return existing;
+  state.savedDescs.push(desc);
+  return desc;
+}
+
+function refreshDescDropdown(selectId, customId, selectedVal) {
+  const sel = document.getElementById(selectId);
+  const customInput = document.getElementById(customId);
+  if (!sel || !customInput) return;
+  const list = state.savedDescs || [];
+  if (list.length === 0) {
+    sel.classList.add('hidden');
+    sel.innerHTML = '';
+    customInput.classList.remove('hidden');
+    customInput.style.marginTop = '0px';
+    customInput.required = true;
+    customInput.value = selectedVal || '';
+    return;
+  }
+  sel.classList.remove('hidden');
+  customInput.style.marginTop = '6px';
+  let html = list.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+  html += `<option value="__custom__">+ Tulis keterangan baru...</option>`;
+  sel.innerHTML = html;
+  if (selectedVal) {
+    const match = list.find(d => d.toLowerCase() === selectedVal.toLowerCase());
+    if (match) {
+      sel.value = match;
+      handleDescChange(selectId, customId);
+    } else {
+      sel.value = '__custom__';
+      handleDescChange(selectId, customId);
+      customInput.value = selectedVal;
+    }
+  } else {
+    sel.value = list[0];
+    handleDescChange(selectId, customId);
+  }
+}
+
+function handleDescChange(selectId, customId) {
+  const sel = document.getElementById(selectId);
+  const customInput = document.getElementById(customId);
+  if (sel.classList.contains('hidden') || sel.value === '__custom__') {
+    customInput.classList.remove('hidden');
+    customInput.required = true;
+  } else {
+    customInput.classList.add('hidden');
+    customInput.required = false;
+    customInput.value = '';
+  }
+}
+
+function readDescValue(selectId, customId) {
+  const sel = document.getElementById(selectId);
+  return (sel.classList.contains('hidden') || sel.value === '__custom__')
+    ? document.getElementById(customId).value.trim() : sel.value;
+}
+
+function registerSize(rawSize) {
+  const sz = (rawSize || '').trim();
+  if (!sz) return '';
+  const existing = state.savedSizes.find(s => s.toLowerCase() === sz.toLowerCase());
+  if (existing) return existing;
+  state.savedSizes.push(sz);
+  return sz;
+}
+
+function refreshSizeDropdown(selectId, customId, selectedVal) {
+  const sel = document.getElementById(selectId);
+  const customInput = document.getElementById(customId);
+  if (!sel || !customInput) return;
+  const list = state.savedSizes || [];
+  let html = `<option value="">-- Tanpa Ukuran (Opsional) --</option>`;
+  html += list.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  html += `<option value="__custom__">+ Tulis ukuran baru...</option>`;
+  sel.innerHTML = html;
+
+  const trimmed = (selectedVal || '').trim();
+  if (!trimmed) {
+    sel.value = '';
+    handleSizeChange(selectId, customId);
+  } else {
+    const match = list.find(s => s.toLowerCase() === trimmed.toLowerCase());
+    if (match) {
+      sel.value = match;
+      handleSizeChange(selectId, customId);
+    } else {
+      sel.value = '__custom__';
+      handleSizeChange(selectId, customId);
+      customInput.value = trimmed;
+    }
+  }
+}
+
+function handleSizeChange(selectId, customId) {
+  const sel = document.getElementById(selectId);
+  const customInput = document.getElementById(customId);
+  if (sel.value === '__custom__') {
+    customInput.classList.remove('hidden');
+  } else {
+    customInput.classList.add('hidden');
+    customInput.value = '';
+  }
+}
+
+function readSizeValue(selectId, customId) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return '';
+  if (sel.value === '__custom__') return document.getElementById(customId).value.trim();
+  return sel.value.trim();
+}
+
 function registerUnit(rawUnit) {
   const unit = (rawUnit || '').trim();
   if (!unit) return '';
@@ -1262,6 +1464,7 @@ function switchSector(sector) {
   if (sector === 'gudang') {
     document.getElementById('viewList').classList.add('hidden');
     document.getElementById('viewWarehouse').classList.remove('hidden');
+    document.getElementById('warehouseBannerSlot').innerHTML = renderSectorBanner('gudang');
     document.getElementById('whDate').value = todayISO();
     refreshUnitDropdown('whUnitSelect', 'whUnitCustom');
     updateWhTypeUI();
@@ -1282,6 +1485,7 @@ function backToList() {
 }
 
 function renderSectorList() {
+  document.getElementById('sectorBannerSlot').innerHTML = renderSectorBanner(currentSector);
   const mgrs = state.managers.filter(m => m.sector === currentSector);
   const mgrIds = new Set(mgrs.map(m => m.id));
   const txs = state.transactions.filter(t => mgrIds.has(t.managerId));
@@ -1379,6 +1583,8 @@ function openManager(id) {
   document.getElementById('viewWarehouse').classList.add('hidden');
   document.getElementById('viewDetail').classList.remove('hidden');
   document.getElementById('txDate').value = todayISO();
+  refreshDescDropdown('txDescSelect', 'txDescCustom');
+  refreshSizeDropdown('txSizeSelect', 'txSizeCustom');
   refreshUnitDropdown('txUnitSelect', 'txUnitCustom');
   switchSubTab('modal');
 }
@@ -1396,8 +1602,12 @@ function switchSubTab(tab) {
   document.getElementById('sizeFieldWrap').classList.toggle('hidden', !showSize);
   if (showSize) {
     document.getElementById('sizeFieldLabel').textContent = tab === 'modal' ? 'Ukuran (Opsional)' : 'Size / Ukuran Ikan (Opsional)';
-    document.getElementById('txSize').placeholder = tab === 'modal' ? 'Misal: Kecil / Besar / 5 cm / 50 kg' : 'Misal: Size 4 / Size 5 / Size 6';
-  } else { document.getElementById('txSize').value = ''; }
+    document.getElementById('txSizeCustom').placeholder = tab === 'modal' ? 'Misal: Kecil / Besar / 5 cm / 50 kg' : 'Misal: Size 4 / Size 5 / Size 6';
+    refreshSizeDropdown('txSizeSelect', 'txSizeCustom', '');
+  } else {
+    document.getElementById('txSizeCustom').value = '';
+  }
+  refreshDescDropdown('txDescSelect', 'txDescCustom');
   document.getElementById('recapCardTitle').textContent = tab === 'modal' ? 'Rekap Total per Keterangan & Ukuran' : 'Rekap Total per Keterangan';
   clearPhoto('tx');
   renderDetail();
@@ -1481,9 +1691,14 @@ function saveTransaction(e) {
   e.preventDefault();
   const mgr = state.managers.find(m => m.id === currentManagerId);
   const date = document.getElementById('txDate').value;
-  const desc = document.getElementById('txDesc').value.trim();
+  const rawDesc = readDescValue('txDescSelect', 'txDescCustom');
+  if (!rawDesc) return alert('Silakan pilih atau ketik keterangan terlebih dahulu.');
+  const canonicalDesc = registerDesc(rawDesc);
+
   const showSize = mgr ? shouldShowSizeInput(mgr.sector, currentSubTab) : false;
-  const size = showSize ? document.getElementById('txSize').value.trim() : '';
+  const rawSize = showSize ? readSizeValue('txSizeSelect', 'txSizeCustom') : '';
+  const canonicalSize = rawSize ? registerSize(rawSize) : '';
+
   const qty = parseFloat(document.getElementById('txQty').value) || 0;
   const rawUnit = readUnitValue('txUnitSelect', 'txUnitCustom');
   if (!rawUnit) return alert('Silakan ketik nama satuan terlebih dahulu.');
@@ -1492,14 +1707,14 @@ function saveTransaction(e) {
 
   state.transactions.unshift({
     id: 't_' + Date.now(), managerId: currentManagerId, type: currentSubTab,
-    date, desc, size, qty, unit: canonicalUnit, price, photo: pendingPhotoData
+    date, desc: canonicalDesc, size: canonicalSize, qty, unit: canonicalUnit, price, photo: pendingPhotoData
   });
   saveState();
-  document.getElementById('txDesc').value = '';
-  document.getElementById('txSize').value = '';
   document.getElementById('txQty').value = '';
   document.getElementById('txPrice').value = '';
   document.getElementById('txTotalDisplay').textContent = 'Rp 0';
+  refreshDescDropdown('txDescSelect', 'txDescCustom', canonicalDesc);
+  refreshSizeDropdown('txSizeSelect', 'txSizeCustom', '');
   refreshUnitDropdown('txUnitSelect', 'txUnitCustom', canonicalUnit);
   clearPhoto('tx');
   renderDetail();
@@ -1513,14 +1728,18 @@ function openEditTxModal(id) {
   document.getElementById('editModalTitle').textContent = `✏️ Ubah Catatan ${typeLabel}`;
   document.getElementById('editTxId').value = tx.id;
   document.getElementById('editTxDate').value = tx.date || todayISO();
-  document.getElementById('editTxDesc').value = tx.desc || '';
+  refreshDescDropdown('editTxDescSelect', 'editTxDescCustom', tx.desc || '');
   document.getElementById('editTxQty').value = tx.qty;
   document.getElementById('editTxPrice').value = tx.price;
   refreshUnitDropdown('editTxUnitSelect', 'editTxUnitCustom', tx.unit);
   const showSize = mgr ? shouldShowSizeInput(mgr.sector, tx.type) : false;
   document.getElementById('editSizeFieldWrap').classList.toggle('hidden', !showSize);
-  document.getElementById('editSizeFieldLabel').textContent = tx.type === 'modal' ? 'Ukuran (Opsional)' : 'Size / Ukuran Ikan';
-  document.getElementById('editTxSize').value = showSize ? (tx.size || '') : '';
+  document.getElementById('editSizeFieldLabel').textContent = tx.type === 'modal' ? 'Ukuran (Opsional)' : 'Size / Ukuran Ikan (Opsional)';
+  if (showSize) {
+    refreshSizeDropdown('editTxSizeSelect', 'editTxSizeCustom', tx.size || '');
+  } else {
+    document.getElementById('editTxSizeCustom').value = '';
+  }
   pendingEditPhotoData = tx.photo || '';
   if (pendingEditPhotoData) {
     document.getElementById('editPhotoPreviewImg').src = pendingEditPhotoData;
@@ -1535,18 +1754,28 @@ function updateTransaction(e) {
   const tx = state.transactions.find(t => t.id === document.getElementById('editTxId').value);
   if (!tx) return;
   const mgr = state.managers.find(m => m.id === tx.managerId);
+  const rawDesc = readDescValue('editTxDescSelect', 'editTxDescCustom');
+  if (!rawDesc) return alert('Silakan pilih atau ketik keterangan terlebih dahulu.');
+  const canonicalDesc = registerDesc(rawDesc);
+
   const rawUnit = readUnitValue('editTxUnitSelect', 'editTxUnitCustom');
   if (!rawUnit) return alert('Silakan ketik nama satuan terlebih dahulu.');
   const canonicalUnit = registerUnit(rawUnit);
+
   const showSize = mgr ? shouldShowSizeInput(mgr.sector, tx.type) : false;
+  const rawSize = showSize ? readSizeValue('editTxSizeSelect', 'editTxSizeCustom') : '';
+  const canonicalSize = rawSize ? registerSize(rawSize) : '';
+
   tx.date = document.getElementById('editTxDate').value;
-  tx.desc = document.getElementById('editTxDesc').value.trim();
-  tx.size = showSize ? document.getElementById('editTxSize').value.trim() : '';
+  tx.desc = canonicalDesc;
+  tx.size = canonicalSize;
   tx.qty = parseFloat(document.getElementById('editTxQty').value) || 0;
   tx.unit = canonicalUnit;
   tx.price = parseFloat(document.getElementById('editTxPrice').value) || 0;
   tx.photo = pendingEditPhotoData;
   saveState();
+  refreshDescDropdown('txDescSelect', 'txDescCustom');
+  refreshSizeDropdown('txSizeSelect', 'txSizeCustom');
   refreshUnitDropdown('txUnitSelect', 'txUnitCustom', canonicalUnit);
   closeModal('modalEditTx');
   renderDetail();
@@ -1589,11 +1818,12 @@ function renderProfitShareCard(mgr, share) {
     box.innerHTML = `
       <div class="share-header"><div class="card-title">📊 Rincian Bagi Hasil Pengurus</div><span class="share-badge">Skema Pertanian (Bagi 2 & ½ Modal ke Hutang)</span></div>
       <div class="share-rows">
-        <div class="share-row"><span>1. Total Modal Keseluruhan</span><strong>${rp(share.totModal)}</strong></div>
-        <div class="share-row"><span>2. Modal Dibagi 2 (½ Modal)</span><strong style="color:#0284c7">${rp(share.setengahModal)}</strong></div>
-        <div class="share-row"><span>3. Total Panen − ½ Modal</span><strong>${rp(share.hasilKurangSetengahModal)}</strong></div>
-        <div class="share-row"><span>4. Jatah Kotor</span><strong style="color:#059669">${rp(share.bagianKotorPengurus)}</strong></div>
-        <div class="share-row"><span>5. Total Hutang (Hutang ${rp(share.totHutang)} + ½ Modal ${rp(share.setengahModal)})</span><strong style="color:#dc2626">- ${rp(share.totalHutangGabungan)}</strong></div>
+        <div class="share-row"><span>1. Total Panen</span><strong>${rp(share.totPanen)}</strong></div>
+        <div class="share-row"><span>2. Total Modal</span><strong style="color:#dc2626">${rp(share.totModal)}</strong></div>
+        <div class="share-row"><span>3. Modal Dibagi 2</span><strong style="color:#0284c7">${rp(share.setengahModal)}</strong></div>
+        <div class="share-row"><span>4. Selisih</span><strong>${rp(share.hasilKurangSetengahModal)}</strong></div>
+        <div class="share-row"><span>5. Jatah Kotor</span><strong style="color:#059669">${rp(share.bagianKotorPengurus)}</strong></div>
+        <div class="share-row"><span>6. Total Hutang</span><strong style="color:#dc2626">- ${rp(share.totalHutangGabungan)}</strong></div>
       </div>
       <div class="share-final"><span>${isPositive ? 'Sisa Bagian Hasil Pengurus:' : 'Kurang / Sisa Tanggungan Pengurus:'}</span><span style="color:${isPositive ? '#059669' : '#dc2626'}">${rp(share.sisaPengurus)}</span></div>
       <div class="share-note">Rumus: ((Total Panen − ½ Modal) ÷ 2) − (Hutang Tercatat + ½ Modal).</div>
@@ -1626,12 +1856,6 @@ function renderDetail() {
   renderProfitShareCard(mgr, share);
 
   const tabTxs = allMgrTx.filter(t => t.type === currentSubTab);
-  document.getElementById('descSuggestions').innerHTML = [...new Set(tabTxs.map(t => t.desc))].map(d => `<option value="${esc(d)}">`).join('');
-  if (shouldShowSizeInput(mgr.sector, currentSubTab)) {
-    const defaultSizes = (mgr.sector === 'perikanan' && currentSubTab === 'panen') ? ['Size 3', 'Size 4', 'Size 5', 'Size 6', 'Size 8', 'Size 10'] : [];
-    const usedSizes = tabTxs.map(t => (t.size || '').trim()).filter(Boolean);
-    document.getElementById('sizeSuggestions').innerHTML = [...new Set([...defaultSizes, ...usedSizes])].map(s => `<option value="${esc(s)}">`).join('');
-  }
 
   const groupsMap = {};
   let grandTotal = 0;
@@ -1845,11 +2069,12 @@ function generateManagerPdfBytes(mgr) {
     ['4. Jatah Kotor (Selisih / 6)', rp(share.bagianKotorPengurus), false],
     ['5. Total Hutang Pengurus', `- ${rp(share.totHutang)}`, true]
   ] : [
-    ['1. Total Modal Keseluruhan', rp(share.totModal), false],
-    ['2. Modal Dibagi 2 (1/2 Modal)', rp(share.setengahModal), false],
-    ['3. Total Panen - 1/2 Modal', rp(share.hasilKurangSetengahModal), false],
-    ['4. Jatah Kotor ((Panen - 1/2 Modal) / 2)', rp(share.bagianKotorPengurus), false],
-    [`5. Total Hutang (Hutang ${rp(share.totHutang)} + 1/2 Modal ${rp(share.setengahModal)})`, `- ${rp(share.totalHutangGabungan)}`, true]
+    ['1. Total Panen', rp(share.totPanen), false],
+    ['2. Total Modal', rp(share.totModal), true],
+    ['3. Modal Dibagi 2', rp(share.setengahModal), false],
+    ['4. Selisih', rp(share.hasilKurangSetengahModal), false],
+    ['5. Jatah Kotor', rp(share.bagianKotorPengurus), false],
+    ['6. Total Hutang', `- ${rp(share.totalHutangGabungan)}`, true]
   ];
   const finalLabel = isPositive ? 'SISA BAGIAN HASIL PENGURUS:' : 'KURANG / SISA TANGGUNGAN PENGURUS:';
   const shareBoxH = 26 + shareRows.length * 16 + 24;
