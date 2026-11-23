@@ -146,7 +146,7 @@
   }
   .temp-stats-line { font-size: 12px; color: var(--text); line-height: 1.5; }
 
-  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; -webkit-overflow-scrolling: touch; }
   .tool-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   .tool-table th {
     background: #f8fafc; color: var(--muted); font-weight: 700; text-align: left;
@@ -239,8 +239,8 @@
 
   <div class="container">
     <div class="sub-tabs">
-      <button id="tabToolBawon" class="sub-tab active" onclick="switchToolSubTab('bawon')">⚖️ Bawon</button>
-      <button id="tabToolPanen" class="sub-tab" onclick="switchToolSubTab('panen')">🌾 Panen</button>
+      <button type="button" id="tabToolBawon" class="sub-tab active" onclick="switchToolSubTab('bawon')">⚖️ Bawon</button>
+      <button type="button" id="tabToolPanen" class="sub-tab" onclick="switchToolSubTab('panen')">🌾 Panen</button>
     </div>
 
     <!-- SUB-MENU 1: BAWON -->
@@ -272,10 +272,10 @@
                 <span>Layar Input Timbangan</span>
                 <span>Tekan Enter untuk tambah</span>
               </div>
-              <div class="scale-screen-row">
-                <input type="number" step="any" id="bawonScaleInput" class="scale-screen-input" placeholder="0" onkeydown="handleBawonWeightKey(event)">
-                <button type="button" class="scale-enter-btn" onclick="addTempBawonWeight()">Enter ↵</button>
-              </div>
+              <form class="scale-screen-row" onsubmit="event.preventDefault(); addTempBawonWeight();">
+                <input type="text" inputmode="decimal" id="bawonScaleInput" class="scale-screen-input" placeholder="0" autocomplete="off" enterkeyhint="done" onkeydown="handleBawonWeightKey(event)">
+                <button type="submit" class="scale-enter-btn">Enter ↵</button>
+              </form>
             </div>
           </div>
 
@@ -341,10 +341,10 @@
                 <span>Layar Input Timbangan</span>
                 <span>Minus (-) untuk pengurang</span>
               </div>
-              <div class="scale-screen-row">
-                <input type="number" step="any" id="panenScaleInput" class="scale-screen-input" placeholder="0" onkeydown="handlePanenWeightKey(event)">
-                <button type="button" class="scale-enter-btn" onclick="addTempPanenWeight()">Enter ↵</button>
-              </div>
+              <form class="scale-screen-row" onsubmit="event.preventDefault(); addTempPanenWeight();">
+                <input type="text" inputmode="text" id="panenScaleInput" class="scale-screen-input" placeholder="0" autocomplete="off" enterkeyhint="done" onkeydown="handlePanenWeightKey(event)">
+                <button type="submit" class="scale-enter-btn">Enter ↵</button>
+              </form>
             </div>
           </div>
 
@@ -802,6 +802,11 @@ function fmtNum(n) {
   return num.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 }
 
+function parseDecimalInput(rawVal) {
+  const cleaned = String(rawVal || '').trim().replace(/,/g, '.');
+  return parseFloat(cleaned);
+}
+
 function formatWeightExpression(weights) {
   if (!Array.isArray(weights) || weights.length === 0) return '';
   return weights.map((w, idx) => {
@@ -840,7 +845,7 @@ function adjustBawonBagian(delta) {
 }
 
 function handleBawonWeightKey(e) {
-  if (e.key === 'Enter') {
+  if (e.key === 'Enter' || e.keyCode === 13) {
     e.preventDefault();
     addTempBawonWeight();
   }
@@ -848,7 +853,7 @@ function handleBawonWeightKey(e) {
 
 function addTempBawonWeight() {
   const inp = document.getElementById('bawonScaleInput');
-  const val = parseFloat(inp.value);
+  const val = parseDecimalInput(inp.value);
   if (isNaN(val) || val <= 0) {
     inp.focus();
     return;
@@ -902,7 +907,7 @@ function saveBawonEntry() {
   const bagian = parseFloat(document.getElementById('bawonBagian').value) || 0;
   const harga = parseFloat(document.getElementById('bawonHarga').value) || 0;
 
-  const pendingVal = parseFloat(document.getElementById('bawonScaleInput').value);
+  const pendingVal = parseDecimalInput(document.getElementById('bawonScaleInput').value);
   if (!isNaN(pendingVal) && pendingVal > 0) {
     tempBawonWeights.push(pendingVal);
     document.getElementById('bawonScaleInput').value = '';
@@ -1033,7 +1038,7 @@ function renderBawonTable() {
 
 // ================= ALAT 2: PANEN (MENDUKUNG NILAI MINUS SEBAGAI PENGURANGAN) =================
 function handlePanenWeightKey(e) {
-  if (e.key === 'Enter') {
+  if (e.key === 'Enter' || e.keyCode === 13) {
     e.preventDefault();
     addTempPanenWeight();
   }
@@ -1041,7 +1046,7 @@ function handlePanenWeightKey(e) {
 
 function addTempPanenWeight() {
   const inp = document.getElementById('panenScaleInput');
-  const val = parseFloat(inp.value);
+  const val = parseDecimalInput(inp.value);
   if (isNaN(val) || val === 0) {
     inp.focus();
     return;
@@ -1087,7 +1092,7 @@ function renderTempPanenWeights() {
 function savePanenToolEntry() {
   const ket = (document.getElementById('panenToolKet').value || '').trim() || 'Panen';
 
-  const pendingVal = parseFloat(document.getElementById('panenScaleInput').value);
+  const pendingVal = parseDecimalInput(document.getElementById('panenScaleInput').value);
   if (!isNaN(pendingVal) && pendingVal !== 0) {
     tempPanenWeights.push(pendingVal);
     document.getElementById('panenScaleInput').value = '';
@@ -1306,9 +1311,7 @@ function applyRestoredToolsJson(jsonText) {
   renderBawonTable();
   renderPanenTable();
   closeToolsBackupModal();
-  alert(`✅ Data berhasil dipulihkan!
-• Bawon: ${toolsState.bawonList.length} data
-• Panen: ${toolsState.panenList.length} data`);
+  alert(`✅ Data berhasil dipulihkan!\n• Bawon: ${toolsState.bawonList.length} data\n• Panen: ${toolsState.panenList.length} data`);
   return true;
 }
 
@@ -1347,11 +1350,11 @@ function pdfSafeText(str) {
   return String(str || '')
     .replace(/—|–|−/g, '-')
     .replace(/•/g, '-')
-    .replace(/[^ -~ -ÿ]/g, '');
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
 }
 
 function pdfEscape(str) {
-  return pdfSafeText(str).replace(/\/g, '\\').replace(/\(/g, '\(').replace(/\)/g, '\)');
+  return pdfSafeText(str).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
 }
 
 function pdfMeasureWidth(str, fontSize, bold) {
@@ -1392,10 +1395,7 @@ function buildPdfDocument(pages, PW, PH) {
   const pageIds = [];
   for (const streamContent of pages) {
     const contentBytes = new TextEncoder().encode(streamContent);
-    const contentId = addObj(`<< /Length ${contentBytes.length} >>
-stream
-${streamContent}
-endstream`);
+    const contentId = addObj(`<< /Length ${contentBytes.length} >>\nstream\n${streamContent}\nendstream`);
     const pageId = addObj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PW.toFixed(2)} ${PH.toFixed(2)}] /Resources << /Font << /F1 ${fontRegId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`);
     pageIds.push(pageId);
   }
@@ -1412,32 +1412,20 @@ endstream`);
     offset += b.length;
   }
 
-  pushStr('%PDF-1.4
-');
+  pushStr('%PDF-1.4\n');
   const offsets = [0];
   for (let i = 0; i < objects.length; i++) {
     offsets.push(offset);
-    pushStr(`${i + 1} 0 obj
-${objects[i]}
-endobj
-`);
+    pushStr(`${i + 1} 0 obj\n${objects[i]}\nendobj\n`);
   }
 
   const xrefOffset = offset;
-  pushStr(`xref
-0 ${objects.length + 1}
-`);
-  pushStr('0000000000 65535 f 
-');
+  pushStr(`xref\n0 ${objects.length + 1}\n`);
+  pushStr('0000000000 65535 f \n');
   for (let i = 1; i <= objects.length; i++) {
-    pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n 
-`);
+    pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
   }
-  pushStr(`trailer
-<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>
-startxref
-${xrefOffset}
-%%EOF`);
+  pushStr(`trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
 
   const out = new Uint8Array(offset);
   let pos = 0;
@@ -1459,8 +1447,7 @@ async function exportBawonPDF() {
   let y = 40;
 
   function startNewPage() {
-    if (ops.length > 0) pages.push(ops.join('
-'));
+    if (ops.length > 0) pages.push(ops.join('\n'));
     ops = [];
     y = 40;
   }
@@ -1554,8 +1541,7 @@ async function exportBawonPDF() {
   drawText(fmtNum(sumBersih), colX[5] - 5, y + 14, 8.5, true, 'right');
   drawText(rp(sumNilai), colX[6] - 5, y + 14, 8.5, true, 'right');
 
-  if (ops.length > 0) pages.push(ops.join('
-'));
+  if (ops.length > 0) pages.push(ops.join('\n'));
   const pdfBytes = buildPdfDocument(pages, PW, PH);
   await shareOrDownloadBinaryFile(pdfBytes, `Rekap-Bawon-${todayISO()}.pdf`, 'application/pdf');
 }
@@ -1571,8 +1557,7 @@ async function exportPanenPDF() {
   let y = 40;
 
   function startNewPage() {
-    if (ops.length > 0) pages.push(ops.join('
-'));
+    if (ops.length > 0) pages.push(ops.join('\n'));
     ops = [];
     y = 40;
   }
@@ -1645,13 +1630,12 @@ async function exportPanenPDF() {
   drawText(`TOTAL (${list.length})`, colX[1] + 6, y + 14, 9, true, 'left');
   drawText(fmtNum(sumBerat), colX[4] - 6, y + 14, 9.5, true, 'right');
 
-  if (ops.length > 0) pages.push(ops.join('
-'));
+  if (ops.length > 0) pages.push(ops.join('\n'));
   const pdfBytes = buildPdfDocument(pages, PW, PH);
   await shareOrDownloadBinaryFile(pdfBytes, `Rekap-Panen-${todayISO()}.pdf`, 'application/pdf');
 }
 
-// ================= TOMBOL BACK ANDROID & SWIPE KANAN KEMBALI KE INDEX.HTML =================
+// ================= TOMBOL BACK ANDROID & SWIPE KANAN / KIRI =================
 function setupAndroidBackHandler() {
   if (!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App)) return;
   const AppPlugin = window.Capacitor.Plugins.App;
@@ -1669,27 +1653,43 @@ function setupAndroidBackHandler() {
   });
 }
 
-(function setupSwipeBackToMain() {
+(function setupSwipeNavigation() {
   let startX = 0;
   let startY = 0;
+  let startedInScrollableTable = false;
 
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1) return;
     startX = e.touches[0].clientX;
     startY = e.touches[0].clientY;
+    const tableWrap = e.target && e.target.closest ? e.target.closest('.table-wrap') : null;
+    startedInScrollableTable = Boolean(tableWrap && tableWrap.scrollWidth > tableWrap.clientWidth);
   }, { passive: true });
 
   document.addEventListener('touchend', (e) => {
     if (!e.changedTouches || e.changedTouches.length !== 1) return;
     if (document.querySelector('.modal-bg.open')) return;
+    if (startedInScrollableTable) return;
     const tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
 
     const dx = e.changedTouches[0].clientX - startX;
     const dy = e.changedTouches[0].clientY - startY;
 
-    if (dx > 75 && Math.abs(dx) > Math.abs(dy) * 1.6) {
-      window.location.href = 'index.html?sector=gudang';
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx < 0) {
+        // Swipe ke kiri: pindah dari Bawon ke Panen
+        if (currentToolSubTab === 'bawon') {
+          switchToolSubTab('panen');
+        }
+      } else {
+        // Swipe ke kanan: pindah dari Panen ke Bawon, atau dari Bawon kembali ke Gudang
+        if (currentToolSubTab === 'panen') {
+          switchToolSubTab('bawon');
+        } else {
+          window.location.href = 'index.html?sector=gudang';
+        }
+      }
     }
   }, { passive: true });
 })();
