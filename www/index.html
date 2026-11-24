@@ -131,53 +131,24 @@
     gap: 10px;
     animation: slideDownBar 0.16s ease-out;
   }
-  .sticky-manager-bar.visible {
-    display: flex;
-  }
+  .sticky-manager-bar.visible { display: flex; }
   @keyframes slideDownBar {
     from { opacity: 0; transform: translateY(-6px); }
     to { opacity: 1; transform: translateY(0); }
   }
-  .sticky-mgr-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
+  .sticky-mgr-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .sticky-mgr-label {
-    font-size: 10.5px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    color: var(--primary-dark);
-    background: var(--primary-light);
-    padding: 3px 7px;
-    border-radius: 6px;
-    flex-shrink: 0;
+    font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
+    color: var(--primary-dark); background: var(--primary-light); padding: 3px 7px; border-radius: 6px; flex-shrink: 0;
   }
   .sticky-mgr-name {
-    font-size: 19px;
-    font-weight: 900;
-    color: var(--text);
-    line-height: 1.15;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 19px; font-weight: 900; color: var(--text); line-height: 1.15;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .sticky-mgr-right {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-  }
+  .sticky-mgr-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .sticky-mgr-loc {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--muted);
-    max-width: 110px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 11px; font-weight: 600; color: var(--muted); max-width: 110px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
   .container { max-width: 780px; margin: 0 auto; padding: 14px; }
@@ -260,6 +231,51 @@
     font-weight: 800;
     border-radius: 11px;
     box-shadow: 0 4px 14px var(--input-neon-glow);
+  }
+
+  /* SMART AUTOCOMPLETE DROPDOWN (MUNCUL DI BAWAH INPUT & AUTO-ISI SAAT NEXT) */
+  .ac-wrap {
+    position: relative;
+  }
+  .ac-dropdown {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border: 2px solid var(--input-neon);
+    border-radius: 11px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+    max-height: 215px;
+    overflow-y: auto;
+    z-index: 45;
+  }
+  .ac-item {
+    padding: 11px 13px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    border-bottom: 1px solid #f1f5f9;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ac-item:last-child { border-bottom: none; }
+  .ac-item:active,
+  .ac-item.single-match {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+  }
+  .ac-hint-pill {
+    font-size: 10.5px;
+    font-weight: 800;
+    background: var(--primary);
+    color: #fff;
+    padding: 2px 7px;
+    border-radius: 99px;
+    flex-shrink: 0;
   }
 
   .btn {
@@ -381,7 +397,7 @@
   .group-head { background: #f8fafc; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 700; }
   .group-body { padding: 10px; background: #fff; border-top: 1px solid var(--border); }
 
-  /* POP-UP / MODAL LEBIH MENARIK */
+  /* POP-UP / MODAL */
   @keyframes modalPopIn {
     from { opacity: 0; transform: translateY(12px) scale(0.97); }
     to { opacity: 1; transform: translateY(0) scale(1); }
@@ -546,30 +562,36 @@
           <div class="form-grid">
             <div>
               <label>Tanggal</label>
-              <input type="date" id="txDate" required>
+              <input type="date" id="txDate" enterkeyhint="next" required>
             </div>
             <div>
-              <label id="txDescLabel">Keterangan / Jenis Item (Modal)</label>
-              <input type="text" id="txDescInput" list="txDescDatalist" placeholder="Ketik keterangan..." autocomplete="off" required>
-              <datalist id="txDescDatalist"></datalist>
+              <label id="txDescLabel">Jenis Item</label>
+              <div class="ac-wrap">
+                <input type="text" id="txDescInput" placeholder="Ketik jenis item..." autocomplete="off" enterkeyhint="next" required>
+                <div id="acListTxDesc" class="ac-dropdown hidden"></div>
+              </div>
             </div>
             <div id="sizeFieldWrap" class="hidden">
               <label id="sizeFieldLabel">Ukuran</label>
-              <input type="text" id="txSizeInput" list="txSizeDatalist" placeholder="Ketik ukuran..." autocomplete="off">
-              <datalist id="txSizeDatalist"></datalist>
+              <div class="ac-wrap">
+                <input type="text" id="txSizeInput" placeholder="Ketik ukuran..." autocomplete="off" enterkeyhint="next">
+                <div id="acListTxSize" class="ac-dropdown hidden"></div>
+              </div>
             </div>
             <div>
               <label>Jumlah (Qty)</label>
-              <input type="number" step="any" id="txQty" placeholder="0" oninput="calcTotal()" required>
+              <input type="number" step="any" id="txQty" placeholder="0" enterkeyhint="next" oninput="calcTotal()" required>
             </div>
             <div>
               <label>Satuan</label>
-              <input type="text" id="txUnitInput" list="txUnitDatalist" placeholder="Ketik atau pilih satuan..." autocomplete="off" required>
-              <datalist id="txUnitDatalist"></datalist>
+              <div class="ac-wrap">
+                <input type="text" id="txUnitInput" placeholder="Ketik atau pilih satuan..." autocomplete="off" enterkeyhint="next" required>
+                <div id="acListTxUnit" class="ac-dropdown hidden"></div>
+              </div>
             </div>
             <div>
               <label>Harga Satuan (Rp)</label>
-              <input type="number" step="any" id="txPrice" placeholder="0" oninput="calcTotal()" required>
+              <input type="number" step="any" id="txPrice" placeholder="0" enterkeyhint="done" oninput="calcTotal()" required>
             </div>
             <div class="form-full">
               <div class="total-box">
@@ -611,11 +633,11 @@
           <div class="card-title">Riwayat Transaksi</div>
           <div style="display:flex; gap:6px;">
             <button id="btnModeList" class="btn btn-primary btn-sm" onclick="setHistoryMode('list')">Urut Tanggal</button>
-            <button id="btnModeGroup" class="btn btn-outline btn-sm" onclick="setHistoryMode('group')">Grup Keterangan</button>
+            <button id="btnModeGroup" class="btn btn-outline btn-sm" onclick="setHistoryMode('group')">Grup Jenis Item</button>
           </div>
         </div>
         <div style="margin-bottom:10px;">
-          <input type="text" id="searchInput" placeholder="Cari keterangan atau ukuran..." oninput="renderDetail()">
+          <input type="text" id="searchInput" placeholder="Cari jenis item atau ukuran..." oninput="renderDetail()">
         </div>
         <div id="historyContainer"></div>
       </div>
@@ -641,24 +663,29 @@
             </div>
             <div>
               <label>Tanggal</label>
-              <input type="date" id="whDate" required>
+              <input type="date" id="whDate" enterkeyhint="next" required>
             </div>
             <div class="form-full">
-              <label>Nama Barang</label>
-              <input type="text" id="whItem" list="whItemSuggestions" placeholder="Misal: Pupuk Urea / Pakan Pelet / Obat Hama" required>
-              <datalist id="whItemSuggestions"></datalist>
+              <label>Jenis Item / Nama Barang</label>
+              <div class="ac-wrap">
+                <input type="text" id="whItem" placeholder="Misal: Pupuk Urea / Pakan Pelet / Obat Hama" autocomplete="off" enterkeyhint="next" required>
+                <div id="acListWhItem" class="ac-dropdown hidden"></div>
+              </div>
             </div>
             <div>
               <label>Jumlah (Qty)</label>
-              <input type="number" step="any" id="whQty" placeholder="0" required>
+              <input type="number" step="any" id="whQty" placeholder="0" enterkeyhint="next" required>
             </div>
             <div>
               <label>Satuan</label>
-              <input type="text" id="whUnitInput" list="txUnitDatalist" placeholder="Ketik atau pilih satuan..." autocomplete="off" required>
+              <div class="ac-wrap">
+                <input type="text" id="whUnitInput" placeholder="Ketik atau pilih satuan..." autocomplete="off" enterkeyhint="next" required>
+                <div id="acListWhUnit" class="ac-dropdown hidden"></div>
+              </div>
             </div>
             <div class="form-full">
               <label id="whNoteLabel">Keterangan / Asal Barang</label>
-              <input type="text" id="whNote" placeholder="Misal: Beli dari Toko Tani / Diambil Pak Budi">
+              <input type="text" id="whNote" placeholder="Misal: Beli dari Toko Tani / Diambil Pak Budi" enterkeyhint="done">
             </div>
             <div class="form-full">
               <label>Foto Bukti Barang / Nota (Opsional)</label>
@@ -850,28 +877,36 @@
         <div class="form-grid">
           <div>
             <label>Tanggal</label>
-            <input type="date" id="editTxDate" required>
+            <input type="date" id="editTxDate" enterkeyhint="next" required>
           </div>
           <div>
-            <label id="editTxDescLabel">Keterangan / Jenis Item</label>
-            <input type="text" id="editTxDescInput" list="editTxDescDatalist" placeholder="Ketik keterangan..." autocomplete="off" required>
-            <datalist id="editTxDescDatalist"></datalist>
+            <label id="editTxDescLabel">Jenis Item</label>
+            <div class="ac-wrap">
+              <input type="text" id="editTxDescInput" placeholder="Ketik jenis item..." autocomplete="off" enterkeyhint="next" required>
+              <div id="acListEditDesc" class="ac-dropdown hidden"></div>
+            </div>
           </div>
           <div id="editSizeFieldWrap" class="hidden">
             <label id="editSizeFieldLabel">Ukuran</label>
-            <input type="text" id="editTxSizeInput" list="txSizeDatalist" placeholder="Ketik ukuran..." autocomplete="off">
+            <div class="ac-wrap">
+              <input type="text" id="editTxSizeInput" placeholder="Ketik ukuran..." autocomplete="off" enterkeyhint="next">
+              <div id="acListEditSize" class="ac-dropdown hidden"></div>
+            </div>
           </div>
           <div>
             <label>Jumlah (Qty)</label>
-            <input type="number" step="any" id="editTxQty" oninput="calcEditTotal()" required>
+            <input type="number" step="any" id="editTxQty" enterkeyhint="next" oninput="calcEditTotal()" required>
           </div>
           <div>
             <label>Satuan</label>
-            <input type="text" id="editTxUnitInput" list="txUnitDatalist" placeholder="Ketik atau pilih satuan..." autocomplete="off" required>
+            <div class="ac-wrap">
+              <input type="text" id="editTxUnitInput" placeholder="Ketik atau pilih satuan..." autocomplete="off" enterkeyhint="next" required>
+              <div id="acListEditUnit" class="ac-dropdown hidden"></div>
+            </div>
           </div>
           <div>
             <label>Harga Satuan (Rp)</label>
-            <input type="number" step="any" id="editTxPrice" oninput="calcEditTotal()" required>
+            <input type="number" step="any" id="editTxPrice" enterkeyhint="done" oninput="calcEditTotal()" required>
           </div>
           <div class="form-full">
             <div class="total-box">
@@ -942,6 +977,7 @@ let authSession = loadAuthSession();
 let currentSector = 'perikanan';
 let currentManagerId = null;
 let currentSubTab = 'modal';
+let editTxTypeContext = 'modal';
 let selectedDescFilter = '';
 let historyMode = 'list';
 let managerSortMode = localStorage.getItem(MANAGER_SORT_KEY) || 'date_desc';
@@ -951,6 +987,189 @@ let pendingWhPhotoData = '';
 let selectedWhItemFilter = '';
 let whTypeFilter = 'all';
 let syncTimer = null;
+
+// ================= CUSTOM SMART AUTOCOMPLETE (AUTO-ISI SAAT NEXT / TAB / ENTER) =================
+function getAutocompleteMatches(options, query) {
+  const sorted = [...new Set(options.map(x => String(x || '').trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return sorted;
+
+  const startsWith = sorted.filter(item => item.toLowerCase().startsWith(q));
+  const contains = sorted.filter(item => !item.toLowerCase().startsWith(q) && item.toLowerCase().includes(q));
+  return [...startsWith, ...contains];
+}
+
+function focusNextVisibleInput(currentEl) {
+  const form = currentEl.closest('form');
+  if (!form) return;
+  const focusables = Array.from(form.querySelectorAll('input:not([type="hidden"]):not([type="file"]), select'))
+    .filter(el => {
+      if (el.disabled) return false;
+      if (el.offsetParent === null) return false;
+      const wrap = el.closest('.hidden');
+      return !wrap;
+    });
+  const idx = focusables.indexOf(currentEl);
+  if (idx >= 0 && idx + 1 < focusables.length) {
+    focusables[idx + 1].focus();
+  }
+}
+
+function setupSmartAutocomplete(inputId, dropdownId, getOptionsFn, onAfterPick) {
+  const input = document.getElementById(inputId);
+  const dropdown = document.getElementById(dropdownId);
+  if (!input || !dropdown) return;
+
+  let currentMatches = [];
+  let skipAutoFillOnce = false;
+
+  function renderDropdown() {
+    currentMatches = getAutocompleteMatches(getOptionsFn(), input.value);
+    if (currentMatches.length === 0) {
+      dropdown.classList.add('hidden');
+      dropdown.innerHTML = '';
+      return;
+    }
+    const isSingle = currentMatches.length === 1;
+    dropdown.innerHTML = currentMatches.map((item, idx) => `
+      <div class="ac-item ${isSingle ? 'single-match' : ''}" data-idx="${idx}">
+        <span>${esc(item)}</span>
+        ${isSingle ? '<span class="ac-hint-pill">Next →</span>' : ''}
+      </div>
+    `).join('');
+    dropdown.classList.remove('hidden');
+  }
+
+  function hideDropdown() {
+    dropdown.classList.add('hidden');
+  }
+
+  function selectValue(val, moveNext) {
+    skipAutoFillOnce = true;
+    input.value = val;
+    hideDropdown();
+    if (typeof onAfterPick === 'function') onAfterPick(val);
+    if (moveNext) {
+      setTimeout(() => focusNextVisibleInput(input), 10);
+    }
+  }
+
+  input.addEventListener('focus', () => {
+    renderDropdown();
+  });
+
+  input.addEventListener('input', () => {
+    renderDropdown();
+  });
+
+  // Tangkap tombol Next (Tab) atau Enter pada keyboard ponsel/desktop
+  input.addEventListener('keydown', (e) => {
+    const isTabOrEnter = (e.key === 'Tab' && !e.shiftKey) || e.key === 'Enter' || e.keyCode === 9 || e.keyCode === 13;
+    if (!isTabOrEnter) return;
+
+    const matches = getAutocompleteMatches(getOptionsFn(), input.value);
+    if (matches.length === 1) {
+      e.preventDefault();
+      selectValue(matches[0], true);
+    } else if (e.key === 'Enter' || e.keyCode === 13) {
+      e.preventDefault();
+      hideDropdown();
+      focusNextVisibleInput(input);
+    } else {
+      hideDropdown();
+    }
+  });
+
+  // Cadangan untuk keyboard Android yang langsung memindahkan fokus saat tombol Next ditekan tanpa keydown Tab
+  input.addEventListener('blur', () => {
+    setTimeout(() => {
+      if (skipAutoFillOnce) {
+        skipAutoFillOnce = false;
+        hideDropdown();
+        return;
+      }
+      const val = input.value.trim();
+      if (val) {
+        const matches = getAutocompleteMatches(getOptionsFn(), val);
+        if (matches.length === 1) {
+          input.value = matches[0];
+          if (typeof onAfterPick === 'function') onAfterPick(matches[0]);
+        }
+      }
+      hideDropdown();
+    }, 120);
+  });
+
+  // Gunakan mousedown / touchstart agar pilihan langsung masuk sebelum input blur
+  dropdown.addEventListener('mousedown', (e) => {
+    const itemEl = e.target.closest('.ac-item');
+    if (!itemEl) return;
+    e.preventDefault();
+    const idx = parseInt(itemEl.dataset.idx, 10);
+    if (!isNaN(idx) && currentMatches[idx]) {
+      selectValue(currentMatches[idx], true);
+    }
+  });
+
+  dropdown.addEventListener('touchstart', (e) => {
+    const itemEl = e.target.closest('.ac-item');
+    if (!itemEl) return;
+    const idx = parseInt(itemEl.dataset.idx, 10);
+    if (!isNaN(idx) && currentMatches[idx]) {
+      e.preventDefault();
+      selectValue(currentMatches[idx], true);
+    }
+  }, { passive: false });
+}
+
+function initAllSmartAutocompletes() {
+  // 1. Form Transaksi (Perikanan & Pertanian)
+  setupSmartAutocomplete(
+    'txDescInput',
+    'acListTxDesc',
+    () => (state.savedDescsByType && state.savedDescsByType[currentSubTab]) || []
+  );
+  setupSmartAutocomplete(
+    'txSizeInput',
+    'acListTxSize',
+    () => state.savedSizes || []
+  );
+  setupSmartAutocomplete(
+    'txUnitInput',
+    'acListTxUnit',
+    () => state.savedUnits || []
+  );
+
+  // 2. Modal Edit Transaksi
+  setupSmartAutocomplete(
+    'editTxDescInput',
+    'acListEditDesc',
+    () => (state.savedDescsByType && state.savedDescsByType[editTxTypeContext]) || []
+  );
+  setupSmartAutocomplete(
+    'editTxSizeInput',
+    'acListEditSize',
+    () => state.savedSizes || []
+  );
+  setupSmartAutocomplete(
+    'editTxUnitInput',
+    'acListEditUnit',
+    () => state.savedUnits || []
+  );
+
+  // 3. Form Gudang
+  setupSmartAutocomplete(
+    'whItem',
+    'acListWhItem',
+    () => (state.warehouseTxs || []).map(w => w.item)
+  );
+  setupSmartAutocomplete(
+    'whUnitInput',
+    'acListWhUnit',
+    () => state.savedUnits || []
+  );
+}
 
 // ================= AUTENTIKASI GOOGLE OAUTH2 + SESI 30 HARI + OFFLINE-FIRST =================
 const GOOGLE_CLIENT_ID = '983703610070-slqlbl5g3r3uebu7rmi4hi0ol9pe4o6o.apps.googleusercontent.com';
@@ -1291,12 +1510,8 @@ function todayISO() {
 
 function refreshCurrentView() {
   if (currentSector === 'gudang') {
-    refreshUnitDatalist('txUnitDatalist');
     renderWarehouse();
   } else if (currentManagerId) {
-    refreshDescDatalist('txDescDatalist', currentSubTab);
-    refreshSizeDatalist('txSizeDatalist');
-    refreshUnitDatalist('txUnitDatalist');
     renderDetail();
   } else {
     renderSectorList();
@@ -1654,7 +1869,7 @@ function rp(num) {
   return (val < 0 ? '-Rp ' : 'Rp ') + Math.abs(val).toLocaleString('id-ID');
 }
 
-// ================= KETERANGAN TERPISAH PER JENIS + UKURAN & SATUAN OTOMATIS =================
+// ================= JENIS ITEM, UKURAN & SATUAN OTOMATIS =================
 function registerDescByType(type, rawDesc) {
   const tp = (type === 'panen' || type === 'hutang') ? type : 'modal';
   const desc = (rawDesc || '').trim();
@@ -1667,22 +1882,8 @@ function registerDescByType(type, rawDesc) {
   return desc;
 }
 
-function refreshDescDatalist(datalistId, type) {
-  const dl = document.getElementById(datalistId);
-  if (!dl) return;
-  const tp = (type === 'panen' || type === 'hutang') ? type : 'modal';
-  const list = (state.savedDescsByType && state.savedDescsByType[tp]) ? [...state.savedDescsByType[tp]] : [];
-  list.sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
-  dl.innerHTML = list.map(d => `<option value="${esc(d)}"></option>`).join('');
-}
-
 function updateDescFieldLabels(type) {
   const tp = (type === 'panen' || type === 'hutang') ? type : 'modal';
-  const labelMap = {
-    modal: 'Keterangan / Jenis Item (Modal)',
-    panen: 'Keterangan / Jenis Item (Panen)',
-    hutang: 'Keterangan / Jenis Item (Hutang)'
-  };
   const badgeMap = {
     modal: 'KHUSUS MODAL',
     panen: 'KHUSUS PANEN',
@@ -1697,7 +1898,7 @@ function updateDescFieldLabels(type) {
   const lbl = document.getElementById('txDescLabel');
   const badge = document.getElementById('formTypeBadge');
   const inp = document.getElementById('txDescInput');
-  if (lbl) lbl.textContent = labelMap[tp];
+  if (lbl) lbl.textContent = 'Jenis Item';
   if (badge) badge.textContent = badgeMap[tp];
   if (inp) inp.placeholder = placeholderMap[tp];
 }
@@ -1712,13 +1913,6 @@ function registerSize(rawSize) {
   return sz;
 }
 
-function refreshSizeDatalist(datalistId) {
-  const dl = document.getElementById(datalistId);
-  if (!dl) return;
-  const list = [...(state.savedSizes || [])].sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
-  dl.innerHTML = list.map(s => `<option value="${esc(s)}"></option>`).join('');
-}
-
 function registerUnit(rawUnit) {
   const unit = (rawUnit || '').trim();
   if (!unit) return '';
@@ -1727,13 +1921,6 @@ function registerUnit(rawUnit) {
   if (existing) return existing;
   state.savedUnits.push(unit);
   return unit;
-}
-
-function refreshUnitDatalist(datalistId) {
-  const dl = document.getElementById(datalistId);
-  if (!dl) return;
-  const list = [...(state.savedUnits || [])].sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
-  dl.innerHTML = list.map(u => `<option value="${esc(u)}"></option>`).join('');
 }
 
 function calculateProfitShare(sector, totModal, totPanen, totHutang) {
@@ -1778,7 +1965,6 @@ function switchSector(sector) {
     document.getElementById('viewWarehouse').classList.remove('hidden');
     document.getElementById('whDate').value = todayISO();
     document.getElementById('whUnitInput').value = '';
-    refreshUnitDatalist('txUnitDatalist');
     updateWhTypeUI();
     renderWarehouse();
   } else {
@@ -1931,8 +2117,6 @@ function openManager(id) {
   window.scrollTo({ top: 0, behavior: 'instant' });
   document.getElementById('txDate').value = todayISO();
   document.getElementById('txUnitInput').value = '';
-  refreshSizeDatalist('txSizeDatalist');
-  refreshUnitDatalist('txUnitDatalist');
   switchSubTab('modal');
   updateStickyManagerBar();
 }
@@ -1952,14 +2136,11 @@ function switchSubTab(tab) {
     document.getElementById('sizeFieldLabel').textContent = tab === 'modal' ? 'Ukuran (Opsional)' : 'Size / Ukuran Ikan (Opsional)';
     document.getElementById('txSizeInput').placeholder = tab === 'modal' ? 'Misal: Kecil / Besar / 5 cm' : 'Misal: Size 4 / Size 5 / Size 6';
     document.getElementById('txSizeInput').value = '';
-    refreshSizeDatalist('txSizeDatalist');
   } else {
     document.getElementById('txSizeInput').value = '';
   }
 
   updateDescFieldLabels(tab);
-  refreshDescDatalist('txDescDatalist', tab);
-  refreshUnitDatalist('txUnitDatalist');
   document.getElementById('txDescInput').value = '';
   document.getElementById('txUnitInput').value = '';
 
@@ -2047,7 +2228,7 @@ function saveTransaction(e) {
   const mgr = state.managers.find(m => m.id === currentManagerId);
   const date = document.getElementById('txDate').value;
   const rawDesc = document.getElementById('txDescInput').value.trim();
-  if (!rawDesc) return alert('Silakan ketik atau pilih keterangan terlebih dahulu.');
+  if (!rawDesc) return alert('Silakan ketik atau pilih jenis item terlebih dahulu.');
   const canonicalDesc = registerDescByType(currentSubTab, rawDesc);
 
   const showSize = mgr ? shouldShowSizeInput(mgr.sector, currentSubTab) : false;
@@ -2071,9 +2252,6 @@ function saveTransaction(e) {
   document.getElementById('txUnitInput').value = '';
   document.getElementById('txPrice').value = '';
   document.getElementById('txTotalDisplay').textContent = 'Rp 0';
-  refreshDescDatalist('txDescDatalist', currentSubTab);
-  refreshSizeDatalist('txSizeDatalist');
-  refreshUnitDatalist('txUnitDatalist');
   clearPhoto('tx');
   renderDetail();
 }
@@ -2083,12 +2261,10 @@ function openEditTxModal(id) {
   if (!tx) return;
   const mgr = state.managers.find(m => m.id === tx.managerId);
   const tp = (tx.type === 'panen' || tx.type === 'hutang') ? tx.type : 'modal';
+  editTxTypeContext = tp;
   const typeLabel = { modal: 'Modal', panen: 'Panen', hutang: 'Hutang' }[tp];
   document.getElementById('editModalTitle').textContent = `✏️ Ubah Catatan ${typeLabel}`;
-  document.getElementById('editTxDescLabel').textContent = `Keterangan / Jenis Item (${typeLabel})`;
-  refreshDescDatalist('editTxDescDatalist', tp);
-  refreshSizeDatalist('txSizeDatalist');
-  refreshUnitDatalist('txUnitDatalist');
+  document.getElementById('editTxDescLabel').textContent = 'Jenis Item';
 
   document.getElementById('editTxId').value = tx.id;
   document.getElementById('editTxDate').value = tx.date || todayISO();
@@ -2118,7 +2294,7 @@ function updateTransaction(e) {
   const mgr = state.managers.find(m => m.id === tx.managerId);
   const tp = (tx.type === 'panen' || tx.type === 'hutang') ? tx.type : 'modal';
   const rawDesc = document.getElementById('editTxDescInput').value.trim();
-  if (!rawDesc) return alert('Silakan ketik atau pilih keterangan terlebih dahulu.');
+  if (!rawDesc) return alert('Silakan ketik atau pilih jenis item terlebih dahulu.');
   const canonicalDesc = registerDescByType(tp, rawDesc);
 
   const rawUnit = document.getElementById('editTxUnitInput').value.trim();
@@ -2137,9 +2313,6 @@ function updateTransaction(e) {
   tx.price = parseFloat(document.getElementById('editTxPrice').value) || 0;
   tx.photo = pendingEditPhotoData;
   saveState();
-  refreshDescDatalist('txDescDatalist', currentSubTab);
-  refreshSizeDatalist('txSizeDatalist');
-  refreshUnitDatalist('txUnitDatalist');
   closeModal('modalEditTx');
   renderDetail();
 }
@@ -2491,7 +2664,7 @@ function generateManagerPdfBytes(mgr) {
       drawRect(ML, y, CW, 19, 0.94, 0.55);
       for (let i = 1; i < colX.length - 1; i++) drawLine(colX[i], y, colX[i], y + 19, 0.5, 0.55);
       drawText('No', colX[0] + 5, y + 13, 8.5, true, 'left');
-      drawText('Keterangan / Jenis Item & Ukuran', colX[1] + 5, y + 13, 8.5, true, 'left');
+      drawText('Jenis Item & Ukuran', colX[1] + 5, y + 13, 8.5, true, 'left');
       drawText('Jumlah Total', colX[3] - 5, y + 13, 8.5, true, 'right');
       drawText('Harga Satuan', colX[4] - 5, y + 13, 8.5, true, 'right');
       drawText('Total Nominal', colX[5] - 5, y + 13, 8.5, true, 'right');
@@ -2650,7 +2823,6 @@ function saveWarehouseTx(e) {
   document.getElementById('whQty').value = '';
   document.getElementById('whUnitInput').value = '';
   document.getElementById('whNote').value = '';
-  refreshUnitDatalist('txUnitDatalist');
   clearPhoto('wh');
   renderWarehouse();
 }
@@ -2674,8 +2846,6 @@ function setWhTypeFilter(mode) {
 
 function renderWarehouse() {
   const list = state.warehouseTxs || [];
-  const uniqueItems = [...new Set(list.map(w => w.item))].sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
-  document.getElementById('whItemSuggestions').innerHTML = uniqueItems.map(i => `<option value="${esc(i)}">`).join('');
   const stockMap = {};
   let totalInCount = 0, totalOutCount = 0;
   list.forEach(w => {
@@ -2767,7 +2937,7 @@ function viewPhoto(id, source) {
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
 async function exportCSV() {
-  const rows = [['Sektor', 'Pengurus', 'Periode', 'Lokasi', 'Tanggal Mulai', 'Lama Berjalan', 'Kategori', 'Tanggal Transaksi', 'Keterangan', 'Ukuran', 'Jumlah', 'Satuan', 'Harga Satuan', 'Total', 'Link Foto Drive']];
+  const rows = [['Sektor', 'Pengurus', 'Periode', 'Lokasi', 'Tanggal Mulai', 'Lama Berjalan', 'Kategori', 'Tanggal Transaksi', 'Jenis Item', 'Ukuran', 'Jumlah', 'Satuan', 'Harga Satuan', 'Total', 'Link Foto Drive']];
   state.transactions.forEach(t => {
     const m = state.managers.find(x => x.id === t.managerId);
     if (!m) return;
@@ -2865,6 +3035,7 @@ function setupAndroidBackHandler() {
 
 // ================= INISIALISASI SAAT APLIKASI DIBUKA =================
 window.addEventListener('load', async () => {
+  initAllSmartAutocompletes();
   setupAndroidBackHandler();
 
   const handled = await processOAuthUrl(window.location.href);
