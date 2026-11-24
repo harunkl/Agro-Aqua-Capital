@@ -1115,9 +1115,9 @@ function setupSmartAutocomplete(inputId, dropdownId, getOptionsFn, onAfterPick) 
   dropdown.addEventListener('touchstart', (e) => {
     const itemEl = e.target.closest('.ac-item');
     if (!itemEl) return;
+    e.preventDefault();
     const idx = parseInt(itemEl.dataset.idx, 10);
     if (!isNaN(idx) && currentMatches[idx]) {
-      e.preventDefault();
       selectValue(currentMatches[idx], true);
     }
   }, { passive: false });
@@ -1869,6 +1869,22 @@ function rp(num) {
   return (val < 0 ? '-Rp ' : 'Rp ') + Math.abs(val).toLocaleString('id-ID');
 }
 
+function formatNumOnly(num) {
+  const val = Number(num || 0);
+  if (Math.abs(val - Math.round(val)) < 1e-9) {
+    return Math.round(val).toLocaleString('id-ID');
+  }
+  return val.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+}
+
+function formatShareCurrAndAmt(num, prefixNeg = false) {
+  const raw = Math.round(num || 0);
+  const absStr = Math.abs(raw).toLocaleString('id-ID');
+  if (raw < 0) return { curr: '-Rp', amt: absStr };
+  if (prefixNeg && raw > 0) return { curr: '-Rp', amt: absStr };
+  return { curr: 'Rp', amt: absStr };
+}
+
 // ================= JENIS ITEM, UKURAN & SATUAN OTOMATIS =================
 function registerDescByType(type, rawDesc) {
   const tp = (type === 'panen' || type === 'hutang') ? type : 'modal';
@@ -2484,7 +2500,7 @@ function renderTxCard(t) {
   `;
 }
 
-// ================= GENERATOR FILE PDF A4 OFFLINE =================
+// ================= GENERATOR FILE PDF A4 OFFLINE (FORMAT HEMAT KERTAS & 2 KOLOM) =================
 function pdfSafeText(str) {
   return String(str || '')
     .replace(/—|–|−/g, '-')
@@ -2503,22 +2519,14 @@ function pdfMeasureWidth(str, fontSize, bold) {
   return s.length * fontSize * factor;
 }
 
-function pdfWrapLines(str, maxWidth, fontSize, bold) {
+function pdfFitSingleLine(str, maxWidth, fontSize, bold) {
   const clean = pdfSafeText(str);
-  const words = clean.split(/\s+/);
-  const lines = [];
-  let line = '';
-  for (const w of words) {
-    const test = line ? line + ' ' + w : w;
-    if (pdfMeasureWidth(test, fontSize, bold) <= maxWidth) {
-      line = test;
-    } else {
-      if (line) lines.push(line);
-      line = w;
-    }
+  if (pdfMeasureWidth(clean, fontSize, bold) <= maxWidth) return clean;
+  let cut = clean;
+  while (cut.length > 1 && pdfMeasureWidth(cut + '..', fontSize, bold) > maxWidth) {
+    cut = cut.slice(0, -1);
   }
-  if (line) lines.push(line);
-  return lines.length ? lines : [''];
+  return cut + '..';
 }
 
 function generateManagerPdfBytes(mgr) {
@@ -2537,21 +2545,21 @@ function generateManagerPdfBytes(mgr) {
 
   const PW = 595.28;
   const PH = 841.89;
-  const ML = 36;
-  const MR = 36;
+  const ML = 22;
+  const MR = 22;
   const CW = PW - ML - MR;
   const pages = [];
   let ops = [];
-  let y = 40;
+  let y = 20;
 
   function startNewPage() {
     if (ops.length > 0) pages.push(ops.join('\n'));
     ops = [];
-    y = 40;
+    y = 20;
   }
 
   function ensureSpace(h) {
-    if (y + h > PH - 42) startNewPage();
+    if (y + h > PH - 22) startNewPage();
   }
 
   function drawRect(x, yTop, w, h, fillGray, strokeGray) {
@@ -2560,15 +2568,15 @@ function generateManagerPdfBytes(mgr) {
       ops.push(`${fillGray.toFixed(2)} g ${x.toFixed(2)} ${pdfY.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
     }
     if (strokeGray !== null && strokeGray !== undefined) {
-      ops.push(`${strokeGray.toFixed(2)} G 0.6 w ${x.toFixed(2)} ${pdfY.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+      ops.push(`${strokeGray.toFixed(2)} G 0.5 w ${x.toFixed(2)} ${pdfY.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
     }
   }
 
-  function drawLine(x1, y1Top, x2, y2Top, width = 0.7, gray = 0.2) {
+  function drawLine(x1, y1Top, x2, y2Top, width = 0.6, gray = 0.25) {
     ops.push(`${gray.toFixed(2)} G ${width.toFixed(2)} w ${x1.toFixed(2)} ${(PH - y1Top).toFixed(2)} m ${x2.toFixed(2)} ${(PH - y2Top).toFixed(2)} l S`);
   }
 
-  function drawText(str, x, yTop, size = 9.5, bold = false, align = 'left', rgb = [0.06, 0.09, 0.16]) {
+  function drawText(str, x, yTop, size = 8, bold = false, align = 'left', rgb = [0.06, 0.09, 0.16]) {
     const safe = pdfSafeText(str);
     const fontKey = bold ? '/F2' : '/F1';
     let drawX = x;
@@ -2578,146 +2586,297 @@ function generateManagerPdfBytes(mgr) {
     ops.push(`BT ${fontKey} ${size.toFixed(1)} Tf ${rgb[0].toFixed(2)} ${rgb[1].toFixed(2)} ${rgb[2].toFixed(2)} rg ${drawX.toFixed(2)} ${pdfY.toFixed(2)} Td (${pdfEscape(safe)}) Tj ET`);
   }
 
-  drawText('AGRO AQUA CAPITAL', ML, y + 14, 16, true, 'left');
-  drawText(`Tanggal Cetak: ${todayISO()}`, PW - MR, y + 12, 9, false, 'right', [0.3, 0.35, 0.42]);
-  drawText(`Laporan Modal, Panen & Bagi Hasil - Sektor ${sectorLabel}`, ML, y + 28, 9.5, false, 'left', [0.3, 0.35, 0.42]);
-  drawLine(ML, y + 36, PW - MR, y + 36, 1.5, 0.1);
-  y += 46;
+  // 1. HEADER KOMPAK
+  drawText('AGRO AQUA CAPITAL', ML, y + 10, 12, true, 'left');
+  drawText(`Dicetak: ${todayISO()}`, PW - MR, y + 8, 7.2, false, 'right', [0.3, 0.35, 0.42]);
+  drawText(`Laporan Modal, Panen & Bagi Hasil - Sektor ${sectorLabel}`, ML, y + 20, 7.5, false, 'left', [0.3, 0.35, 0.42]);
+  drawLine(ML, y + 25, PW - MR, y + 25, 1.3, 0.08);
+  y += 30;
 
-  drawRect(ML, y, CW, 56, 0.97, 0.75);
-  drawText('Nama Pengurus (Periode):', ML + 8, y + 12, 8, false, 'left', [0.4, 0.45, 0.52]);
-  drawText(`${mgr.name} (${periodLabel})`, ML + 8, y + 24, 11, true, 'left');
-  drawText('Tanggal Mulai:', ML + 8, y + 38, 8, false, 'left', [0.4, 0.45, 0.52]);
-  drawText(`${mgr.createdAt || '-'}`, ML + 8, y + 49, 9.5, true, 'left');
-
-  const midX = ML + CW / 2 + 6;
-  drawText('Lokasi Lahan / Tambak:', midX, y + 12, 8, false, 'left', [0.4, 0.45, 0.52]);
-  drawText(`${mgr.location || '-'}`, midX, y + 24, 9.5, true, 'left');
-  drawText('Masa Berjalan:', midX, y + 38, 8, false, 'left', [0.4, 0.45, 0.52]);
-  drawText(`${formatDurationText(mgr.createdAt)}`, midX, y + 49, 8.5, true, 'left');
-  y += 66;
-
+  // 2. BLOK RINGKASAN ATAS (2 KOLOM SEJAJAR: IDENTITAS KIRI & BAGI HASIL KANAN)
   const shareRows = mgr.sector === 'perikanan' ? [
-    ['1. Total Hasil Panen', rp(share.totPanen), false],
-    ['2. Total Modal', `- ${rp(share.totModal)}`, true],
-    ['3. Selisih (Panen - Modal)', rp(share.labaKotor), false],
-    ['4. Jatah Kotor (Selisih / 6)', rp(share.bagianKotorPengurus), false],
-    ['5. Total Hutang Pengurus', `- ${rp(share.totHutang)}`, true]
+    ['1. Total Hasil Panen', formatShareCurrAndAmt(share.totPanen), false],
+    ['2. Total Modal', formatShareCurrAndAmt(share.totModal, true), true],
+    ['3. Selisih (Panen - Modal)', formatShareCurrAndAmt(share.labaKotor), false],
+    ['4. Jatah Kotor (Selisih / 6)', formatShareCurrAndAmt(share.bagianKotorPengurus), false],
+    ['5. Total Hutang Pengurus', formatShareCurrAndAmt(share.totHutang, true), true]
   ] : [
-    ['1. Total Panen', rp(share.totPanen), false],
-    ['2. Total Modal', rp(share.totModal), true],
-    ['3. Modal Dibagi 2', rp(share.setengahModal), false],
-    ['4. Selisih', rp(share.hasilKurangSetengahModal), false],
-    ['5. Jatah Kotor', rp(share.bagianKotorPengurus), false],
-    ['6. Total Hutang', `- ${rp(share.totalHutangGabungan)}`, true]
+    ['1. Total Panen', formatShareCurrAndAmt(share.totPanen), false],
+    ['2. Total Modal', formatShareCurrAndAmt(share.totModal), true],
+    ['3. Modal Dibagi 2', formatShareCurrAndAmt(share.setengahModal), false],
+    ['4. Selisih', formatShareCurrAndAmt(share.hasilKurangSetengahModal), false],
+    ['5. Jatah Kotor', formatShareCurrAndAmt(share.bagianKotorPengurus), false],
+    ['6. Total Hutang', formatShareCurrAndAmt(share.totalHutangGabungan, true), true]
   ];
-  const finalLabel = isPositive ? 'SISA BAGIAN HASIL PENGURUS:' : 'KURANG / SISA TANGGUNGAN PENGURUS:';
-  const shareBoxH = 26 + shareRows.length * 16 + 24;
-  ensureSpace(shareBoxH + 10);
-  drawRect(ML, y, CW, shareBoxH, 0.98, 0.15);
+  const finalLabel = isPositive ? 'SISA BAGIAN HASIL:' : 'KURANG / SISA TANGGUNGAN:';
+  const finalValObj = formatShareCurrAndAmt(share.sisaPengurus);
+  const topBoxH = Math.max(66, 18 + shareRows.length * 10.5 + 14);
+  const gapTop = 6;
+  const leftW = (CW - gapTop) * 0.44;
+  const rightW = (CW - gapTop) * 0.56;
+  const rightX = ML + leftW + gapTop;
+
+  // Kotak Kiri: Identitas
+  drawRect(ML, y, leftW, topBoxH, 0.97, 0.75);
+  const halfLeftW = leftW / 2;
+  drawText('PENGURUS (PERIODE)', ML + 6, y + 9, 6.2, true, 'left', [0.4, 0.45, 0.52]);
+  drawText(pdfFitSingleLine(`${mgr.name} (${periodLabel})`, halfLeftW - 10, 7.6, true), ML + 6, y + 18, 7.6, true, 'left');
+
+  drawText('LOKASI LAHAN', ML + halfLeftW + 4, y + 9, 6.2, true, 'left', [0.4, 0.45, 0.52]);
+  drawText(pdfFitSingleLine(mgr.location || '-', halfLeftW - 10, 7.5, true), ML + halfLeftW + 4, y + 18, 7.5, true, 'left');
+
+  drawText('TANGGAL MULAI', ML + 6, y + 31, 6.2, true, 'left', [0.4, 0.45, 0.52]);
+  drawText(mgr.createdAt || '-', ML + 6, y + 40, 7.4, true, 'left');
+
+  drawText('MASA BERJALAN', ML + halfLeftW + 4, y + 31, 6.2, true, 'left', [0.4, 0.45, 0.52]);
+  drawText(pdfFitSingleLine(formatShortDayCount(mgr.createdAt), halfLeftW - 10, 7.4, true), ML + halfLeftW + 4, y + 40, 7.4, true, 'left');
+
+  drawLine(ML + 6, y + 47, ML + leftW - 6, y + 47, 0.4, 0.8);
+  drawText('STATUS SIKLUS', ML + 6, y + 55, 6.2, true, 'left', [0.4, 0.45, 0.52]);
+  drawText(mPanen > 0 ? 'Sudah Ada Catatan Panen' : 'Berjalan', ML + 6, y + 63, 7.3, true, 'left');
+
+  // Kotak Kanan: Perhitungan Bagi Hasil (Rp & Angka Sejajar)
+  drawRect(rightX, y, rightW, topBoxH, 0.98, 0.75);
   const skemaTitle = mgr.sector === 'perikanan'
-    ? 'PERHITUNGAN BAGI HASIL (SKEMA PERIKANAN - BAGI 6)'
-    : 'PERHITUNGAN BAGI HASIL (SKEMA PERTANIAN - BAGI 2 & 1/2 MODAL KE HUTANG)';
-  drawText(skemaTitle, ML + 8, y + 15, 9.5, true, 'left');
-  let sy = y + 30;
-  shareRows.forEach(([lbl, val, isRed]) => {
-    drawText(lbl, ML + 8, sy, 9, false, 'left');
-    drawText(val, PW - MR - 8, sy, 9, true, 'right', isRed ? [0.82, 0.12, 0.12] : [0.06, 0.09, 0.16]);
-    drawLine(ML + 8, sy + 4, PW - MR - 8, sy + 4, 0.4, 0.82);
-    sy += 16;
+    ? 'PERHITUNGAN BAGI HASIL (PERIKANAN - BAGI 6)'
+    : 'PERHITUNGAN BAGI HASIL (PERTANIAN - BAGI 2 & 1/2 MODAL)';
+  drawText(pdfFitSingleLine(skemaTitle, rightW - 12, 6.8, true), rightX + 6, y + 9.5, 6.8, true, 'left');
+  drawLine(rightX + 6, y + 12.5, rightX + rightW - 6, y + 12.5, 0.4, 0.75);
+
+  const currColX = rightX + rightW - 76;
+  const amtColX = rightX + rightW - 6;
+  let sy = y + 21;
+  shareRows.forEach(([lbl, valObj, isRed]) => {
+    const colRgb = isRed ? [0.75, 0.1, 0.1] : [0.06, 0.09, 0.16];
+    drawText(pdfFitSingleLine(lbl, currColX - rightX - 10, 7, false), rightX + 6, sy, 7, false, 'left', [0.06, 0.09, 0.16]);
+    drawText(valObj.curr, currColX, sy, 7, true, 'left', colRgb);
+    drawText(valObj.amt, amtColX, sy, 7, true, 'right', colRgb);
+    sy += 10.5;
   });
-  drawLine(ML + 8, sy - 10, PW - MR - 8, sy - 10, 1.1, 0.15);
-  drawText(finalLabel, ML + 8, sy + 4, 10, true, 'left');
-  drawText(rp(share.sisaPengurus), PW - MR - 8, sy + 4, 10.5, true, 'right', isPositive ? [0.02, 0.47, 0.34] : [0.82, 0.12, 0.12]);
-  y += shareBoxH + 12;
 
-  function drawCategoryTable(title, list, totalVal) {
-    ensureSpace(44);
-    drawRect(ML, y, CW, 18, 0.89, null);
-    drawText(title.toUpperCase(), ML + 6, y + 13, 9.5, true, 'left');
-    y += 22;
+  drawLine(rightX + 6, sy - 5, rightX + rightW - 6, sy - 5, 0.8, 0.45);
+  const finalRgb = isPositive ? [0.02, 0.47, 0.34] : [0.75, 0.1, 0.1];
+  drawText(pdfFitSingleLine(finalLabel, currColX - rightX - 10, 7.2, true), rightX + 6, sy + 3.5, 7.2, true, 'left');
+  drawText(finalValObj.curr, currColX, sy + 3.5, 7.2, true, 'left', finalRgb);
+  drawText(finalValObj.amt, amtColX, sy + 3.5, 7.4, true, 'right', finalRgb);
+  y += topBoxH + 6;
 
-    if (list.length === 0) {
-      drawText('Tidak ada catatan pada kategori ini.', ML + 4, y + 10, 8.5, false, 'left', [0.45, 0.5, 0.55]);
-      y += 20;
-      return;
-    }
-
+  // Helper membangun baris teragregasi per kategori (tanpa satuan di Jml, tanpa Rp di Harga & Total)
+  function buildAggregatedRows(list) {
     const map = {};
     list.forEach(t => {
       const labelFull = (t.size && t.size.trim()) ? `${t.desc.trim()} (${t.size.trim()})` : t.desc.trim();
       const priceVal = Number(t.price) || 0;
       const key = labelFull.toLowerCase() + '||' + priceVal;
-      if (!map[key]) map[key] = { label: labelFull, price: priceVal, units: {}, totalRp: 0 };
-      map[key].totalRp += t.qty * priceVal;
-      const u = (t.unit || 'unit').trim();
-      map[key].units[u] = (map[key].units[u] || 0) + t.qty;
+      if (!map[key]) map[key] = { label: labelFull, price: priceVal, qtySum: 0, totalRp: 0 };
+      map[key].qtySum += Number(t.qty) || 0;
+      map[key].totalRp += (Number(t.qty) || 0) * priceVal;
     });
-    const rows = Object.values(map).sort((a, b) => a.label.localeCompare(b.label, 'id', { sensitivity: 'base' }));
+    return Object.values(map).sort((a, b) => a.label.localeCompare(b.label, 'id', { sensitivity: 'base' }));
+  }
 
-    const colW = [26, 213, 88, 94, 102];
-    const colX = [ML];
-    for (let i = 0; i < colW.length; i++) colX.push(colX[i] + colW[i]);
+  function drawSingleCompactTable(title, x, w, rows, startNo, totalVal, showTotalFooter) {
+    const headerBarH = 13;
+    const thH = 12;
+    const rowH = 10.2;
+    const footH = showTotalFooter ? 12.5 : 0;
 
-    function drawTableHeader() {
-      ensureSpace(22);
-      drawRect(ML, y, CW, 19, 0.94, 0.55);
-      for (let i = 1; i < colX.length - 1; i++) drawLine(colX[i], y, colX[i], y + 19, 0.5, 0.55);
-      drawText('No', colX[0] + 5, y + 13, 8.5, true, 'left');
-      drawText('Jenis Item & Ukuran', colX[1] + 5, y + 13, 8.5, true, 'left');
-      drawText('Jumlah Total', colX[3] - 5, y + 13, 8.5, true, 'right');
-      drawText('Harga Satuan', colX[4] - 5, y + 13, 8.5, true, 'right');
-      drawText('Total Nominal', colX[5] - 5, y + 13, 8.5, true, 'right');
-      y += 19;
+    drawRect(x, y, w, headerBarH, 0.88, null);
+    drawLine(x, y, x, y + headerBarH, 1.8, 0.1);
+    drawText(pdfFitSingleLine(title.toUpperCase(), w - 75, 7.2, true), x + 5, y + 9, 7.2, true, 'left');
+    drawText(`${rows.length} Item`, x + w - 5, y + 9, 6.8, true, 'right', [0.25, 0.3, 0.36]);
+    y += headerBarH + 2;
+
+    if (rows.length === 0) {
+      drawRect(x, y, w, 15, null, 0.75);
+      drawText('Tidak ada catatan pada kategori ini.', x + 5, y + 10, 7, false, 'left', [0.45, 0.5, 0.55]);
+      y += 18;
+      return;
     }
 
-    drawTableHeader();
+    // Kolom: No (6.5%), Jenis Item (44.5%), Jml (8%), Harga (20%), Total (21%)
+    const colW = [w * 0.065, w * 0.445, w * 0.08, w * 0.20, w * 0.21];
+    const colX = [x];
+    for (let i = 0; i < colW.length; i++) colX.push(colX[i] + colW[i]);
+
+    function drawTH() {
+      drawRect(x, y, w, thH, 0.94, 0.65);
+      drawText('No', colX[0] + colW[0] / 2, y + 8.5, 6.4, true, 'center');
+      drawText('Jenis Item', colX[1] + 3, y + 8.5, 6.4, true, 'left');
+      drawText('Jml', colX[3] - 3, y + 8.5, 6.4, true, 'right');
+      drawText('Harga', colX[4] - 3, y + 8.5, 6.4, true, 'right');
+      drawText('Total', colX[5] - 3, y + 8.5, 6.4, true, 'right');
+      y += thH;
+    }
+
+    drawTH();
 
     rows.forEach((g, idx) => {
-      const descLines = pdfWrapLines(g.label, colW[1] - 10, 8.5, true);
-      const qtyStr = Object.entries(g.units).map(([u, q]) => `${q.toLocaleString('id-ID')} ${u}`).join(' + ');
-      const qtyLines = pdfWrapLines(qtyStr, colW[2] - 10, 8.5, true);
-      const lineCount = Math.max(descLines.length, qtyLines.length);
-      const rowH = Math.max(18, lineCount * 11 + 7);
-
-      if (y + rowH > PH - 45) {
+      if (y + rowH + footH > PH - 22) {
         startNewPage();
-        drawTableHeader();
+        drawRect(x, y, w, headerBarH, 0.88, null);
+        drawText(pdfFitSingleLine(`${title.toUpperCase()} (LANJUTAN)`, w - 12, 7, true), x + 5, y + 9, 7, true, 'left');
+        y += headerBarH + 2;
+        drawTH();
       }
-
-      drawRect(ML, y, CW, rowH, null, 0.6);
-      for (let i = 1; i < colX.length - 1; i++) drawLine(colX[i], y, colX[i], y + rowH, 0.5, 0.6);
-      drawText(String(idx + 1), colX[0] + 5, y + 12, 8.5, false, 'left');
-      descLines.forEach((ln, li) => drawText(ln, colX[1] + 5, y + 12 + li * 11, 8.5, true, 'left'));
-      qtyLines.forEach((ln, li) => drawText(ln, colX[3] - 5, y + 12 + li * 11, 8.5, true, 'right'));
-      drawText(rp(g.price), colX[4] - 5, y + 12, 8.5, false, 'right');
-      drawText(rp(g.totalRp), colX[5] - 5, y + 12, 8.5, true, 'right');
+      if (idx % 2 === 1) {
+        drawRect(x, y, w, rowH, 0.985, null);
+      }
+      drawLine(x, y + rowH, x + w, y + rowH, 0.35, 0.85);
+      drawText(String(startNo + idx + 1), colX[0] + colW[0] / 2, y + 7.4, 6.5, false, 'center');
+      drawText(pdfFitSingleLine(g.label, colW[1] - 5, 6.5, false), colX[1] + 3, y + 7.4, 6.5, false, 'left');
+      drawText(formatNumOnly(g.qtySum), colX[3] - 3, y + 7.4, 6.5, false, 'right');
+      drawText(formatNumOnly(g.price), colX[4] - 3, y + 7.4, 6.5, false, 'right');
+      drawText(formatNumOnly(g.totalRp), colX[5] - 3, y + 7.4, 6.5, true, 'right');
       y += rowH;
     });
 
-    ensureSpace(22);
-    drawRect(ML, y, CW, 19, 0.95, 0.55);
-    drawLine(colX[4], y, colX[4], y + 19, 0.5, 0.55);
-    drawText(`TOTAL ${title.toUpperCase()}`, colX[4] - 6, y + 13, 8.5, true, 'right');
-    drawText(rp(totalVal), colX[5] - 5, y + 13, 9, true, 'right');
-    y += 28;
+    if (showTotalFooter) {
+      drawRect(x, y, w, footH, 0.94, 0.65);
+      drawLine(x, y + footH, x + w, y + footH, 1.1, 0.15);
+      drawText('TOTAL', colX[4] - 4, y + 8.8, 6.7, true, 'right');
+      drawText(formatNumOnly(totalVal), colX[5] - 3, y + 8.8, 6.8, true, 'right');
+      y += footH;
+    }
+    y += 5;
   }
 
-  drawCategoryTable('1. Rincian Modal', modalTxs, mModal);
-  drawCategoryTable('2. Rincian Hasil Panen', panenTxs, mPanen);
-  drawCategoryTable('3. Rincian Hutang Pengurus', hutangTxs, mHutang);
+  function drawDualSplitTables(title, rows, totalVal) {
+    const headerBarH = 13;
+    const thH = 12;
+    const rowH = 10.2;
+    const footH = 12.5;
+    const splitGap = 6;
+    const halfW = (CW - splitGap) / 2;
+    const leftX = ML;
+    const rightX = ML + halfW + splitGap;
 
-  ensureSpace(80);
-  y += 8;
+    ensureSpace(headerBarH + thH + rowH * 2 + footH + 8);
+    drawRect(ML, y, CW, headerBarH, 0.88, null);
+    drawLine(ML, y, ML, y + headerBarH, 1.8, 0.1);
+    drawText(title.toUpperCase(), ML + 5, y + 9, 7.2, true, 'left');
+    drawText(`${rows.length} Item`, PW - MR - 5, y + 9, 6.8, true, 'right', [0.25, 0.3, 0.36]);
+    y += headerBarH + 2;
+
+    const mid = Math.ceil(rows.length / 2);
+    const leftRows = rows.slice(0, mid);
+    const rightRows = rows.slice(mid);
+
+    function colLayout(bx) {
+      const cw = [halfW * 0.065, halfW * 0.445, halfW * 0.08, halfW * 0.20, halfW * 0.21];
+      const cx = [bx];
+      for (let i = 0; i < cw.length; i++) cx.push(cx[i] + cw[i]);
+      return { cw, cx };
+    }
+    const L = colLayout(leftX);
+    const R = colLayout(rightX);
+
+    function drawDualTH(topY) {
+      [leftX, rightX].forEach(bx => {
+        drawRect(bx, topY, halfW, thH, 0.94, 0.65);
+      });
+      [[L, leftX], [R, rightX]].forEach(([col, bx]) => {
+        drawText('No', col.cx[0] + col.cw[0] / 2, topY + 8.5, 6.3, true, 'center');
+        drawText('Jenis Item', col.cx[1] + 3, topY + 8.5, 6.3, true, 'left');
+        drawText('Jml', col.cx[3] - 3, topY + 8.5, 6.3, true, 'right');
+        drawText('Harga', col.cx[4] - 3, topY + 8.5, 6.3, true, 'right');
+        drawText('Total', col.cx[5] - 3, topY + 8.5, 6.3, true, 'right');
+      });
+    }
+
+    drawDualTH(y);
+    y += thH;
+
+    const maxPairs = Math.max(leftRows.length, rightRows.length);
+    for (let i = 0; i < maxPairs; i++) {
+      const needH = rowH + (i === maxPairs - 1 ? footH : 0);
+      if (y + needH > PH - 22) {
+        startNewPage();
+        drawRect(ML, y, CW, headerBarH, 0.88, null);
+        drawText(`${title.toUpperCase()} (LANJUTAN)`, ML + 5, y + 9, 7, true, 'left');
+        y += headerBarH + 2;
+        drawDualTH(y);
+        y += thH;
+      }
+
+      if (i % 2 === 1) {
+        drawRect(leftX, y, halfW, rowH, 0.985, null);
+        drawRect(rightX, y, halfW, rowH, 0.985, null);
+      }
+
+      if (leftRows[i]) {
+        const g = leftRows[i];
+        drawLine(leftX, y + rowH, leftX + halfW, y + rowH, 0.35, 0.85);
+        drawText(String(i + 1), L.cx[0] + L.cw[0] / 2, y + 7.4, 6.4, false, 'center');
+        drawText(pdfFitSingleLine(g.label, L.cw[1] - 4, 6.4, false), L.cx[1] + 2.5, y + 7.4, 6.4, false, 'left');
+        drawText(formatNumOnly(g.qtySum), L.cx[3] - 2.5, y + 7.4, 6.4, false, 'right');
+        drawText(formatNumOnly(g.price), L.cx[4] - 2.5, y + 7.4, 6.4, false, 'right');
+        drawText(formatNumOnly(g.totalRp), L.cx[5] - 2.5, y + 7.4, 6.4, true, 'right');
+      }
+
+      const rIdx = mid + i;
+      if (rightRows[i]) {
+        const g = rightRows[i];
+        drawLine(rightX, y + rowH, rightX + halfW, y + rowH, 0.35, 0.85);
+        drawText(String(rIdx + 1), R.cx[0] + R.cw[0] / 2, y + 7.4, 6.4, false, 'center');
+        drawText(pdfFitSingleLine(g.label, R.cw[1] - 4, 6.4, false), R.cx[1] + 2.5, y + 7.4, 6.4, false, 'left');
+        drawText(formatNumOnly(g.qtySum), R.cx[3] - 2.5, y + 7.4, 6.4, false, 'right');
+        drawText(formatNumOnly(g.price), R.cx[4] - 2.5, y + 7.4, 6.4, false, 'right');
+        drawText(formatNumOnly(g.totalRp), R.cx[5] - 2.5, y + 7.4, 6.4, true, 'right');
+      }
+
+      y += rowH;
+    }
+
+    drawRect(rightX, y, halfW, footH, 0.94, 0.65);
+    drawLine(rightX, y + footH, rightX + halfW, y + footH, 1.1, 0.15);
+    drawText('TOTAL MODAL', R.cx[4] - 4, y + 8.8, 6.6, true, 'right');
+    drawText(formatNumOnly(totalVal), R.cx[5] - 2.5, y + 8.8, 6.7, true, 'right');
+    y += footH + 6;
+  }
+
+  // 3. RINCIAN MODAL (2 KOLOM SEJAJAR JIKA > 12 ITEM, 1 KOLOM JIKA <= 12 ITEM)
+  const modalRows = buildAggregatedRows(modalTxs);
+  if (modalRows.length > 12) {
+    drawDualSplitTables('1. Rincian Modal', modalRows, mModal);
+  } else {
+    drawSingleCompactTable('1. Rincian Modal', ML, CW, modalRows, 0, mModal, true);
+  }
+
+  // 4. RINCIAN HASIL PANEN & RINCIAN HUTANG PENGURUS (SEJAJAR JIKA KEDUANYA <= 8 ITEM)
+  const panenRows = buildAggregatedRows(panenTxs);
+  const hutangRows = buildAggregatedRows(hutangTxs);
+  if (panenRows.length <= 8 && hutangRows.length <= 8) {
+    const dualGap = 6;
+    const dualW = (CW - dualGap) / 2;
+    const estH = 16 + Math.max(
+      panenRows.length ? 12 + panenRows.length * 10.2 + 12.5 : 16,
+      hutangRows.length ? 12 + hutangRows.length * 10.2 + 12.5 : 16
+    );
+    ensureSpace(estH);
+    const savedY = y;
+    drawSingleCompactTable('2. Rincian Hasil Panen', ML, dualW, panenRows, 0, mPanen, panenRows.length > 0);
+    const endLeftY = y;
+    y = savedY;
+    drawSingleCompactTable('3. Rincian Hutang Pengurus', ML + dualW + dualGap, dualW, hutangRows, 0, mHutang, hutangRows.length > 0);
+    y = Math.max(endLeftY, y);
+  } else {
+    drawSingleCompactTable('2. Rincian Hasil Panen', ML, CW, panenRows, 0, mPanen, panenRows.length > 0);
+    drawSingleCompactTable('3. Rincian Hutang Pengurus', ML, CW, hutangRows, 0, mHutang, hutangRows.length > 0);
+  }
+
+  // 5. BLOK TANDA TANGAN KOMPAK
+  ensureSpace(48);
+  y += 4;
   const leftSignCenter = ML + CW * 0.25;
   const rightSignCenter = ML + CW * 0.75;
-  drawText('Pemilik / Pemodal,', leftSignCenter, y + 12, 9.5, false, 'center');
-  drawText('Pengurus Lahan / Tambak,', rightSignCenter, y + 12, 9.5, false, 'center');
-  y += 56;
-  drawLine(leftSignCenter - 75, y, leftSignCenter + 75, y, 0.8, 0.15);
-  drawLine(rightSignCenter - 75, y, rightSignCenter + 75, y, 0.8, 0.15);
-  drawText('( ........................................ )', leftSignCenter, y + 13, 9.5, true, 'center');
-  drawText(`( ${mgr.name} )`, rightSignCenter, y + 13, 9.5, true, 'center');
+  drawText('Pemilik / Pemodal,', leftSignCenter, y + 8, 7.6, false, 'center');
+  drawText('Pengurus Lahan / Tambak,', rightSignCenter, y + 8, 7.6, false, 'center');
+  y += 30;
+  drawLine(leftSignCenter - 65, y, leftSignCenter + 65, y, 0.7, 0.2);
+  drawLine(rightSignCenter - 65, y, rightSignCenter + 65, y, 0.7, 0.2);
+  drawText('( ........................................ )', leftSignCenter, y + 9.5, 7.6, true, 'center');
+  drawText(`( ${mgr.name} )`, rightSignCenter, y + 9.5, 7.6, true, 'center');
 
   if (ops.length > 0) pages.push(ops.join('\n'));
 
