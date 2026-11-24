@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Tool Bawon, Panen & Scan - Agro Aqua Capital</title>
+<title>Tool Bawon, Panen, Scan & Price - Agro Aqua Capital</title>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -70,8 +70,8 @@
   .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
   .card-title { font-size: 15px; font-weight: 700; }
 
-  .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; background: #e2e8f0; padding: 4px; border-radius: 10px; }
-  .sub-tab { border: none; padding: 9px 4px; border-radius: 8px; font-weight: 700; font-size: 12.5px; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .sub-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 14px; background: #e2e8f0; padding: 4px; border-radius: 10px; }
+  .sub-tab { border: none; padding: 9px 3px; border-radius: 8px; font-weight: 700; font-size: 12px; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
   .sub-tab.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
 
   .btn {
@@ -297,22 +297,38 @@
   .tool-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   .tool-table th {
     background: #f8fafc; color: var(--muted); font-weight: 700; text-align: left;
-    padding: 8px 9px; border-bottom: 1.5px solid var(--border); white-space: nowrap;
+    padding: 8px 8px; border-bottom: 1.5px solid var(--border); white-space: nowrap;
   }
   .tool-table td {
-    padding: 8px 9px; border-bottom: 1px solid var(--border); vertical-align: middle;
+    padding: 8px 8px; border-bottom: 1px solid var(--border); vertical-align: middle;
   }
   .tool-table tfoot td {
     background: var(--primary-light); color: var(--primary-dark); font-weight: 800;
     border-top: 1.5px solid var(--primary); border-bottom: none; white-space: nowrap;
   }
   .tool-table th.num-col, .tool-table td.num-col { text-align: right; white-space: nowrap; }
+  .tool-table th.ambil-col, .tool-table td.ambil-col {
+    width: 58px;
+    max-width: 58px;
+    padding-left: 4px;
+    padding-right: 4px;
+    text-align: center;
+  }
   .ambil-row-input {
-    width: 76px; padding: 5px 7px; font-size: 12.5px; font-weight: 800;
-    text-align: right; border: 1.5px solid #94a3b8; border-radius: 7px;
+    width: 50px; padding: 5px 4px; font-size: 12.5px; font-weight: 800;
+    text-align: center; border: 1.5px solid #94a3b8; border-radius: 7px;
     background: #fffbeb; color: #0f172a;
   }
   .ambil-row-input:focus {
+    outline: none; border-color: var(--primary); background: #fff;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+  }
+  .price-row-input {
+    width: 105px; padding: 5px 7px; font-size: 12.5px; font-weight: 800;
+    text-align: right; border: 1.5px solid #cbd5e1; border-radius: 7px;
+    background: #f8fafc; color: #0f172a;
+  }
+  .price-row-input:focus {
     outline: none; border-color: var(--primary); background: #fff;
     box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
   }
@@ -376,7 +392,7 @@
         </div>
         <div style="min-width:0;">
           <h1>Agro Aqua Capital</h1>
-          <small>Alat Hitung Timbangan Bawon, Panen & Scan</small>
+          <small>Alat Hitung Timbangan Bawon, Panen, Scan & Price</small>
         </div>
       </div>
       <div class="header-actions">
@@ -397,6 +413,7 @@
       <button type="button" id="tabToolBawon" class="sub-tab active" onclick="switchToolSubTab('bawon')">⚖️ Bawon</button>
       <button type="button" id="tabToolPanen" class="sub-tab" onclick="switchToolSubTab('panen')">🌾 Panen</button>
       <button type="button" id="tabToolScan" class="sub-tab" onclick="switchToolSubTab('scan')">📷 Scan</button>
+      <button type="button" id="tabToolPrice" class="sub-tab" onclick="switchToolSubTab('price')">🏷️ Price</button>
     </div>
 
     <!-- SUB-MENU 1: BAWON -->
@@ -469,7 +486,7 @@
                 <th class="num-col">Kotor</th>
                 <th class="num-col">Bersih</th>
                 <th class="num-col">Bawon</th>
-                <th class="num-col">Ambil</th>
+                <th class="ambil-col">Ambil</th>
                 <th class="num-col">Nilai</th>
                 <th style="text-align:center;">Aksi</th>
               </tr>
@@ -634,6 +651,59 @@
         </div>
       </div>
     </div>
+
+    <!-- SUB-MENU 4: PRICE (DAFTAR HARGA LOKAL) -->
+    <div id="toolPriceSection" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Input Daftar Harga (Price)</div>
+        </div>
+        <form onsubmit="savePriceEntry(event)">
+          <div class="form-grid">
+            <div>
+              <label>Jenis Item</label>
+              <input type="text" id="priceItemInput" list="priceItemSuggestions" placeholder="Misal: Pakan Pelet / Pupuk Urea" autocomplete="off" required>
+              <datalist id="priceItemSuggestions"></datalist>
+            </div>
+            <div>
+              <label>Ukuran</label>
+              <input type="text" id="priceSizeInput" list="priceSizeSuggestions" placeholder="Misal: 30 kg / 50 kg / Kecil" autocomplete="off" required>
+              <datalist id="priceSizeSuggestions"></datalist>
+            </div>
+            <div class="form-full">
+              <label>Harga (Rp)</label>
+              <input type="number" step="any" id="priceValueInput" placeholder="0" required>
+            </div>
+            <div class="form-full">
+              <button type="submit" class="btn btn-primary" style="width:100%; padding:11px;">💾 Simpan ke Tabel Price</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Daftar Harga Tersimpan (Lokal)</div>
+          <button type="button" class="btn btn-danger btn-sm" onclick="clearAllPriceList()">🗑️ Hapus Semua</button>
+        </div>
+        <div style="margin-bottom:10px;">
+          <input type="text" id="priceSearchInput" placeholder="Cari jenis item atau ukuran..." oninput="renderPriceTable()">
+        </div>
+        <div class="table-wrap">
+          <table class="tool-table">
+            <thead>
+              <tr>
+                <th>Jenis Item</th>
+                <th>Ukuran</th>
+                <th class="num-col">Harga (Rp)</th>
+                <th style="text-align:center;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="priceTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL POP-UP CROP UKURAN PENUH -->
@@ -765,6 +835,7 @@ const MISTRAL_API_KEY = 'mstrl_UcLneFBW9cArNNfkxuhWB9uBqV2mpWb2_1lPpgl';
 const STORAGE_KEY = 'agroaqua_offline_bagihasil_v4';
 const TOOLS_STORAGE_KEY = 'agroaqua_tools_local_v1';
 const SCAN_LOCAL_KEY = 'agroaqua_scan_local_only_v1';
+const PRICE_LOCAL_KEY = 'agroaqua_price_list_local_v1';
 const AUTH_KEY = 'agroaqua_google_auth_session';
 const PENDING_SYNC_KEY = 'agroaqua_has_unsynced_changes';
 const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -772,6 +843,7 @@ const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 let authSession = loadAuthSession();
 let toolsState = loadToolsState();
 let scanLocalList = loadScanLocalList();
+let priceLocalList = loadPriceLocalList();
 let currentToolSubTab = 'bawon';
 let tempBawonWeights = [];
 let tempPanenWeights = [];
@@ -842,7 +914,7 @@ function closeModal(id) {
   if (el) el.classList.remove('open');
 }
 
-// ================= PENYIMPANAN KHUSUS SCAN (LOKAL SAJA) =================
+// ================= PENYIMPANAN KHUSUS SCAN & PRICE (LOKAL SAJA) =================
 function loadScanLocalList() {
   try {
     const raw = localStorage.getItem(SCAN_LOCAL_KEY);
@@ -857,6 +929,23 @@ function loadScanLocalList() {
 function saveScanLocalList() {
   try {
     localStorage.setItem(SCAN_LOCAL_KEY, JSON.stringify(scanLocalList));
+  } catch (e) {}
+}
+
+function loadPriceLocalList() {
+  try {
+    const raw = localStorage.getItem(PRICE_LOCAL_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  return [];
+}
+
+function savePriceLocalList() {
+  try {
+    localStorage.setItem(PRICE_LOCAL_KEY, JSON.stringify(priceLocalList));
   } catch (e) {}
 }
 
@@ -1137,10 +1226,12 @@ function switchToolSubTab(tab) {
   document.getElementById('tabToolBawon').classList.toggle('active', tab === 'bawon');
   document.getElementById('tabToolPanen').classList.toggle('active', tab === 'panen');
   document.getElementById('tabToolScan').classList.toggle('active', tab === 'scan');
+  document.getElementById('tabToolPrice').classList.toggle('active', tab === 'price');
 
   document.getElementById('toolBawonSection').classList.toggle('hidden', tab !== 'bawon');
   document.getElementById('toolPanenSection').classList.toggle('hidden', tab !== 'panen');
   document.getElementById('toolScanSection').classList.toggle('hidden', tab !== 'scan');
+  document.getElementById('toolPriceSection').classList.toggle('hidden', tab !== 'price');
 
   if (tab === 'bawon') {
     renderTempBawonWeights();
@@ -1148,14 +1239,17 @@ function switchToolSubTab(tab) {
   } else if (tab === 'panen') {
     renderTempPanenWeights();
     renderPanenTable();
-  } else {
+  } else if (tab === 'scan') {
     recalculateScanFromTextarea();
     renderScanTable();
+  } else {
+    renderPriceSuggestions();
+    renderPriceTable();
   }
 }
 
 // ================= ALAT 1: BAWON =================
-// Perhitungan dasar kotor, bersih, bawon sama; bawon bilangan bulat; nilai = (bawon - ambil) * harga (atau bawon * harga jika ambil kosong)
+// Perhitungan dasar kotor, bersih, bawon sama; bawon & bersih bilangan bulat; nilai = (bawon - ambil) * harga
 function computeBawonMetrics(row) {
   const kotor = Number(row.kotor) || 0;
   const bagian = Number(row.bagian) || 1;
@@ -1164,9 +1258,10 @@ function computeBawonMetrics(row) {
     ? Number(row.bawon)
     : (bagian !== 0 ? kotor / bagian : 0);
   const bawonBulat = Math.round(rawBawon);
-  const bersih = row.bersih !== undefined && row.bersih !== null
+  const rawBersih = row.bersih !== undefined && row.bersih !== null
     ? Number(row.bersih)
     : (kotor - rawBawon);
+  const bersihBulat = Math.round(rawBersih);
 
   const hasAmbil = row.ambil !== undefined && row.ambil !== null && String(row.ambil).trim() !== '';
   const ambilVal = hasAmbil ? (parseDecimalInput(row.ambil) || 0) : 0;
@@ -1175,7 +1270,7 @@ function computeBawonMetrics(row) {
 
   return {
     kotor,
-    bersih,
+    bersihBulat,
     bawonBulat,
     hasAmbil,
     ambilRaw: hasAmbil ? String(row.ambil) : '',
@@ -1237,7 +1332,7 @@ function renderTempBawonWeights() {
   const bagian = Math.max(1, parseFloat(document.getElementById('bawonBagian').value) || 1);
   const harga = parseFloat(document.getElementById('bawonHarga').value) || 0;
   const bawonBulat = Math.round(kotor / bagian);
-  const bersih = kotor - (kotor / bagian);
+  const bersihBulat = Math.round(kotor - (kotor / bagian));
   const nilai = bawonBulat * harga;
 
   chipsEl.innerHTML = tempBawonWeights.map((w, i) => `
@@ -1246,7 +1341,7 @@ function renderTempBawonWeights() {
 
   statsEl.innerHTML = `
     <div>Timbangan: <b>${tempBawonWeights.length}x</b> • Kotor: <b>${fmtNum(kotor)}</b></div>
-    <div>Bersih: <b>${fmtNum(bersih)}</b> • Bawon (÷${fmtNum(bagian)}): <b>${fmtInt(bawonBulat)}</b> • Nilai: <b>${rp(nilai)}</b></div>
+    <div>Bersih: <b>${fmtInt(bersihBulat)}</b> • Bawon (÷${fmtNum(bagian)}): <b>${fmtInt(bawonBulat)}</b> • Nilai: <b>${rp(nilai)}</b></div>
   `;
 }
 
@@ -1279,7 +1374,7 @@ function saveBawonEntry() {
   const kotor = tempBawonWeights.reduce((s, v) => s + v, 0);
   const rawBawon = kotor / bagian;
   const bawonBulat = Math.round(rawBawon);
-  const bersih = kotor - rawBawon;
+  const bersihBulat = Math.round(kotor - rawBawon);
   const nilai = bawonBulat * harga;
 
   toolsState.bawonList.push({
@@ -1289,7 +1384,7 @@ function saveBawonEntry() {
     harga,
     weights: [...tempBawonWeights],
     kotor,
-    bersih,
+    bersih: bersihBulat,
     bawon: bawonBulat,
     ambil: '',
     nilai
@@ -1309,7 +1404,7 @@ function updateBawonAmbil(id, rawVal) {
   row.ambil = String(rawVal ?? '').trim();
   const c = computeBawonMetrics(row);
   row.bawon = c.bawonBulat;
-  row.bersih = c.bersih;
+  row.bersih = c.bersihBulat;
   row.nilai = c.nilai;
   saveToolsState(true);
   renderBawonTable();
@@ -1357,7 +1452,7 @@ function renderBawonTable() {
   tbody.innerHTML = list.map(r => {
     const c = computeBawonMetrics(r);
     sumKotor += c.kotor;
-    sumBersih += c.bersih;
+    sumBersih += c.bersihBulat;
     sumBawon += c.bawonBulat;
     sumAmbil += c.ambilVal;
     sumNilai += c.nilai;
@@ -1378,9 +1473,9 @@ function renderBawonTable() {
           </div>
         </td>
         <td class="num-col">${fmtNum(c.kotor)}</td>
-        <td class="num-col" style="color:#059669; font-weight:700;">${fmtNum(c.bersih)}</td>
+        <td class="num-col" style="color:#059669; font-weight:700;">${fmtInt(c.bersihBulat)}</td>
         <td class="num-col" style="color:#0284c7; font-weight:800;">${fmtInt(c.bawonBulat)}</td>
-        <td class="num-col">
+        <td class="ambil-col">
           <input
             type="number"
             step="any"
@@ -1402,9 +1497,9 @@ function renderBawonTable() {
     <tr>
       <td>TOTAL (${list.length})</td>
       <td class="num-col">${fmtNum(sumKotor)}</td>
-      <td class="num-col">${fmtNum(sumBersih)}</td>
+      <td class="num-col">${fmtInt(sumBersih)}</td>
       <td class="num-col">${fmtInt(sumBawon)}</td>
-      <td class="num-col">${fmtNum(sumAmbil)}</td>
+      <td class="ambil-col" style="text-align:center;">${fmtNum(sumAmbil)}</td>
       <td class="num-col">${rp(sumNilai)}</td>
       <td></td>
     </tr>
@@ -2038,6 +2133,147 @@ function renderScanTable() {
   `;
 }
 
+// ================= ALAT 4: PRICE (DAFTAR HARGA LOKAL) =================
+function renderPriceSuggestions() {
+  const unified = getFullUnifiedState();
+  const itemSet = new Set([
+    ...((unified.savedDescsByType && unified.savedDescsByType.modal) || []),
+    ...priceLocalList.map(p => p.item)
+  ].map(x => String(x || '').trim()).filter(Boolean));
+
+  const sizeSet = new Set([
+    ...(unified.savedSizes || []),
+    ...priceLocalList.map(p => p.size)
+  ].map(x => String(x || '').trim()).filter(Boolean));
+
+  const itemListEl = document.getElementById('priceItemSuggestions');
+  const sizeListEl = document.getElementById('priceSizeSuggestions');
+  if (itemListEl) {
+    itemListEl.innerHTML = Array.from(itemSet)
+      .sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }))
+      .map(v => `<option value="${esc(v)}">`).join('');
+  }
+  if (sizeListEl) {
+    sizeListEl.innerHTML = Array.from(sizeSet)
+      .sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }))
+      .map(v => `<option value="${esc(v)}">`).join('');
+  }
+}
+
+function savePriceEntry(e) {
+  e.preventDefault();
+  const item = (document.getElementById('priceItemInput').value || '').trim();
+  const size = (document.getElementById('priceSizeInput').value || '').trim();
+  const price = parseFloat(document.getElementById('priceValueInput').value);
+
+  if (!item) {
+    alert('Silakan isi Jenis Item terlebih dahulu.');
+    document.getElementById('priceItemInput').focus();
+    return;
+  }
+  if (!size) {
+    alert('Silakan isi Ukuran terlebih dahulu.');
+    document.getElementById('priceSizeInput').focus();
+    return;
+  }
+  if (isNaN(price) || price < 0) {
+    alert('Masukkan nominal Harga yang valid.');
+    document.getElementById('priceValueInput').focus();
+    return;
+  }
+
+  const existing = priceLocalList.find(
+    p => p.item.trim().toLowerCase() === item.toLowerCase() && p.size.trim().toLowerCase() === size.toLowerCase()
+  );
+
+  if (existing) {
+    existing.item = item;
+    existing.size = size;
+    existing.price = price;
+  } else {
+    priceLocalList.unshift({
+      id: 'pr_' + Date.now(),
+      item,
+      size,
+      price
+    });
+  }
+
+  savePriceLocalList();
+  document.getElementById('priceItemInput').value = '';
+  document.getElementById('priceSizeInput').value = '';
+  document.getElementById('priceValueInput').value = '';
+  renderPriceSuggestions();
+  renderPriceTable();
+}
+
+function updatePriceRowValue(id, rawVal) {
+  const row = priceLocalList.find(p => p.id === id);
+  if (!row) return;
+  const val = parseFloat(rawVal);
+  if (isNaN(val) || val < 0) {
+    renderPriceTable();
+    return;
+  }
+  row.price = val;
+  savePriceLocalList();
+  renderPriceTable();
+}
+
+function deletePriceRow(id) {
+  if (!confirm('Hapus harga item ini?')) return;
+  priceLocalList = priceLocalList.filter(p => p.id !== id);
+  savePriceLocalList();
+  renderPriceSuggestions();
+  renderPriceTable();
+}
+
+function clearAllPriceList() {
+  if (priceLocalList.length === 0) return;
+  if (!confirm('Hapus seluruh daftar harga tersimpan?')) return;
+  priceLocalList = [];
+  savePriceLocalList();
+  renderPriceSuggestions();
+  renderPriceTable();
+}
+
+function renderPriceTable() {
+  const tbody = document.getElementById('priceTableBody');
+  if (!tbody) return;
+  const q = (document.getElementById('priceSearchInput')?.value || '').trim().toLowerCase();
+
+  const filtered = [...priceLocalList]
+    .filter(p => !q || p.item.toLowerCase().includes(q) || p.size.toLowerCase().includes(q))
+    .sort((a, b) => {
+      const cmp = a.item.localeCompare(b.item, 'id', { sensitivity: 'base' });
+      return cmp !== 0 ? cmp : a.size.localeCompare(b.size, 'id', { sensitivity: 'base' });
+    });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" class="empty">Belum ada data harga tersimpan.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(p => `
+    <tr>
+      <td style="font-weight:700;">${esc(p.item)}</td>
+      <td><span style="background:#eef2ff; color:#3730a3; font-weight:700; font-size:11.5px; padding:2px 7px; border-radius:6px;">${esc(p.size)}</span></td>
+      <td class="num-col">
+        <input
+          type="number"
+          step="any"
+          class="price-row-input"
+          value="${p.price}"
+          onchange="updatePriceRowValue('${p.id}', this.value)"
+        >
+      </td>
+      <td style="text-align:center;">
+        <button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px;" onclick="deletePriceRow('${p.id}')">✕</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
 // ================= EKSPOR & SHARE FILE (PDF & JSON) =================
 function uint8ToBase64(uint8Bytes) {
   let binary = '';
@@ -2310,7 +2546,7 @@ async function exportBawonPDF() {
   const rowsData = list.map(r => {
     const c = computeBawonMetrics(r);
     sumKotor += c.kotor;
-    sumBersih += c.bersih;
+    sumBersih += c.bersihBulat;
     sumBawon += c.bawonBulat;
     sumAmbil += c.ambilVal;
     sumNilai += c.nilai;
@@ -2322,7 +2558,7 @@ async function exportBawonPDF() {
       r.nama,
       detailStr,
       fmtNum(c.kotor),
-      fmtNum(c.bersih),
+      fmtInt(c.bersihBulat),
       fmtInt(c.bawonBulat),
       c.hasAmbil ? fmtNum(c.ambilVal) : '-',
       rp(c.nilai)
@@ -2333,7 +2569,7 @@ async function exportBawonPDF() {
     `TOTAL (${list.length})`,
     '',
     fmtNum(sumKotor),
-    fmtNum(sumBersih),
+    fmtInt(sumBersih),
     fmtInt(sumBawon),
     fmtNum(sumAmbil),
     rp(sumNilai)
@@ -2509,7 +2745,9 @@ function handleToolsRestoreText() {
 
     if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.7) {
       if (dx > 0) {
-        if (currentToolSubTab === 'scan') {
+        if (currentToolSubTab === 'price') {
+          switchToolSubTab('scan');
+        } else if (currentToolSubTab === 'scan') {
           switchToolSubTab('panen');
         } else if (currentToolSubTab === 'panen') {
           switchToolSubTab('bawon');
@@ -2521,6 +2759,8 @@ function handleToolsRestoreText() {
           switchToolSubTab('panen');
         } else if (currentToolSubTab === 'panen') {
           switchToolSubTab('scan');
+        } else if (currentToolSubTab === 'scan') {
+          switchToolSubTab('price');
         }
       }
     }
@@ -2560,6 +2800,8 @@ window.addEventListener('load', () => {
   renderBawonTable();
   renderPanenTable();
   renderScanTable();
+  renderPriceSuggestions();
+  renderPriceTable();
   recalculateScanFromTextarea();
 
   if (navigator.onLine) {
