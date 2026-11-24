@@ -25,6 +25,9 @@
     --primary: var(--fish);
     --primary-light: var(--fish-light);
     --primary-dark: var(--fish-dark);
+    --input-neon: #0ea5e9;
+    --input-neon-bg: #f0f9ff;
+    --input-neon-glow: rgba(14, 165, 233, 0.28);
     --header-bg-img: url('assets/banner-perikanan.png');
     --header-overlay: rgba(2, 132, 199, 0.52), rgba(15, 23, 42, 0.68);
   }
@@ -32,6 +35,9 @@
     --primary: var(--farm);
     --primary-light: var(--farm-light);
     --primary-dark: var(--farm-dark);
+    --input-neon: #10b981;
+    --input-neon-bg: #ecfdf5;
+    --input-neon-glow: rgba(16, 185, 129, 0.28);
     --header-bg-img: url('assets/banner-pertanian.png');
     --header-overlay: rgba(5, 150, 105, 0.48), rgba(15, 23, 42, 0.68);
   }
@@ -39,6 +45,9 @@
     --primary: var(--wh);
     --primary-light: var(--wh-light);
     --primary-dark: var(--wh-dark);
+    --input-neon: #f59e0b;
+    --input-neon-bg: #fffbeb;
+    --input-neon-glow: rgba(245, 158, 11, 0.30);
     --header-bg-img: url('assets/banner-gudang.png');
     --header-overlay: rgba(180, 83, 9, 0.50), rgba(15, 23, 42, 0.70);
   }
@@ -187,6 +196,72 @@
   .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
   .card-title { font-size: 15px; font-weight: 700; }
 
+  /* FORM INPUT BESAR & MENYALA (MODAL, PANEN, HUTANG & GUDANG) */
+  .form-card-highlight {
+    border: 2.5px solid var(--input-neon);
+    box-shadow: 0 6px 22px var(--input-neon-glow);
+    background: linear-gradient(180deg, var(--input-neon-bg) 0%, #ffffff 130px);
+  }
+  .form-card-highlight .card-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--primary-dark);
+  }
+  .form-card-highlight label {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 6px;
+  }
+  .form-card-highlight input[type="text"],
+  .form-card-highlight input[type="number"],
+  .form-card-highlight input[type="date"],
+  .form-card-highlight select {
+    padding: 13px 14px;
+    font-size: 17px;
+    font-weight: 700;
+    border: 2px solid var(--input-neon);
+    border-radius: 11px;
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  }
+  .form-card-highlight input[type="number"] {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
+  .form-card-highlight input::placeholder {
+    color: #94a3b8;
+    font-weight: 500;
+    font-size: 14.5px;
+  }
+  .form-card-highlight input:focus,
+  .form-card-highlight select:focus {
+    outline: none;
+    border-color: var(--primary-dark);
+    background: var(--input-neon-bg);
+    box-shadow: 0 0 0 4px var(--input-neon-glow);
+  }
+  .form-card-highlight .total-box {
+    padding: 14px 16px;
+    font-size: 17px;
+    border: 2px solid var(--input-neon);
+    border-radius: 11px;
+    box-shadow: 0 3px 10px var(--input-neon-glow);
+  }
+  .form-card-highlight .total-box span:last-child {
+    font-size: 20px;
+    font-weight: 900;
+  }
+  .form-card-highlight .btn-submit-big {
+    padding: 14px 16px;
+    font-size: 16px;
+    font-weight: 800;
+    border-radius: 11px;
+    box-shadow: 0 4px 14px var(--input-neon-glow);
+  }
+
   .btn {
     border: none; border-radius: 9px; padding: 8px 12px; font-size: 13px; font-weight: 600;
     cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -217,12 +292,12 @@
   .photo-btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .btn-cam {
     background: var(--primary-light); color: var(--primary-dark); border: 1.5px dashed var(--primary);
-    padding: 10px 8px; border-radius: 9px; font-weight: 700; font-size: 13px; cursor: pointer;
+    padding: 11px 8px; border-radius: 10px; font-weight: 700; font-size: 13.5px; cursor: pointer;
     display: flex; align-items: center; justify-content: center; gap: 6px;
   }
   .btn-gal {
-    background: #f8fafc; color: var(--text); border: 1px solid var(--border);
-    padding: 10px 8px; border-radius: 9px; font-weight: 600; font-size: 13px; cursor: pointer;
+    background: #f8fafc; color: var(--text); border: 1.5px solid #cbd5e1;
+    padding: 11px 8px; border-radius: 10px; font-weight: 600; font-size: 13.5px; cursor: pointer;
     display: flex; align-items: center; justify-content: center; gap: 6px;
   }
 
@@ -265,7 +340,7 @@
   .sub-tab { border: none; padding: 9px; border-radius: 8px; font-weight: 700; font-size: 13px; background: transparent; color: var(--muted); cursor: pointer; }
   .sub-tab.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
 
-  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .form-full { grid-column: 1 / -1; }
   label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
   input, select, textarea {
@@ -297,8 +372,8 @@
   .badge-out { background: #fee2e2; color: #dc2626; }
   .badge-size { background: #e0f2fe; color: #0369a1; margin-left: 4px; }
   .badge-ctx {
-    background: var(--primary-light); color: var(--primary-dark);
-    padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 800;
+    background: var(--primary); color: #fff;
+    padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 800;
   }
   .thumb { width: 48px; height: 48px; object-fit: cover; border-radius: 7px; border: 1px solid var(--border); cursor: pointer; }
 
@@ -462,7 +537,7 @@
         <button id="tabHutang" class="sub-tab" onclick="switchSubTab('hutang')">📝 Hutang</button>
       </div>
 
-      <div class="card">
+      <div class="card form-card-highlight">
         <div class="card-header">
           <div class="card-title" id="formTitle">Tambah Catatan Modal</div>
           <span id="formTypeBadge" class="badge-ctx">KHUSUS MODAL</span>
@@ -517,7 +592,7 @@
               </div>
             </div>
             <div class="form-full">
-              <button type="submit" class="btn btn-primary" style="width:100%; padding:11px;">Simpan Catatan</button>
+              <button type="submit" class="btn btn-primary btn-submit-big" style="width:100%;">Simpan Catatan</button>
             </div>
           </div>
         </form>
@@ -550,9 +625,10 @@
     <div id="viewWarehouse" class="hidden">
       <div class="summary-grid" id="whSummary" style="grid-template-columns: repeat(3, 1fr);"></div>
 
-      <div class="card">
+      <div class="card form-card-highlight">
         <div class="card-header">
           <div class="card-title">Catat Mutasi Barang Gudang</div>
+          <span class="badge-ctx">STOK GUDANG</span>
         </div>
         <form id="whForm" onsubmit="saveWarehouseTx(event)">
           <div class="form-grid">
@@ -599,7 +675,7 @@
               </div>
             </div>
             <div class="form-full">
-              <button type="submit" id="whSubmitBtn" class="btn btn-primary" style="width:100%; padding:11px;">Simpan Barang Masuk</button>
+              <button type="submit" id="whSubmitBtn" class="btn btn-primary btn-submit-big" style="width:100%;">Simpan Barang Masuk</button>
             </div>
           </div>
         </form>
@@ -1052,7 +1128,6 @@ function updateStickyManagerBar() {
   document.getElementById('stickyMgrPeriod').textContent = formatMonthYearNum(mgr.createdAt);
   document.getElementById('stickyMgrLoc').textContent = mgr.location ? ('📍 ' + mgr.location) : '';
 
-  // Tampilkan bar hanya ketika bagian profil pengurus tergeser ke atas tertutup header
   const rect = profileInfo.getBoundingClientRect();
   if (rect.bottom <= headerH + 6) {
     bar.classList.add('visible');
