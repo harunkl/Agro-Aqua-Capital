@@ -307,6 +307,15 @@
     border-top: 1.5px solid var(--primary); border-bottom: none; white-space: nowrap;
   }
   .tool-table th.num-col, .tool-table td.num-col { text-align: right; white-space: nowrap; }
+  .ambil-row-input {
+    width: 76px; padding: 5px 7px; font-size: 12.5px; font-weight: 800;
+    text-align: right; border: 1.5px solid #94a3b8; border-radius: 7px;
+    background: #fffbeb; color: #0f172a;
+  }
+  .ambil-row-input:focus {
+    outline: none; border-color: var(--primary); background: #fff;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+  }
   .weight-detail-list { font-size: 12px; color: var(--text); line-height: 1.45; word-break: break-word; }
 
   .toggle-detail-btn {
@@ -458,8 +467,9 @@
               <tr>
                 <th>Nama</th>
                 <th class="num-col">Kotor</th>
-                <th class="num-col">Bawon</th>
                 <th class="num-col">Bersih</th>
+                <th class="num-col">Bawon</th>
+                <th class="num-col">Ambil</th>
                 <th class="num-col">Nilai</th>
                 <th style="text-align:center;">Aksi</th>
               </tr>
@@ -557,14 +567,12 @@
             </div>
           </div>
 
-          <!-- Status Pemindaian -->
           <div id="scanStatusWrap" class="form-full hidden">
             <div class="scan-status-box">
               <span id="scanStatusLabel">Memproses gambar...</span>
             </div>
           </div>
 
-          <!-- Kolom Kiri (Thumbnail Crop) & Kolom Kanan (Hasil Scan) Sama Besar -->
           <div class="form-full">
             <div id="scanSideBySide" class="scan-side-by-side">
               <div id="scanPreviewWrap" class="scan-photo-col hidden">
@@ -1102,6 +1110,10 @@ function fmtNum(n) {
   return num.toLocaleString('id-ID', { maximumFractionDigits: 2 });
 }
 
+function fmtInt(n) {
+  return Math.round(Number(n) || 0).toLocaleString('id-ID');
+}
+
 function parseDecimalInput(rawVal) {
   const cleaned = String(rawVal || '').trim().replace(/,/g, '.');
   return parseFloat(cleaned);
@@ -1143,6 +1155,36 @@ function switchToolSubTab(tab) {
 }
 
 // ================= ALAT 1: BAWON =================
+// Perhitungan dasar kotor, bersih, bawon sama; bawon bilangan bulat; nilai = (bawon - ambil) * harga (atau bawon * harga jika ambil kosong)
+function computeBawonMetrics(row) {
+  const kotor = Number(row.kotor) || 0;
+  const bagian = Number(row.bagian) || 1;
+  const harga = Number(row.harga) || 0;
+  const rawBawon = row.bawon !== undefined && row.bawon !== null
+    ? Number(row.bawon)
+    : (bagian !== 0 ? kotor / bagian : 0);
+  const bawonBulat = Math.round(rawBawon);
+  const bersih = row.bersih !== undefined && row.bersih !== null
+    ? Number(row.bersih)
+    : (kotor - rawBawon);
+
+  const hasAmbil = row.ambil !== undefined && row.ambil !== null && String(row.ambil).trim() !== '';
+  const ambilVal = hasAmbil ? (parseDecimalInput(row.ambil) || 0) : 0;
+  const dasarNilai = hasAmbil ? (bawonBulat - ambilVal) : bawonBulat;
+  const nilai = dasarNilai * harga;
+
+  return {
+    kotor,
+    bersih,
+    bawonBulat,
+    hasAmbil,
+    ambilRaw: hasAmbil ? String(row.ambil) : '',
+    ambilVal,
+    harga,
+    nilai
+  };
+}
+
 function adjustBawonBagian(delta) {
   const inp = document.getElementById('bawonBagian');
   const cur = parseFloat(inp.value) || 0;
@@ -1194,9 +1236,9 @@ function renderTempBawonWeights() {
   const kotor = tempBawonWeights.reduce((s, v) => s + v, 0);
   const bagian = Math.max(1, parseFloat(document.getElementById('bawonBagian').value) || 1);
   const harga = parseFloat(document.getElementById('bawonHarga').value) || 0;
-  const bawon = kotor / bagian;
-  const bersih = kotor - bawon;
-  const nilai = bawon * harga;
+  const bawonBulat = Math.round(kotor / bagian);
+  const bersih = kotor - (kotor / bagian);
+  const nilai = bawonBulat * harga;
 
   chipsEl.innerHTML = tempBawonWeights.map((w, i) => `
     <span class="weight-chip" onclick="removeTempBawonWeight(${i})">${fmtNum(w)} ✕</span>
@@ -1204,7 +1246,7 @@ function renderTempBawonWeights() {
 
   statsEl.innerHTML = `
     <div>Timbangan: <b>${tempBawonWeights.length}x</b> • Kotor: <b>${fmtNum(kotor)}</b></div>
-    <div>Bawon (÷${fmtNum(bagian)}): <b>${fmtNum(bawon)}</b> • Bersih: <b>${fmtNum(bersih)}</b> • Nilai: <b>${rp(nilai)}</b></div>
+    <div>Bersih: <b>${fmtNum(bersih)}</b> • Bawon (÷${fmtNum(bagian)}): <b>${fmtInt(bawonBulat)}</b> • Nilai: <b>${rp(nilai)}</b></div>
   `;
 }
 
@@ -1235,9 +1277,10 @@ function saveBawonEntry() {
   }
 
   const kotor = tempBawonWeights.reduce((s, v) => s + v, 0);
-  const bawon = kotor / bagian;
-  const bersih = kotor - bawon;
-  const nilai = bawon * harga;
+  const rawBawon = kotor / bagian;
+  const bawonBulat = Math.round(rawBawon);
+  const bersih = kotor - rawBawon;
+  const nilai = bawonBulat * harga;
 
   toolsState.bawonList.push({
     id: 'bw_' + Date.now(),
@@ -1246,8 +1289,9 @@ function saveBawonEntry() {
     harga,
     weights: [...tempBawonWeights],
     kotor,
-    bawon,
     bersih,
+    bawon: bawonBulat,
+    ambil: '',
     nilai
   });
 
@@ -1256,6 +1300,18 @@ function saveBawonEntry() {
   document.getElementById('bawonNama').value = '';
   document.getElementById('bawonScaleInput').value = '';
   renderTempBawonWeights();
+  renderBawonTable();
+}
+
+function updateBawonAmbil(id, rawVal) {
+  const row = toolsState.bawonList.find(r => r.id === id);
+  if (!row) return;
+  row.ambil = String(rawVal ?? '').trim();
+  const c = computeBawonMetrics(row);
+  row.bawon = c.bawonBulat;
+  row.bersih = c.bersih;
+  row.nilai = c.nilai;
+  saveToolsState(true);
   renderBawonTable();
 }
 
@@ -1291,22 +1347,24 @@ function renderBawonTable() {
   const list = toolsState.bawonList || [];
 
   if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty">Belum ada data bawon tersimpan.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">Belum ada data bawon tersimpan.</td></tr>`;
     tfoot.innerHTML = '';
     return;
   }
 
-  let sumKotor = 0, sumBawon = 0, sumBersih = 0, sumNilai = 0;
+  let sumKotor = 0, sumBersih = 0, sumBawon = 0, sumAmbil = 0, sumNilai = 0;
 
   tbody.innerHTML = list.map(r => {
-    sumKotor += Number(r.kotor) || 0;
-    sumBawon += Number(r.bawon) || 0;
-    sumBersih += Number(r.bersih) || 0;
-    sumNilai += Number(r.nilai) || 0;
+    const c = computeBawonMetrics(r);
+    sumKotor += c.kotor;
+    sumBersih += c.bersih;
+    sumBawon += c.bawonBulat;
+    sumAmbil += c.ambilVal;
+    sumNilai += c.nilai;
 
     const weightsArr = Array.isArray(r.weights) ? r.weights : [];
     const isExpanded = expandedBawonIds.has(r.id);
-    const detailExpr = weightsArr.length > 0 ? formatWeightExpression(weightsArr) : fmtNum(r.kotor);
+    const detailExpr = weightsArr.length > 0 ? formatWeightExpression(weightsArr) : fmtNum(c.kotor);
 
     return `
       <tr>
@@ -1319,10 +1377,20 @@ function renderBawonTable() {
             ${detailExpr}
           </div>
         </td>
-        <td class="num-col">${fmtNum(r.kotor)}</td>
-        <td class="num-col" style="color:#0284c7; font-weight:700;">${fmtNum(r.bawon)}</td>
-        <td class="num-col" style="color:#059669; font-weight:700;">${fmtNum(r.bersih)}</td>
-        <td class="num-col" style="font-weight:800;">${rp(r.nilai)}</td>
+        <td class="num-col">${fmtNum(c.kotor)}</td>
+        <td class="num-col" style="color:#059669; font-weight:700;">${fmtNum(c.bersih)}</td>
+        <td class="num-col" style="color:#0284c7; font-weight:800;">${fmtInt(c.bawonBulat)}</td>
+        <td class="num-col">
+          <input
+            type="number"
+            step="any"
+            class="ambil-row-input"
+            value="${esc(c.ambilRaw)}"
+            placeholder="0"
+            onchange="updateBawonAmbil('${r.id}', this.value)"
+          >
+        </td>
+        <td class="num-col" style="font-weight:800;">${rp(c.nilai)}</td>
         <td style="text-align:center;">
           <button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px;" onclick="deleteBawonRow('${r.id}')">✕</button>
         </td>
@@ -1334,8 +1402,9 @@ function renderBawonTable() {
     <tr>
       <td>TOTAL (${list.length})</td>
       <td class="num-col">${fmtNum(sumKotor)}</td>
-      <td class="num-col">${fmtNum(sumBawon)}</td>
       <td class="num-col">${fmtNum(sumBersih)}</td>
+      <td class="num-col">${fmtInt(sumBawon)}</td>
+      <td class="num-col">${fmtNum(sumAmbil)}</td>
       <td class="num-col">${rp(sumNilai)}</td>
       <td></td>
     </tr>
@@ -1778,7 +1847,6 @@ function formatScannedTextToLines(rawText) {
   return formattedLines.join('\n');
 }
 
-// PEMINDAI MISTRAL AI PIXTRAL
 async function scanWithMistralAI(imageDataUrl) {
   setScanStatusMessage('✨ Mistral AI membaca catatan...');
   const compressed = await compressImageForScan(imageDataUrl, 1400);
@@ -2229,31 +2297,35 @@ async function exportBawonPDF() {
   if (list.length === 0) return alert('Belum ada data Bawon untuk diekspor.');
 
   const cols = [
-    { label: 'Nama', w: 120, align: 'left' },
-    { label: 'Rincian Timbangan', w: 173, align: 'left' },
-    { label: 'Kotor', w: 52, align: 'right' },
-    { label: 'Bawon', w: 50, align: 'right' },
-    { label: 'Bersih', w: 52, align: 'right' },
-    { label: 'Nilai (Rp)', w: 76, align: 'right', bold: true }
+    { label: 'Nama', w: 115, align: 'left' },
+    { label: 'Rincian', w: 143, align: 'left' },
+    { label: 'Kotor', w: 50, align: 'right' },
+    { label: 'Bersih', w: 50, align: 'right' },
+    { label: 'Bawon', w: 46, align: 'right' },
+    { label: 'Ambil', w: 46, align: 'right' },
+    { label: 'Nilai (Rp)', w: 73, align: 'right', bold: true }
   ];
 
-  let sumKotor = 0, sumBawon = 0, sumBersih = 0, sumNilai = 0;
+  let sumKotor = 0, sumBersih = 0, sumBawon = 0, sumAmbil = 0, sumNilai = 0;
   const rowsData = list.map(r => {
-    sumKotor += Number(r.kotor) || 0;
-    sumBawon += Number(r.bawon) || 0;
-    sumBersih += Number(r.bersih) || 0;
-    sumNilai += Number(r.nilai) || 0;
+    const c = computeBawonMetrics(r);
+    sumKotor += c.kotor;
+    sumBersih += c.bersih;
+    sumBawon += c.bawonBulat;
+    sumAmbil += c.ambilVal;
+    sumNilai += c.nilai;
     const weightsArr = Array.isArray(r.weights) ? r.weights : [];
     const detailStr = weightsArr.length > 0
       ? `${formatWeightExpression(weightsArr)} (${weightsArr.length}x)`
-      : fmtNum(r.kotor);
+      : fmtNum(c.kotor);
     return [
       r.nama,
       detailStr,
-      fmtNum(r.kotor),
-      fmtNum(r.bawon),
-      fmtNum(r.bersih),
-      rp(r.nilai)
+      fmtNum(c.kotor),
+      fmtNum(c.bersih),
+      fmtInt(c.bawonBulat),
+      c.hasAmbil ? fmtNum(c.ambilVal) : '-',
+      rp(c.nilai)
     ];
   });
 
@@ -2261,8 +2333,9 @@ async function exportBawonPDF() {
     `TOTAL (${list.length})`,
     '',
     fmtNum(sumKotor),
-    fmtNum(sumBawon),
     fmtNum(sumBersih),
+    fmtInt(sumBawon),
+    fmtNum(sumAmbil),
     rp(sumNilai)
   ];
 
