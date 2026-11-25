@@ -931,7 +931,7 @@ function logoutGoogle() {
 }
 
 function openSyncAccountModal() {
-  document.getElementById('loggedUserEmail').textContent = authSession ? authSession.email : '-';
+  document.getElementById('loggedUserEmail').textContent = authSession ? authSession.email : 'Mode Lokal / Offline';
   document.getElementById('sessionExpiryText').textContent = formatSessionExpiry(authSession);
   const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
   if (authSession && authSession.cloudNeedsReauth) {
@@ -1087,7 +1087,12 @@ async function pushToServer(isManual = false) {
     if (isManual) setModalStatus('📴 Anda sedang offline. Data sudah tersimpan di HP dan akan otomatis terkirim saat online.', '#d97706');
     return;
   }
-  if (!authSession || !authSession.idToken) return;
+  if (!authSession) {
+    const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
+    setCloudBadge(hasPending ? '💾 Lokal (Antre Sync)' : '💾 Mode Lokal', 'rgba(79,70,229,0.65)');
+    if (isManual) setModalStatus('ℹ️ Data tersimpan lokal di HP. Login akun Google di halaman utama untuk sinkronisasi cloud.', '#1e40af');
+    return;
+  }
 
   setCloudBadge('⏳ Mengunggah...', 'rgba(245,158,11,0.55)');
   if (isManual) setModalStatus('⏳ Mengunggah data ke Google Drive...', '#1d4ed8');
@@ -1097,7 +1102,7 @@ async function pushToServer(isManual = false) {
     const response = await fetch(APPS_SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'push', idToken: authSession.idToken, state: payloadState })
+      body: JSON.stringify({ action: 'push', idToken: authSession.idToken || '', state: payloadState })
     });
     const res = await response.json();
 
@@ -1129,11 +1134,17 @@ async function pushToServer(isManual = false) {
 
 async function pullFromServer(isManual = false) {
   if (!navigator.onLine) {
-    setCloudBadge('📴 Mode Offline', 'rgba(220,38,38,0.55)');
+    const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
+    setCloudBadge(hasPending ? '📴 Offline (Antre Sync)' : '📴 Mode Offline', 'rgba(220,38,38,0.55)');
     if (isManual) setModalStatus('📴 Tidak ada koneksi internet.', '#dc2626');
     return;
   }
-  if (!authSession || !authSession.idToken) return;
+  if (!authSession) {
+    const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
+    setCloudBadge(hasPending ? '💾 Lokal (Antre Sync)' : '💾 Mode Lokal', 'rgba(79,70,229,0.65)');
+    if (isManual) setModalStatus('ℹ️ Data tersimpan lokal di HP. Login akun Google di halaman utama untuk tarik data cloud.', '#1e40af');
+    return;
+  }
 
   setCloudBadge('⏳ Memuat Cloud...', 'rgba(15,23,42,0.5)');
   if (isManual) setModalStatus('⏳ Mengambil data terbaru dari Google Drive...', '#1d4ed8');
@@ -1142,7 +1153,7 @@ async function pullFromServer(isManual = false) {
     const response = await fetch(APPS_SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'pull', idToken: authSession.idToken })
+      body: JSON.stringify({ action: 'pull', idToken: authSession.idToken || '' })
     });
     const res = await response.json();
 
@@ -1181,6 +1192,11 @@ async function pullFromServer(isManual = false) {
 }
 
 window.addEventListener('online', () => {
+  if (!authSession) {
+    const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
+    setCloudBadge(hasPending ? '💾 Lokal (Antre Sync)' : '💾 Mode Lokal', 'rgba(79,70,229,0.65)');
+    return;
+  }
   setCloudBadge('🔄 Menyambungkan...', 'rgba(245,158,11,0.55)');
   if (localStorage.getItem(PENDING_SYNC_KEY) === 'true') {
     pushToServer(false);
@@ -2430,4 +2446,365 @@ function buildSimpleToolPdfBytes(docTitle, subTitle, columns, rowsData, footCell
   let y = 32;
 
   function startNewPage() {
-    if (ops.length > 0) pages.push(ops.join('\n
+    if (ops.length > 0) pages.push(ops.join('\n'));
+    ops = [];
+    y = 32;
+  }
+
+  function ensureSpace(h) {
+    if (y + h > PH - 34) startNewPage();
+  }
+
+  function drawRect(x, yTop, w, h, fillGray, strokeGray) {
+    const pdfY = PH - yTop - h;
+    if (fillGray !== null && fillGray !== undefined) {
+      ops.push(`${fillGray.toFixed(2)} g ${x.toFixed(2)} ${pdfY.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+    }
+    if (strokeGray !== null && strokeGray !== undefined) {
+      ops.push(`${strokeGray.toFixed(2)} G 0.55 w ${x.toFixed(2)} ${pdfY.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+    }
+  }
+
+  function drawLine(x1, y1Top, x2, y2Top, width = 0.65, gray = 0.2) {
+    ops.push(`${gray.toFixed(2)} G ${width.toFixed(2)} w ${x1.toFixed(2)} ${(PH - y1Top).toFixed(2)} m ${x2.toFixed(2)} ${(PH - y2Top).toFixed(2)} l S`);
+  }
+
+  function drawText(str, x, yTop, size = 8.5, bold = false, align = 'left', rgb = [0.06, 0.09, 0.16]) {
+    const safe = pdfSafeText(str);
+    const fontKey = bold ? '/F2' : '/F1';
+    let drawX = x;
+    if (align === 'right') {
+      drawX = x - pdfMeasureWidth(safe, size, bold);
+    } else if (align === 'center') {
+      drawX = x - pdfMeasureWidth(safe, size, bold) / 2;
+    }
+    const pdfY = PH - yTop;
+    ops.push(`BT ${fontKey} ${size.toFixed(1)} Tf ${rgb[0].toFixed(2)} ${rgb[1].toFixed(2)} ${rgb[2].toFixed(2)} rg ${drawX.toFixed(2)} ${pdfY.toFixed(2)} Td (${pdfEscape(safe)}) Tj ET`);
+  }
+
+  drawText(docTitle, ML, y + 12, 13, true, 'left');
+  drawText(`Tanggal: ${todayISO()}`, PW - MR, y + 11, 8, false, 'right', [0.3, 0.35, 0.42]);
+  drawText(subTitle, ML, y + 24, 8.5, false, 'left', [0.3, 0.35, 0.42]);
+  drawLine(ML, y + 30, PW - MR, y + 30, 1.2, 0.1);
+  y += 38;
+
+  const colX = [ML];
+  for (let i = 0; i < columns.length; i++) colX.push(colX[i] + columns[i].w);
+
+  function drawTableHeader() {
+    ensureSpace(18);
+    drawRect(ML, y, CW, 17, 0.91, 0.55);
+    for (let i = 1; i < colX.length - 1; i++) {
+      drawLine(colX[i], y, colX[i], y + 17, 0.5, 0.55);
+    }
+    columns.forEach((c, idx) => {
+      const tx = c.align === 'right' ? colX[idx + 1] - 4 : (c.align === 'center' ? (colX[idx] + colX[idx + 1]) / 2 : colX[idx] + 4);
+      drawText(c.label, tx, y + 11.5, 7.5, true, c.align);
+    });
+    y += 17;
+  }
+
+  drawTableHeader();
+
+  rowsData.forEach((rowCells) => {
+    const wrappedPerCol = rowCells.map((val, idx) => pdfWrapLines(String(val ?? ''), columns[idx].w - 8, 7.5, false));
+    const maxLines = Math.max(...wrappedPerCol.map(arr => arr.length), 1);
+    const rowH = Math.max(16, maxLines * 9.5 + 5);
+
+    if (y + rowH > PH - 36) {
+      startNewPage();
+      drawTableHeader();
+    }
+
+    drawRect(ML, y, CW, rowH, null, 0.65);
+    for (let i = 1; i < colX.length - 1; i++) {
+      drawLine(colX[i], y, colX[i], y + rowH, 0.5, 0.65);
+    }
+
+    wrappedPerCol.forEach((lines, idx) => {
+      const c = columns[idx];
+      lines.forEach((ln, li) => {
+        const tx = c.align === 'right' ? colX[idx + 1] - 4 : (c.align === 'center' ? (colX[idx] + colX[idx + 1]) / 2 : colX[idx] + 4);
+        drawText(ln, tx, y + 10.5 + li * 9.5, 7.5, idx === 0, c.align);
+      });
+    });
+
+    y += rowH;
+  });
+
+  if (footCells && footCells.length) {
+    ensureSpace(18);
+    drawRect(ML, y, CW, 17, 0.93, 0.55);
+    for (let i = 1; i < colX.length - 1; i++) {
+      drawLine(colX[i], y, colX[i], y + 17, 0.5, 0.55);
+    }
+    footCells.forEach((val, idx) => {
+      if (!val) return;
+      const c = columns[idx];
+      const tx = c.align === 'right' ? colX[idx + 1] - 4 : (c.align === 'center' ? (colX[idx] + colX[idx + 1]) / 2 : colX[idx] + 4);
+      drawText(String(val), tx, y + 11.5, 7.6, true, c.align);
+    });
+    y += 22;
+  }
+
+  if (ops.length > 0) pages.push(ops.join('\n'));
+
+  const objects = [];
+  function addObj(str) {
+    objects.push(str);
+    return objects.length;
+  }
+
+  const catalogId = addObj('');
+  const pagesId = addObj('');
+  const fontRegId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  const fontBoldId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+
+  const pageIds = [];
+  for (const streamContent of pages) {
+    const contentBytes = new TextEncoder().encode(streamContent);
+    const contentId = addObj(`<< /Length ${contentBytes.length} >>\nstream\n${streamContent}\nendstream`);
+    const pageId = addObj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PW.toFixed(2)} ${PH.toFixed(2)}] /Resources << /Font << /F1 ${fontRegId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+    pageIds.push(pageId);
+  }
+
+  objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+  objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
+
+  const encoder = new TextEncoder();
+  const chunks = [];
+  let offset = 0;
+
+  function pushStr(s) {
+    const b = encoder.encode(s);
+    chunks.push(b);
+    offset += b.length;
+  }
+
+  pushStr('%PDF-1.4\n');
+  const offsets = [0];
+  for (let i = 0; i < objects.length; i++) {
+    offsets.push(offset);
+    pushStr(`${i + 1} 0 obj\n${objects[i]}\nendobj\n`);
+  }
+
+  const xrefOffset = offset;
+  pushStr(`xref\n0 ${objects.length + 1}\n`);
+  pushStr('0000000000 65535 f \n');
+  for (let i = 1; i <= objects.length; i++) {
+    pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+  }
+  pushStr(`trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+  const out = new Uint8Array(offset);
+  let pos = 0;
+  for (const c of chunks) {
+    out.set(c, pos);
+    pos += c.length;
+  }
+  return out;
+}
+
+async function exportBawonPDF() {
+  const list = toolsState.bawonList || [];
+  if (!list.length) return alert('Belum ada data Bawon untuk diekspor ke PDF.');
+
+  let totKotor = 0, totBersih = 0, totBawon = 0, totAmbil = 0, totNilai = 0;
+  const rowsData = list.map(item => {
+    const div = Math.max(1, parseInt(item.bagian, 10) || 7);
+    const m = computeBawonMetrics(item.weights || [], div);
+    const kotor = item.weights && item.weights.length ? m.kotor : (Number(item.kotor) || 0);
+    const bersih = item.weights && item.weights.length ? m.bersih : (Number(item.bersih) || 0);
+    const bawon = item.weights && item.weights.length ? m.bawon : Math.round(Number(item.bawon) || 0);
+    const ambilRaw = (item.ambil !== undefined && item.ambil !== null) ? item.ambil : '';
+    const ambilNum = ambilRaw === '' ? 0 : (Number(ambilRaw) || 0);
+    const harga = Number(item.harga) || 0;
+    const nilai = computeBawonNilai(bawon, ambilRaw, harga);
+
+    totKotor += kotor;
+    totBersih += bersih;
+    totBawon += bawon;
+    totAmbil += ambilNum;
+    totNilai += nilai;
+
+    return [
+      `${item.nama} (/${div})`,
+      formatNum(kotor),
+      formatNum(bersih),
+      formatWholeNum(bawon),
+      ambilRaw === '' ? '-' : formatNum(ambilNum),
+      formatRp(nilai)
+    ];
+  });
+
+  const cols = [
+    { label: 'Nama', w: 135.28, align: 'left' },
+    { label: 'Kotor', w: 72, align: 'right' },
+    { label: 'Bersih', w: 72, align: 'right' },
+    { label: 'Bawon', w: 72, align: 'right' },
+    { label: 'Ambil', w: 64, align: 'right' },
+    { label: 'Nilai', w: 120, align: 'right' }
+  ];
+  const footCells = [
+    `TOTAL (${list.length})`,
+    formatNum(totKotor),
+    formatNum(totBersih),
+    formatWholeNum(totBawon),
+    formatNum(totAmbil),
+    formatRp(totNilai)
+  ];
+
+  const pdfBytes = buildSimpleToolPdfBytes(
+    'AGRO AQUA CAPITAL - REKAP HASIL BAWON',
+    'Perhitungan Timbangan Kotor, Bersih (x0.96), Bawon & Nilai',
+    cols,
+    rowsData,
+    footCells
+  );
+  await shareOrDownloadBinaryFile(pdfBytes, `Rekap-Bawon-${todayISO()}.pdf`, 'application/pdf');
+}
+
+async function exportPanenPDF() {
+  const list = toolsState.panenList || [];
+  if (!list.length) return alert('Belum ada data Timbangan Panen untuk diekspor ke PDF.');
+
+  let grandTotal = 0;
+  const rowsData = list.map(item => {
+    const total = (item.weights && item.weights.length)
+      ? item.weights.reduce((s, w) => s + (Number(w) || 0), 0)
+      : (Number(item.total) || 0);
+    grandTotal += total;
+    const detailStr = (item.weights && item.weights.length)
+      ? item.weights.map(w => (w < 0 ? `(${formatNum(w)})` : formatNum(w))).join(' + ')
+      : formatNum(total);
+    return [item.keterangan, detailStr, formatNum(total)];
+  });
+
+  const cols = [
+    { label: 'Keterangan', w: 140, align: 'left' },
+    { label: 'Rincian Timbangan', w: 295.28, align: 'left' },
+    { label: 'Total Berat', w: 100, align: 'right' }
+  ];
+  const footCells = [`TOTAL (${list.length})`, '', formatNum(grandTotal)];
+
+  const pdfBytes = buildSimpleToolPdfBytes(
+    'AGRO AQUA CAPITAL - REKAP TIMBANGAN PANEN',
+    'Daftar Rincian & Total Berat Timbangan Panen',
+    cols,
+    rowsData,
+    footCells
+  );
+  await shareOrDownloadBinaryFile(pdfBytes, `Rekap-Panen-${todayISO()}.pdf`, 'application/pdf');
+}
+
+function openToolsBackupModal() {
+  document.getElementById('toolsRestoreFileInput').value = '';
+  document.getElementById('toolsRestoreTextInput').value = '';
+  document.getElementById('modalToolsBackup').classList.add('open');
+}
+
+function closeToolsBackupModal() {
+  document.getElementById('modalToolsBackup').classList.remove('open');
+}
+
+async function exportToolsJSON(mode) {
+  const dataObj = mode === 'bawon'
+    ? { bawonList: toolsState.bawonList || [] }
+    : mode === 'panen'
+      ? { panenList: toolsState.panenList || [] }
+      : { bawonList: toolsState.bawonList || [], panenList: toolsState.panenList || [] };
+  const payload = { app: 'agro_aqua_capital_tools', mode, exportedAt: new Date().toISOString(), data: dataObj };
+  await shareOrDownloadTextFile(JSON.stringify(payload, null, 2), `tool-${mode}-${todayISO()}.json`, 'application/json');
+}
+
+async function copyToolsJSONText() {
+  const txt = JSON.stringify({ app: 'agro_aqua_capital_tools', exportedAt: new Date().toISOString(), data: toolsState }, null, 2);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(txt);
+      alert('✅ Teks JSON Tool berhasil disalin!');
+      return;
+    }
+  } catch (e) {}
+  const ta = document.getElementById('toolsRestoreTextInput');
+  ta.value = txt;
+  ta.select();
+  document.execCommand('copy');
+}
+
+function applyToolsRestoredJson(jsonStr) {
+  const parsed = JSON.parse(jsonStr);
+  const raw = (parsed && parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
+  const incomingBawon = Array.isArray(raw.bawonList) ? raw.bawonList : [];
+  const incomingPanen = Array.isArray(raw.panenList) ? raw.panenList : [];
+  const mode = document.getElementById('toolsRestoreMode').value;
+
+  if (mode === 'replace') {
+    if (raw.bawonList) toolsState.bawonList = incomingBawon;
+    if (raw.panenList) toolsState.panenList = incomingPanen;
+  } else {
+    const bMap = new Map((toolsState.bawonList || []).map(x => [x.id, x]));
+    incomingBawon.forEach(x => bMap.set(x.id, x));
+    toolsState.bawonList = Array.from(bMap.values());
+
+    const pMap = new Map((toolsState.panenList || []).map(x => [x.id, x]));
+    incomingPanen.forEach(x => pMap.set(x.id, x));
+    toolsState.panenList = Array.from(pMap.values());
+  }
+
+  saveToolsState(true);
+  renderBawonTable();
+  renderPanenToolTable();
+  closeToolsBackupModal();
+  alert('✅ Data Tool berhasil dipulihkan!');
+}
+
+function handleToolsRestoreFile(e) {
+  e.preventDefault();
+  const inp = document.getElementById('toolsRestoreFileInput');
+  const file = inp.files && inp.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try { applyToolsRestoredJson(ev.target.result); }
+    catch (err) { alert('❌ Gagal memulihkan file: ' + err.message); }
+    finally { inp.value = ''; }
+  };
+  reader.readAsText(file);
+}
+
+function handleToolsRestoreText() {
+  const txt = document.getElementById('toolsRestoreTextInput').value.trim();
+  if (!txt) return alert('Tempel teks JSON terlebih dahulu.');
+  try { applyToolsRestoredJson(txt); }
+  catch (err) { alert('❌ JSON tidak valid: ' + err.message); }
+}
+
+window.addEventListener('load', () => {
+  renderBawonTable();
+  renderPanenToolTable();
+  recalculateScanFromTextarea();
+  renderScanToolTable();
+  refreshPriceDatalists();
+  renderPriceTable();
+
+  if (!authSession) {
+    const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
+    setCloudBadge(hasPending ? '💾 Lokal (Antre Sync)' : '💾 Mode Lokal', 'rgba(79,70,229,0.65)');
+    return;
+  }
+
+  if (navigator.onLine) {
+    if (localStorage.getItem(PENDING_SYNC_KEY) === 'true') {
+      pushToServer(false);
+    } else {
+      pullFromServer(false);
+    }
+  } else {
+    const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
+    setCloudBadge(hasPending ? '📴 Offline (Antre Sync)' : '📴 Mode Offline', 'rgba(220,38,38,0.55)');
+  }
+});
+</script>
+</body>
+</html>
