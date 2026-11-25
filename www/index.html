@@ -2734,10 +2734,15 @@ function renderDetail() {
   const grouped = {};
   subTxs.forEach(t => {
     const key = t.desc.trim();
-    if (!grouped[key]) grouped[key] = { desc: key, totalQty: 0, units: new Set(), sizes: new Set(), totalNominal: 0, count: 0 };
+    if (!grouped[key]) grouped[key] = { desc: key, totalQty: 0, units: new Set(), sizeCounts: {}, totalNominal: 0, count: 0 };
     grouped[key].totalQty += t.qty;
     grouped[key].units.add(t.unit);
-    if (t.size) grouped[key].sizes.add(t.size);
+    if (t.size) {
+      const szClean = t.size.trim();
+      if (szClean) {
+        grouped[key].sizeCounts[szClean] = (grouped[key].sizeCounts[szClean] || 0) + 1;
+      }
+    }
     grouped[key].totalNominal += t.qty * t.price;
     grouped[key].count += 1;
   });
@@ -2749,7 +2754,13 @@ function renderDetail() {
     recapEl.innerHTML = recapList.map(g => {
       const pct = subTotal > 0 ? Math.round((g.totalNominal / subTotal) * 100) : 0;
       const unitLabel = g.units.size === 1 ? [...g.units][0] : 'campuran';
-      const sizeStr = g.sizes.size > 0 ? ` • Ukuran: ${[...g.sizes].join(', ')}` : '';
+      const sizeEntries = Object.entries(g.sizeCounts);
+      let sizeStr = '';
+      if (sizeEntries.length > 1) {
+        sizeStr = ` • Ukuran: ${sizeEntries.map(([sz, cnt]) => `${sz} (${cnt}x)`).join(', ')}`;
+      } else if (sizeEntries.length === 1) {
+        sizeStr = ` • Ukuran: ${sizeEntries[0][0]}`;
+      }
       const isSel = selectedDescFilter === g.desc;
       return `
         <div class="recap-item ${isSel ? 'selected' : ''}" onclick="toggleDescFilter('${esc(g.desc)}')">
@@ -3055,7 +3066,13 @@ function buildManagerPdfBytes(mgr, mgrTxs) {
   const periodeStr = formatMonthYearNum(mgr.createdAt);
   const durasiRingkas = formatShortDayCount(mgr.createdAt);
 
-  const modalTxs = mgrTxs.filter(t => t.type === 'modal').sort((a, b) => a.date.localeCompare(b.date));
+  const modalTxs = mgrTxs.filter(t => t.type === 'modal').sort((a, b) => {
+    const cmpDesc = (a.desc || '').localeCompare(b.desc || '', 'id', { sensitivity: 'base' });
+    if (cmpDesc !== 0) return cmpDesc;
+    const cmpSize = (a.size || '').localeCompare(b.size || '', 'id', { sensitivity: 'base' });
+    if (cmpSize !== 0) return cmpSize;
+    return (a.date || '').localeCompare(b.date || '');
+  });
   const panenTxs = mgrTxs.filter(t => t.type === 'panen').sort((a, b) => a.date.localeCompare(b.date));
   const hutangTxs = mgrTxs.filter(t => t.type === 'hutang').sort((a, b) => a.date.localeCompare(b.date));
 
@@ -3147,7 +3164,7 @@ function buildManagerPdfBytes(mgr, mgrTxs) {
 
   y += topBoxH + 8;
 
-  // SECTION 1: RINCIAN MODAL (2 KOLOM MINIMALIS, TANPA Rp & TANPA SATUAN)
+  // SECTION 1: RINCIAN MODAL (2 KOLOM MINIMALIS, TANPA Rp & TANPA SATUAN, URUT ABJAD)
   const modGap = 8;
   const modColW = (CW - modGap) / 2; // 259.64 pt
   const mCols = [
