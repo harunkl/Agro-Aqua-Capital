@@ -233,25 +233,26 @@
     box-shadow: 0 4px 14px var(--input-neon-glow);
   }
 
-  /* SMART AUTOCOMPLETE DROPDOWN (MUNCUL DI BAWAH INPUT & AUTO-ISI SAAT NEXT) */
+  /* SMART AUTOCOMPLETE DROPDOWN: SELALU KE ATAS & BISA DIHAPUS PER ITEM */
   .ac-wrap {
     position: relative;
   }
   .ac-dropdown {
     position: absolute;
-    top: calc(100% + 4px);
+    bottom: calc(100% + 4px);
+    top: auto;
     left: 0;
     right: 0;
     background: #ffffff;
     border: 2px solid var(--input-neon);
     border-radius: 11px;
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+    box-shadow: 0 -10px 26px rgba(15, 23, 42, 0.22);
     max-height: 215px;
     overflow-y: auto;
     z-index: 45;
   }
   .ac-item {
-    padding: 11px 13px;
+    padding: 9px 11px;
     font-size: 15px;
     font-weight: 700;
     color: #0f172a;
@@ -268,6 +269,19 @@
     background: var(--primary-light);
     color: var(--primary-dark);
   }
+  .ac-item-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ac-item-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
   .ac-hint-pill {
     font-size: 10.5px;
     font-weight: 800;
@@ -275,7 +289,24 @@
     color: #fff;
     padding: 2px 7px;
     border-radius: 99px;
-    flex-shrink: 0;
+  }
+  .ac-del-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 1px solid #fecaca;
+    background: #fee2e2;
+    color: #dc2626;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .ac-del-btn:active {
+    background: #fca5a5;
   }
 
   .btn {
@@ -580,7 +611,10 @@
             </div>
             <div>
               <label>Jumlah (Qty)</label>
-              <input type="number" step="any" id="txQty" placeholder="0" enterkeyhint="next" oninput="calcTotal()" required>
+              <div class="ac-wrap">
+                <input type="number" step="any" id="txQty" placeholder="0" autocomplete="off" enterkeyhint="next" oninput="calcTotal()" required>
+                <div id="acListTxQty" class="ac-dropdown hidden"></div>
+              </div>
             </div>
             <div>
               <label>Satuan</label>
@@ -674,7 +708,10 @@
             </div>
             <div>
               <label>Jumlah (Qty)</label>
-              <input type="number" step="any" id="whQty" placeholder="0" enterkeyhint="next" required>
+              <div class="ac-wrap">
+                <input type="number" step="any" id="whQty" placeholder="0" autocomplete="off" enterkeyhint="next" required>
+                <div id="acListWhQty" class="ac-dropdown hidden"></div>
+              </div>
             </div>
             <div>
               <label>Satuan</label>
@@ -895,7 +932,10 @@
           </div>
           <div>
             <label>Jumlah (Qty)</label>
-            <input type="number" step="any" id="editTxQty" enterkeyhint="next" oninput="calcEditTotal()" required>
+            <div class="ac-wrap">
+              <input type="number" step="any" id="editTxQty" autocomplete="off" enterkeyhint="next" oninput="calcEditTotal()" required>
+              <div id="acListEditQty" class="ac-dropdown hidden"></div>
+            </div>
           </div>
           <div>
             <label>Satuan</label>
@@ -971,6 +1011,8 @@ const defaultData = {
   savedUnits: [],
   savedDescsByType: { modal: [], panen: [], hutang: [] },
   savedSizes: [],
+  savedQtys: [],
+  hiddenSuggestions: { desc: [], size: [], qty: [], unit: [], whItem: [] },
   tools: { bawonList: [], panenList: [] }
 };
 let state = loadState();
@@ -1035,9 +1077,76 @@ function tryAutoFillModalPrice(isEditMode = false) {
   }
 }
 
-// ================= CUSTOM SMART AUTOCOMPLETE (AUTO-ISI SAAT NEXT / TAB / ENTER) =================
-function getAutocompleteMatches(options, query) {
+// ================= PENGHAPUSAN OPSI DROPDOWN =================
+function addHiddenSuggestion(category, value) {
+  const clean = String(value || '').trim().toLowerCase();
+  if (!clean) return;
+  if (!state.hiddenSuggestions) {
+    state.hiddenSuggestions = { desc: [], size: [], qty: [], unit: [], whItem: [] };
+  }
+  if (!Array.isArray(state.hiddenSuggestions[category])) {
+    state.hiddenSuggestions[category] = [];
+  }
+  if (!state.hiddenSuggestions[category].includes(clean)) {
+    state.hiddenSuggestions[category].push(clean);
+  }
+}
+
+function unhideSuggestion(category, value) {
+  const clean = String(value || '').trim().toLowerCase();
+  if (!clean || !state.hiddenSuggestions || !Array.isArray(state.hiddenSuggestions[category])) return;
+  state.hiddenSuggestions[category] = state.hiddenSuggestions[category].filter(x => x !== clean);
+}
+
+function isHiddenSuggestion(category, value) {
+  const clean = String(value || '').trim().toLowerCase();
+  if (!clean || !state.hiddenSuggestions || !Array.isArray(state.hiddenSuggestions[category])) return false;
+  return state.hiddenSuggestions[category].includes(clean);
+}
+
+function deleteDropdownOption(category, optionValue, txTypeContext) {
+  const targetVal = String(optionValue || '').trim();
+  const targetLower = targetVal.toLowerCase();
+  if (!targetLower) return;
+
+  addHiddenSuggestion(category, targetVal);
+
+  if (category === 'desc') {
+    const tp = (txTypeContext === 'panen' || txTypeContext === 'hutang') ? txTypeContext : currentSubTab;
+    if (state.savedDescsByType && Array.isArray(state.savedDescsByType[tp])) {
+      state.savedDescsByType[tp] = state.savedDescsByType[tp].filter(x => String(x || '').trim().toLowerCase() !== targetLower);
+    }
+    state.transactions = (state.transactions || []).filter(t => {
+      if (t.type !== tp) return true;
+      return String(t.desc || '').trim().toLowerCase() !== targetLower;
+    });
+  } else if (category === 'size') {
+    state.savedSizes = (state.savedSizes || []).filter(x => String(x || '').trim().toLowerCase() !== targetLower);
+    state.transactions = (state.transactions || []).filter(t => String(t.size || '').trim().toLowerCase() !== targetLower);
+  } else if (category === 'qty') {
+    const numTarget = parseFloat(targetVal);
+    state.savedQtys = (state.savedQtys || []).filter(x => String(x || '').trim().toLowerCase() !== targetLower);
+    state.transactions = (state.transactions || []).filter(t => {
+      if (String(t.qty).trim().toLowerCase() === targetLower) return false;
+      if (!isNaN(numTarget) && Number(t.qty) === numTarget) return false;
+      return true;
+    });
+  } else if (category === 'unit') {
+    state.savedUnits = (state.savedUnits || []).filter(x => String(x || '').trim().toLowerCase() !== targetLower);
+    state.transactions = (state.transactions || []).filter(t => String(t.unit || '').trim().toLowerCase() !== targetLower);
+    state.warehouseTxs = (state.warehouseTxs || []).filter(w => String(w.unit || '').trim().toLowerCase() !== targetLower);
+  } else if (category === 'whItem') {
+    state.warehouseTxs = (state.warehouseTxs || []).filter(w => String(w.item || '').trim().toLowerCase() !== targetLower);
+  }
+
+  saveState(true);
+  refreshCurrentView();
+}
+
+// ================= CUSTOM SMART AUTOCOMPLETE (SELALU KE ATAS + TOMBOL HAPUS) =================
+function getAutocompleteMatches(options, query, hideCategory) {
   const sorted = [...new Set(options.map(x => String(x || '').trim()).filter(Boolean))]
+    .filter(item => !hideCategory || !isHiddenSuggestion(hideCategory, item))
     .sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
   const q = String(query || '').trim().toLowerCase();
   if (!q) return sorted;
@@ -1063,7 +1172,7 @@ function focusNextVisibleInput(currentEl) {
   }
 }
 
-function setupSmartAutocomplete(inputId, dropdownId, getOptionsFn, onAfterPick) {
+function setupSmartAutocomplete(inputId, dropdownId, getOptionsFn, onAfterPick, config = {}) {
   const input = document.getElementById(inputId);
   const dropdown = document.getElementById(dropdownId);
   if (!input || !dropdown) return;
@@ -1072,7 +1181,7 @@ function setupSmartAutocomplete(inputId, dropdownId, getOptionsFn, onAfterPick) 
   let skipAutoFillOnce = false;
 
   function renderDropdown() {
-    currentMatches = getAutocompleteMatches(getOptionsFn(), input.value);
+    currentMatches = getAutocompleteMatches(getOptionsFn(), input.value, config.hideCategory);
     if (currentMatches.length === 0) {
       dropdown.classList.add('hidden');
       dropdown.innerHTML = '';
@@ -1081,8 +1190,11 @@ function setupSmartAutocomplete(inputId, dropdownId, getOptionsFn, onAfterPick) 
     const isSingle = currentMatches.length === 1;
     dropdown.innerHTML = currentMatches.map((item, idx) => `
       <div class="ac-item ${isSingle ? 'single-match' : ''}" data-idx="${idx}">
-        <span>${esc(item)}</span>
-        ${isSingle ? '<span class="ac-hint-pill">Next →</span>' : ''}
+        <span class="ac-item-label">${esc(item)}</span>
+        <span class="ac-item-right">
+          ${isSingle ? '<span class="ac-hint-pill">Next →</span>' : ''}
+          <button type="button" class="ac-del-btn" data-del-idx="${idx}" title="Hapus dari daftar">✕</button>
+        </span>
       </div>
     `).join('');
     dropdown.classList.remove('hidden');
@@ -1111,12 +1223,11 @@ function setupSmartAutocomplete(inputId, dropdownId, getOptionsFn, onAfterPick) 
     if (typeof onAfterPick === 'function') onAfterPick(input.value);
   });
 
-  // Tangkap tombol Next (Tab) atau Enter pada keyboard ponsel/desktop
   input.addEventListener('keydown', (e) => {
     const isTabOrEnter = (e.key === 'Tab' && !e.shiftKey) || e.key === 'Enter' || e.keyCode === 9 || e.keyCode === 13;
     if (!isTabOrEnter) return;
 
-    const matches = getAutocompleteMatches(getOptionsFn(), input.value);
+    const matches = getAutocompleteMatches(getOptionsFn(), input.value, config.hideCategory);
     if (matches.length === 1) {
       e.preventDefault();
       selectValue(matches[0], true);
@@ -1130,7 +1241,6 @@ function setupSmartAutocomplete(inputId, dropdownId, getOptionsFn, onAfterPick) 
     }
   });
 
-  // Cadangan untuk keyboard Android yang langsung memindahkan fokus saat tombol Next ditekan tanpa keydown Tab
   input.addEventListener('blur', () => {
     setTimeout(() => {
       if (skipAutoFillOnce) {
@@ -1140,7 +1250,7 @@ function setupSmartAutocomplete(inputId, dropdownId, getOptionsFn, onAfterPick) 
       }
       const val = input.value.trim();
       if (val) {
-        const matches = getAutocompleteMatches(getOptionsFn(), val);
+        const matches = getAutocompleteMatches(getOptionsFn(), val, config.hideCategory);
         if (matches.length === 1) {
           input.value = matches[0];
         }
@@ -1150,26 +1260,36 @@ function setupSmartAutocomplete(inputId, dropdownId, getOptionsFn, onAfterPick) 
     }, 120);
   });
 
-  // Gunakan mousedown / touchstart agar pilihan langsung masuk sebelum input blur
-  dropdown.addEventListener('mousedown', (e) => {
-    const itemEl = e.target.closest('.ac-item');
-    if (!itemEl) return;
-    e.preventDefault();
-    const idx = parseInt(itemEl.dataset.idx, 10);
-    if (!isNaN(idx) && currentMatches[idx]) {
-      selectValue(currentMatches[idx], true);
+  function handleDropdownPress(e) {
+    const delBtn = e.target.closest('.ac-del-btn');
+    if (delBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const idx = parseInt(delBtn.dataset.delIdx, 10);
+      const valToDelete = currentMatches[idx];
+      if (!isNaN(idx) && valToDelete !== undefined) {
+        if (input.value.trim().toLowerCase() === String(valToDelete).trim().toLowerCase()) {
+          input.value = '';
+          if (typeof onAfterPick === 'function') onAfterPick('');
+        }
+        const ctx = typeof config.getTxType === 'function' ? config.getTxType() : currentSubTab;
+        deleteDropdownOption(config.category, valToDelete, ctx);
+        renderDropdown();
+      }
+      return;
     }
-  });
 
-  dropdown.addEventListener('touchstart', (e) => {
     const itemEl = e.target.closest('.ac-item');
     if (!itemEl) return;
     e.preventDefault();
     const idx = parseInt(itemEl.dataset.idx, 10);
-    if (!isNaN(idx) && currentMatches[idx]) {
+    if (!isNaN(idx) && currentMatches[idx] !== undefined) {
       selectValue(currentMatches[idx], true);
     }
-  }, { passive: false });
+  }
+
+  dropdown.addEventListener('mousedown', handleDropdownPress);
+  dropdown.addEventListener('touchstart', handleDropdownPress, { passive: false });
 }
 
 function getPriceLocalOptions(field) {
@@ -1184,6 +1304,13 @@ function getPriceLocalOptions(field) {
   }
 }
 
+function getSavedQtyOptions() {
+  const fromSaved = Array.isArray(state.savedQtys) ? state.savedQtys : [];
+  const fromTx = (state.transactions || []).map(t => t.qty).filter(v => v !== undefined && v !== null && v !== '');
+  const fromWh = (state.warehouseTxs || []).map(w => w.qty).filter(v => v !== undefined && v !== null && v !== '');
+  return [...fromSaved, ...fromTx, ...fromWh].map(v => String(v));
+}
+
 function initAllSmartAutocompletes() {
   // 1. Form Transaksi (Perikanan & Pertanian)
   setupSmartAutocomplete(
@@ -1193,7 +1320,8 @@ function initAllSmartAutocompletes() {
       ...((state.savedDescsByType && state.savedDescsByType[currentSubTab]) || []),
       ...(currentSubTab === 'modal' ? getPriceLocalOptions('item') : [])
     ],
-    () => tryAutoFillModalPrice(false)
+    () => tryAutoFillModalPrice(false),
+    { category: 'desc', hideCategory: 'desc', getTxType: () => currentSubTab }
   );
   setupSmartAutocomplete(
     'txSizeInput',
@@ -1202,12 +1330,22 @@ function initAllSmartAutocompletes() {
       ...(state.savedSizes || []),
       ...(currentSubTab === 'modal' ? getPriceLocalOptions('size') : [])
     ],
-    () => tryAutoFillModalPrice(false)
+    () => tryAutoFillModalPrice(false),
+    { category: 'size', hideCategory: 'size' }
+  );
+  setupSmartAutocomplete(
+    'txQty',
+    'acListTxQty',
+    getSavedQtyOptions,
+    () => calcTotal(),
+    { category: 'qty', hideCategory: 'qty' }
   );
   setupSmartAutocomplete(
     'txUnitInput',
     'acListTxUnit',
-    () => state.savedUnits || []
+    () => state.savedUnits || [],
+    null,
+    { category: 'unit', hideCategory: 'unit' }
   );
 
   // 2. Modal Edit Transaksi
@@ -1218,7 +1356,8 @@ function initAllSmartAutocompletes() {
       ...((state.savedDescsByType && state.savedDescsByType[editTxTypeContext]) || []),
       ...(editTxTypeContext === 'modal' ? getPriceLocalOptions('item') : [])
     ],
-    () => tryAutoFillModalPrice(true)
+    () => tryAutoFillModalPrice(true),
+    { category: 'desc', hideCategory: 'desc', getTxType: () => editTxTypeContext }
   );
   setupSmartAutocomplete(
     'editTxSizeInput',
@@ -1227,24 +1366,45 @@ function initAllSmartAutocompletes() {
       ...(state.savedSizes || []),
       ...(editTxTypeContext === 'modal' ? getPriceLocalOptions('size') : [])
     ],
-    () => tryAutoFillModalPrice(true)
+    () => tryAutoFillModalPrice(true),
+    { category: 'size', hideCategory: 'size' }
+  );
+  setupSmartAutocomplete(
+    'editTxQty',
+    'acListEditQty',
+    getSavedQtyOptions,
+    () => calcEditTotal(),
+    { category: 'qty', hideCategory: 'qty' }
   );
   setupSmartAutocomplete(
     'editTxUnitInput',
     'acListEditUnit',
-    () => state.savedUnits || []
+    () => state.savedUnits || [],
+    null,
+    { category: 'unit', hideCategory: 'unit' }
   );
 
   // 3. Form Gudang
   setupSmartAutocomplete(
     'whItem',
     'acListWhItem',
-    () => (state.warehouseTxs || []).map(w => w.item)
+    () => (state.warehouseTxs || []).map(w => w.item),
+    null,
+    { category: 'whItem', hideCategory: 'whItem' }
+  );
+  setupSmartAutocomplete(
+    'whQty',
+    'acListWhQty',
+    getSavedQtyOptions,
+    null,
+    { category: 'qty', hideCategory: 'qty' }
   );
   setupSmartAutocomplete(
     'whUnitInput',
     'acListWhUnit',
-    () => state.savedUnits || []
+    () => state.savedUnits || [],
+    null,
+    { category: 'unit', hideCategory: 'unit' }
   );
 }
 
@@ -1650,6 +1810,8 @@ function normalizeLoadedData(parsed) {
     panenList: (parsedTools && Array.isArray(parsedTools.panenList)) ? parsedTools.panenList : localTools.panenList
   };
 
+  const hiddenSrc = (parsed.hiddenSuggestions && typeof parsed.hiddenSuggestions === 'object') ? parsed.hiddenSuggestions : {};
+
   const clean = {
     managers: Array.isArray(parsed.managers) ? parsed.managers : [],
     transactions: txs,
@@ -1657,6 +1819,14 @@ function normalizeLoadedData(parsed) {
     savedUnits: Array.isArray(parsed.savedUnits) ? parsed.savedUnits : [],
     savedDescsByType: byType,
     savedSizes: Array.isArray(parsed.savedSizes) ? parsed.savedSizes : [],
+    savedQtys: Array.isArray(parsed.savedQtys) ? parsed.savedQtys : [],
+    hiddenSuggestions: {
+      desc: Array.isArray(hiddenSrc.desc) ? hiddenSrc.desc : [],
+      size: Array.isArray(hiddenSrc.size) ? hiddenSrc.size : [],
+      qty: Array.isArray(hiddenSrc.qty) ? hiddenSrc.qty : [],
+      unit: Array.isArray(hiddenSrc.unit) ? hiddenSrc.unit : [],
+      whItem: Array.isArray(hiddenSrc.whItem) ? hiddenSrc.whItem : []
+    },
     tools: cleanTools
   };
 
@@ -1673,7 +1843,7 @@ function normalizeLoadedData(parsed) {
   const seenUnits = new Set(clean.savedUnits.map(u => String(u).toLowerCase()));
   [...clean.transactions, ...clean.warehouseTxs].forEach(t => {
     const u = (t.unit || '').trim();
-    if (u && !seenUnits.has(u.toLowerCase())) {
+    if (u && !seenUnits.has(u.toLowerCase()) && !clean.hiddenSuggestions.unit.includes(u.toLowerCase())) {
       seenUnits.add(u.toLowerCase());
       clean.savedUnits.push(u);
     }
@@ -1682,9 +1852,18 @@ function normalizeLoadedData(parsed) {
   const seenSizes = new Set(clean.savedSizes.map(s => String(s).toLowerCase()));
   clean.transactions.forEach(t => {
     const s = (t.size || '').trim();
-    if (s && !seenSizes.has(s.toLowerCase())) {
+    if (s && !seenSizes.has(s.toLowerCase()) && !clean.hiddenSuggestions.size.includes(s.toLowerCase())) {
       seenSizes.add(s.toLowerCase());
       clean.savedSizes.push(s);
+    }
+  });
+
+  const seenQtys = new Set(clean.savedQtys.map(q => String(q).toLowerCase()));
+  [...clean.transactions, ...clean.warehouseTxs].forEach(t => {
+    const qStr = String(t.qty ?? '').trim();
+    if (qStr && !seenQtys.has(qStr.toLowerCase()) && !clean.hiddenSuggestions.qty.includes(qStr.toLowerCase())) {
+      seenQtys.add(qStr.toLowerCase());
+      clean.savedQtys.push(qStr);
     }
   });
 
@@ -1822,6 +2001,7 @@ function applyRestoredJsonString(jsonText) {
       (incoming.savedDescsByType[tp] || []).forEach(d => registerDescByType(tp, d));
     });
     incoming.savedSizes.forEach(s => registerSize(s));
+    (incoming.savedQtys || []).forEach(q => registerQty(q));
 
     if (!state.tools) state.tools = { bawonList: [], panenList: [] };
     if (incoming.tools) {
@@ -1962,11 +2142,12 @@ function formatShareCurrAndAmt(num, prefixNeg = false) {
   return { curr: 'Rp', amt: absStr };
 }
 
-// ================= JENIS ITEM, UKURAN & SATUAN OTOMATIS =================
+// ================= JENIS ITEM, UKURAN, JUMLAH & SATUAN OTOMATIS =================
 function registerDescByType(type, rawDesc) {
   const tp = (type === 'panen' || type === 'hutang') ? type : 'modal';
   const desc = (rawDesc || '').trim();
   if (!desc) return '';
+  unhideSuggestion('desc', desc);
   if (!state.savedDescsByType) state.savedDescsByType = { modal: [], panen: [], hutang: [] };
   if (!Array.isArray(state.savedDescsByType[tp])) state.savedDescsByType[tp] = [];
   const existing = state.savedDescsByType[tp].find(d => d.toLowerCase() === desc.toLowerCase());
@@ -1999,6 +2180,7 @@ function updateDescFieldLabels(type) {
 function registerSize(rawSize) {
   const sz = (rawSize || '').trim();
   if (!sz) return '';
+  unhideSuggestion('size', sz);
   if (!Array.isArray(state.savedSizes)) state.savedSizes = [];
   const existing = state.savedSizes.find(s => s.toLowerCase() === sz.toLowerCase());
   if (existing) return existing;
@@ -2006,9 +2188,20 @@ function registerSize(rawSize) {
   return sz;
 }
 
+function registerQty(rawQty) {
+  const qStr = String(rawQty ?? '').trim();
+  if (!qStr) return;
+  unhideSuggestion('qty', qStr);
+  if (!Array.isArray(state.savedQtys)) state.savedQtys = [];
+  if (!state.savedQtys.some(q => String(q).trim().toLowerCase() === qStr.toLowerCase())) {
+    state.savedQtys.push(qStr);
+  }
+}
+
 function registerUnit(rawUnit) {
   const unit = (rawUnit || '').trim();
   if (!unit) return '';
+  unhideSuggestion('unit', unit);
   if (!Array.isArray(state.savedUnits)) state.savedUnits = [];
   const existing = state.savedUnits.find(u => u.toLowerCase() === unit.toLowerCase());
   if (existing) return existing;
@@ -2377,6 +2570,7 @@ function saveTransaction(e) {
 
   const desc = registerDescByType(currentSubTab, rawDesc);
   const size = rawSize ? registerSize(rawSize) : '';
+  registerQty(qty);
   const unit = registerUnit(rawUnit);
 
   state.transactions.unshift({
@@ -2469,6 +2663,7 @@ function updateTransaction(e) {
   tx.date = document.getElementById('editTxDate').value;
   tx.desc = registerDescByType(tx.type, rawDesc);
   tx.size = rawSize ? registerSize(rawSize) : '';
+  registerQty(qty);
   tx.qty = qty;
   tx.unit = registerUnit(rawUnit);
   tx.price = price;
@@ -2659,6 +2854,8 @@ function saveWarehouseTx(e) {
     return;
   }
 
+  unhideSuggestion('whItem', item);
+  registerQty(qty);
   const unit = registerUnit(rawUnit);
 
   state.warehouseTxs.unshift({

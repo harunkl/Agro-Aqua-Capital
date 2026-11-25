@@ -99,6 +99,35 @@
   }
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14); }
 
+  .search-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .search-input-wrap input {
+    padding-right: 36px;
+  }
+  .search-clear-btn {
+    position: absolute;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: none;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .search-clear-btn:active {
+    background: #cbd5e1;
+  }
+
   .stepper-group {
     display: flex; align-items: stretch; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: #fff;
   }
@@ -146,7 +175,6 @@
   }
   .temp-stats-line { font-size: 12px; color: var(--text); line-height: 1.5; }
 
-  /* SCAN OCR: THUMBNAIL & HASIL SCAN BERDAMPINGAN SAMA BESAR (KIRI & KANAN) */
   .scan-source-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .scan-source-btn {
     border: 1.5px dashed var(--primary); background: var(--primary-light); color: var(--primary-dark);
@@ -233,7 +261,6 @@
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
 
-  /* MODAL CROP UKURAN PENUH */
   .crop-modal-bg {
     position: fixed; inset: 0; background: #020617;
     z-index: 80; display: none; flex-direction: column;
@@ -683,11 +710,17 @@
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title">Daftar Harga Tersimpan (Lokal)</div>
-          <button type="button" class="btn btn-danger btn-sm" onclick="clearAllPriceList()">🗑️ Hapus Semua</button>
+          <div class="card-title">Daftar Harga</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <input type="file" id="priceImportFileInput" accept=".json,application/json" class="hidden" onchange="handlePriceImportFile(event)">
+            <button type="button" class="btn btn-json btn-sm" onclick="exportPriceLocalJSON()">⬆️ Ekspor JSON</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('priceImportFileInput').click()">⬇️ Impor JSON</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="clearAllPriceList()">🗑️ Hapus</button>
+          </div>
         </div>
-        <div style="margin-bottom:10px;">
+        <div class="search-input-wrap">
           <input type="text" id="priceSearchInput" placeholder="Cari jenis item atau ukuran..." oninput="renderPriceTable()">
+          <button type="button" class="search-clear-btn" onclick="clearPriceSearch()" title="Hapus pencarian">✕</button>
         </div>
         <div class="table-wrap">
           <table class="tool-table">
@@ -1054,17 +1087,17 @@ async function pushToServer(isManual = false) {
     if (isManual) setModalStatus('📴 Anda sedang offline. Data sudah tersimpan di HP dan akan otomatis terkirim saat online.', '#d97706');
     return;
   }
-  if (!authSession) return;
+  if (!authSession || !authSession.idToken) return;
 
   setCloudBadge('⏳ Mengunggah...', 'rgba(245,158,11,0.55)');
   if (isManual) setModalStatus('⏳ Mengunggah data ke Google Drive...', '#1d4ed8');
 
   try {
-    const unifiedState = getFullUnifiedState();
+    const payloadState = getFullUnifiedState();
     const response = await fetch(APPS_SCRIPT_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'push', idToken: authSession.idToken, state: unifiedState })
+      body: JSON.stringify({ action: 'push', idToken: authSession.idToken, state: payloadState })
     });
     const res = await response.json();
 
@@ -1079,27 +1112,14 @@ async function pushToServer(isManual = false) {
         authSession.cloudNeedsReauth = false;
         saveAuthSession(authSession);
       }
-      if (res.cleanedData) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(res.cleanedData));
-        if (res.cleanedData.tools) {
-          toolsState = {
-            bawonList: Array.isArray(res.cleanedData.tools.bawonList) ? res.cleanedData.tools.bawonList : toolsState.bawonList,
-            panenList: Array.isArray(res.cleanedData.tools.panenList) ? res.cleanedData.tools.panenList : toolsState.panenList
-          };
-          localStorage.setItem(TOOLS_STORAGE_KEY, JSON.stringify(toolsState));
-          renderBawonTable();
-          renderPanenTable();
-        }
-      }
       setCloudBadge('☁️ Tersinkron', 'rgba(16,185,129,0.55)');
       if (isManual) {
-        setModalStatus('✅ Tersimpan ke Google Drive & Sheets (' + res.lastSync + ')', '#047857');
-        alert('Data Tool & Utama berhasil disinkronkan ke Google Drive & Sheets!');
+        setModalStatus('✅ Tersimpan ke Google Drive & Sheets (' + (res.lastSync || 'terbaru') + ')', '#047857');
+        alert('Data berhasil disinkronkan ke Google Drive & Sheets!');
       }
     } else {
       setCloudBadge('⚠️ Antre Sync', 'rgba(220,38,38,0.55)');
-      const msg = res ? res.message : 'Gagal menyimpan data.';
-      if (isManual) setModalStatus('❌ ' + msg, '#dc2626');
+      if (isManual) setModalStatus('❌ ' + (res ? res.message : 'Gagal menyimpan data.'), '#dc2626');
     }
   } catch (err) {
     setCloudBadge('⚠️ Gagal Sync', 'rgba(220,38,38,0.55)');
@@ -1110,10 +1130,10 @@ async function pushToServer(isManual = false) {
 async function pullFromServer(isManual = false) {
   if (!navigator.onLine) {
     setCloudBadge('📴 Mode Offline', 'rgba(220,38,38,0.55)');
-    if (isManual) setModalStatus('📴 Tidak ada koneksi internet. Aplikasi berjalan di mode offline.', '#dc2626');
+    if (isManual) setModalStatus('📴 Tidak ada koneksi internet.', '#dc2626');
     return;
   }
-  if (!authSession) return;
+  if (!authSession || !authSession.idToken) return;
 
   setCloudBadge('⏳ Memuat Cloud...', 'rgba(15,23,42,0.5)');
   if (isManual) setModalStatus('⏳ Mengambil data terbaru dari Google Drive...', '#1d4ed8');
@@ -1137,30 +1157,22 @@ async function pullFromServer(isManual = false) {
         saveAuthSession(authSession);
       }
       const raw = res.payload.data ? res.payload.data : res.payload;
-      const incomingTools = (raw && raw.tools && typeof raw.tools === 'object') ? raw.tools : null;
-      if (incomingTools) {
-        toolsState = {
-          bawonList: Array.isArray(incomingTools.bawonList) ? incomingTools.bawonList : [],
-          panenList: Array.isArray(incomingTools.panenList) ? incomingTools.panenList : []
-        };
-      } else {
-        raw.tools = toolsState;
-      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(raw));
-      localStorage.setItem(TOOLS_STORAGE_KEY, JSON.stringify(toolsState));
+      if (raw && raw.tools && typeof raw.tools === 'object') {
+        toolsState.bawonList = Array.isArray(raw.tools.bawonList) ? raw.tools.bawonList : [];
+        toolsState.panenList = Array.isArray(raw.tools.panenList) ? raw.tools.panenList : [];
+        localStorage.setItem(TOOLS_STORAGE_KEY, JSON.stringify(toolsState));
+      }
       renderBawonTable();
-      renderPanenTable();
+      renderPanenToolTable();
       setCloudBadge('☁️ Tersinkron', 'rgba(16,185,129,0.55)');
       if (isManual) {
         setModalStatus('✅ Data berhasil dimuat (Sync: ' + (res.lastSync || 'terbaru') + ')', '#047857');
         alert('Data berhasil dimuat dari Google Drive!');
       }
-    } else if (res && res.status === 'empty') {
+    } else {
       setCloudBadge('☁️ Cloud Siap', 'rgba(15,23,42,0.5)');
       if (isManual) setModalStatus('Belum ada data di Google Drive.', '#64748b');
-    } else {
-      setCloudBadge('⚠️ Gagal Muat', 'rgba(220,38,38,0.55)');
-      if (isManual) setModalStatus('❌ ' + (res ? res.message : 'Gagal memuat data.'), '#dc2626');
     }
   } catch (err) {
     setCloudBadge('📴 Offline / Gangguan', 'rgba(220,38,38,0.55)');
@@ -1182,45 +1194,44 @@ window.addEventListener('offline', () => {
   setCloudBadge(hasPending ? '📴 Offline (Antre Sync)' : '📴 Mode Offline', 'rgba(220,38,38,0.55)');
 });
 
-// ================= UTILITAS FORMAT =================
+// ================= FORMATTING & UTILITAS =================
 function todayISO() {
   const d = new Date();
   const tzOffset = d.getTimezoneOffset() * 60000;
   return new Date(d.getTime() - tzOffset).toISOString().slice(0, 10);
 }
 
-function rp(num) {
-  const val = Math.round(num || 0);
+function formatNum(num) {
+  const val = Number(num || 0);
+  if (Math.abs(val - Math.round(val)) < 1e-9) {
+    return Math.round(val).toLocaleString('id-ID');
+  }
+  return val.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+}
+
+function formatWholeNum(num) {
+  return Math.round(Number(num || 0)).toLocaleString('id-ID');
+}
+
+function formatRp(num) {
+  const val = Math.round(Number(num || 0));
   return (val < 0 ? '-Rp ' : 'Rp ') + Math.abs(val).toLocaleString('id-ID');
 }
 
-function fmtNum(n) {
-  const num = Number(n) || 0;
-  return num.toLocaleString('id-ID', { maximumFractionDigits: 2 });
-}
-
-function fmtInt(n) {
-  return Math.round(Number(n) || 0).toLocaleString('id-ID');
-}
-
-function parseDecimalInput(rawVal) {
-  const cleaned = String(rawVal || '').trim().replace(/,/g, '.');
-  return parseFloat(cleaned);
-}
-
-function formatWeightExpression(weights) {
-  if (!Array.isArray(weights) || weights.length === 0) return '';
-  return weights.map((w, idx) => {
-    const val = Number(w) || 0;
-    if (idx === 0) return fmtNum(val);
-    return val < 0 ? `- ${fmtNum(Math.abs(val))}` : `+ ${fmtNum(val)}`;
-  }).join(' ');
-}
-
 function esc(str) {
-  return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  return String(str || '').replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
 }
 
+function parseWeightInput(rawVal) {
+  const cleaned = String(rawVal || '').trim().replace(',', '.');
+  if (!cleaned) return NaN;
+  const num = parseFloat(cleaned);
+  return isFinite(num) ? num : NaN;
+}
+
+// ================= SUB-TAB NAVIGATION =================
 function switchToolSubTab(tab) {
   currentToolSubTab = tab;
   document.getElementById('tabToolBawon').classList.toggle('active', tab === 'bawon');
@@ -1233,57 +1244,24 @@ function switchToolSubTab(tab) {
   document.getElementById('toolScanSection').classList.toggle('hidden', tab !== 'scan');
   document.getElementById('toolPriceSection').classList.toggle('hidden', tab !== 'price');
 
-  if (tab === 'bawon') {
-    renderTempBawonWeights();
-    renderBawonTable();
-  } else if (tab === 'panen') {
-    renderTempPanenWeights();
-    renderPanenTable();
-  } else if (tab === 'scan') {
+  if (tab === 'bawon') renderBawonTable();
+  if (tab === 'panen') renderPanenToolTable();
+  if (tab === 'scan') {
     recalculateScanFromTextarea();
-    renderScanTable();
-  } else {
-    renderPriceSuggestions();
+    renderScanToolTable();
+  }
+  if (tab === 'price') {
+    refreshPriceDatalists();
     renderPriceTable();
   }
 }
 
-// ================= ALAT 1: BAWON =================
-// Perhitungan dasar kotor, bersih, bawon sama; bawon & bersih bilangan bulat; nilai = (bawon - ambil) * harga
-function computeBawonMetrics(row) {
-  const kotor = Number(row.kotor) || 0;
-  const bagian = Number(row.bagian) || 1;
-  const harga = Number(row.harga) || 0;
-  const rawBawon = row.bawon !== undefined && row.bawon !== null
-    ? Number(row.bawon)
-    : (bagian !== 0 ? kotor / bagian : 0);
-  const bawonBulat = Math.round(rawBawon);
-  const rawBersih = row.bersih !== undefined && row.bersih !== null
-    ? Number(row.bersih)
-    : (kotor - rawBawon);
-  const bersihBulat = Math.round(rawBersih);
-
-  const hasAmbil = row.ambil !== undefined && row.ambil !== null && String(row.ambil).trim() !== '';
-  const ambilVal = hasAmbil ? (parseDecimalInput(row.ambil) || 0) : 0;
-  const dasarNilai = hasAmbil ? (bawonBulat - ambilVal) : bawonBulat;
-  const nilai = dasarNilai * harga;
-
-  return {
-    kotor,
-    bersihBulat,
-    bawonBulat,
-    hasAmbil,
-    ambilRaw: hasAmbil ? String(row.ambil) : '',
-    ambilVal,
-    harga,
-    nilai
-  };
-}
-
+// ================= SUB-MENU 1: BAWON =================
 function adjustBawonBagian(delta) {
   const inp = document.getElementById('bawonBagian');
-  const cur = parseFloat(inp.value) || 0;
-  inp.value = Math.max(1, cur + delta);
+  const cur = parseInt(inp.value, 10) || 7;
+  const next = Math.max(1, cur + delta);
+  inp.value = next;
   renderTempBawonWeights();
 }
 
@@ -1296,8 +1274,9 @@ function handleBawonWeightKey(e) {
 
 function addTempBawonWeight() {
   const inp = document.getElementById('bawonScaleInput');
-  const val = parseDecimalInput(inp.value);
-  if (isNaN(val) || val <= 0) {
+  const val = parseWeightInput(inp.value);
+  if (isNaN(val) || val === 0) {
+    inp.value = '';
     inp.focus();
     return;
   }
@@ -1317,121 +1296,124 @@ function clearTempBawonWeights() {
   renderTempBawonWeights();
 }
 
+function computeBawonMetrics(weights, bagian) {
+  const kotor = (weights || []).reduce((s, w) => s + (Number(w) || 0), 0);
+  const bersih = kotor * 0.96;
+  const div = Math.max(1, parseInt(bagian, 10) || 7);
+  const bawon = Math.round(bersih / div);
+  return { kotor, bersih, bawon };
+}
+
+function computeBawonNilai(bawon, ambil, harga) {
+  const b = Math.round(Number(bawon) || 0);
+  const a = Number(ambil) || 0;
+  const h = Number(harga) || 0;
+  const effectiveQty = (ambil !== '' && ambil !== null && ambil !== undefined && !isNaN(parseFloat(ambil)))
+    ? (b - a)
+    : b;
+  return Math.round(effectiveQty * h);
+}
+
 function renderTempBawonWeights() {
   const wrap = document.getElementById('bawonTempWrap');
   const chipsEl = document.getElementById('bawonTempChips');
   const statsEl = document.getElementById('bawonTempStats');
-
-  if (tempBawonWeights.length === 0) {
+  if (!tempBawonWeights.length) {
     wrap.classList.add('hidden');
+    chipsEl.innerHTML = '';
+    statsEl.innerHTML = '';
     return;
   }
-
   wrap.classList.remove('hidden');
-  const kotor = tempBawonWeights.reduce((s, v) => s + v, 0);
-  const bagian = Math.max(1, parseFloat(document.getElementById('bawonBagian').value) || 1);
-  const harga = parseFloat(document.getElementById('bawonHarga').value) || 0;
-  const bawonBulat = Math.round(kotor / bagian);
-  const bersihBulat = Math.round(kotor - (kotor / bagian));
-  const nilai = bawonBulat * harga;
-
-  chipsEl.innerHTML = tempBawonWeights.map((w, i) => `
-    <span class="weight-chip" onclick="removeTempBawonWeight(${i})">${fmtNum(w)} ✕</span>
+  chipsEl.innerHTML = tempBawonWeights.map((w, idx) => `
+    <span class="weight-chip ${w < 0 ? 'neg' : ''}" onclick="removeTempBawonWeight(${idx})">
+      ${w > 0 ? '+' : ''}${formatNum(w)} ✕
+    </span>
   `).join('');
 
+  const bagian = parseInt(document.getElementById('bawonBagian').value, 10) || 7;
+  const harga = parseFloat(document.getElementById('bawonHarga').value) || 0;
+  const m = computeBawonMetrics(tempBawonWeights, bagian);
+  const estNilai = computeBawonNilai(m.bawon, '', harga);
+
   statsEl.innerHTML = `
-    <div>Timbangan: <b>${tempBawonWeights.length}x</b> • Kotor: <b>${fmtNum(kotor)}</b></div>
-    <div>Bersih: <b>${fmtInt(bersihBulat)}</b> • Bawon (÷${fmtNum(bagian)}): <b>${fmtInt(bawonBulat)}</b> • Nilai: <b>${rp(nilai)}</b></div>
+    <div>Kotor: <b>${formatNum(m.kotor)}</b> • Bersih (×0,96): <b>${formatNum(m.bersih)}</b></div>
+    <div>Bawon (÷${bagian}): <b style="color:var(--primary-dark);">${formatWholeNum(m.bawon)}</b>${harga > 0 ? ` • Est. Nilai: <b>${formatRp(estNilai)}</b>` : ''}</div>
   `;
 }
 
 function saveBawonEntry() {
-  const nama = (document.getElementById('bawonNama').value || '').trim();
-  const bagian = parseFloat(document.getElementById('bawonBagian').value) || 0;
+  const namaInp = document.getElementById('bawonNama');
+  const nama = namaInp.value.trim();
+  const bagian = Math.max(1, parseInt(document.getElementById('bawonBagian').value, 10) || 7);
   const harga = parseFloat(document.getElementById('bawonHarga').value) || 0;
 
-  const pendingVal = parseDecimalInput(document.getElementById('bawonScaleInput').value);
-  if (!isNaN(pendingVal) && pendingVal > 0) {
+  const scaleInp = document.getElementById('bawonScaleInput');
+  const pendingVal = parseWeightInput(scaleInp.value);
+  if (!isNaN(pendingVal) && pendingVal !== 0) {
     tempBawonWeights.push(pendingVal);
-    document.getElementById('bawonScaleInput').value = '';
+    scaleInp.value = '';
   }
 
   if (!nama) {
     alert('Silakan isi Nama terlebih dahulu.');
-    document.getElementById('bawonNama').focus();
+    namaInp.focus();
     return;
   }
-  if (bagian <= 0) {
-    alert('Nilai Bagian harus lebih dari 0.');
-    return;
-  }
-  if (tempBawonWeights.length === 0) {
-    alert('Masukkan minimal 1 nilai timbangan (tekan Enter setelah mengetik angka).');
-    document.getElementById('bawonScaleInput').focus();
+  if (!tempBawonWeights.length) {
+    alert('Silakan masukkan minimal satu angka timbangan terlebih dahulu.');
+    scaleInp.focus();
     return;
   }
 
-  const kotor = tempBawonWeights.reduce((s, v) => s + v, 0);
-  const rawBawon = kotor / bagian;
-  const bawonBulat = Math.round(rawBawon);
-  const bersihBulat = Math.round(kotor - rawBawon);
-  const nilai = bawonBulat * harga;
-
+  const m = computeBawonMetrics(tempBawonWeights, bagian);
   toolsState.bawonList.push({
-    id: 'bw_' + Date.now(),
+    id: 'bw_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     nama,
     bagian,
     harga,
-    weights: [...tempBawonWeights],
-    kotor,
-    bersih: bersihBulat,
-    bawon: bawonBulat,
     ambil: '',
-    nilai
+    weights: [...tempBawonWeights],
+    kotor: m.kotor,
+    bersih: m.bersih,
+    bawon: m.bawon
   });
 
-  saveToolsState(true);
   tempBawonWeights = [];
-  document.getElementById('bawonNama').value = '';
-  document.getElementById('bawonScaleInput').value = '';
+  namaInp.value = '';
   renderTempBawonWeights();
+  saveToolsState(true);
   renderBawonTable();
+  namaInp.focus();
 }
 
 function updateBawonAmbil(id, rawVal) {
-  const row = toolsState.bawonList.find(r => r.id === id);
-  if (!row) return;
-  row.ambil = String(rawVal ?? '').trim();
-  const c = computeBawonMetrics(row);
-  row.bawon = c.bawonBulat;
-  row.bersih = c.bersihBulat;
-  row.nilai = c.nilai;
+  const item = toolsState.bawonList.find(x => x.id === id);
+  if (!item) return;
+  const trimmed = String(rawVal || '').trim();
+  item.ambil = trimmed === '' ? '' : (parseFloat(trimmed.replace(',', '.')) || 0);
   saveToolsState(true);
   renderBawonTable();
 }
 
 function toggleBawonDetail(id) {
-  if (expandedBawonIds.has(id)) {
-    expandedBawonIds.delete(id);
-  } else {
-    expandedBawonIds.add(id);
-  }
+  if (expandedBawonIds.has(id)) expandedBawonIds.delete(id);
+  else expandedBawonIds.add(id);
   renderBawonTable();
 }
 
-function deleteBawonRow(id) {
-  if (!confirm('Hapus baris data bawon ini?')) return;
-  toolsState.bawonList = toolsState.bawonList.filter(r => r.id !== id);
+function deleteBawonEntry(id) {
   expandedBawonIds.delete(id);
+  toolsState.bawonList = toolsState.bawonList.filter(x => x.id !== id);
   saveToolsState(true);
   renderBawonTable();
 }
 
 function clearAllBawon() {
-  if (toolsState.bawonList.length === 0) return;
-  if (!confirm('Hapus seluruh daftar perhitungan Bawon?')) return;
-  toolsState.bawonList = [];
+  if (!toolsState.bawonList.length) return;
+  if (!confirm('Hapus seluruh data pada Tabel Rekap Hasil Bawon?')) return;
   expandedBawonIds.clear();
+  toolsState.bawonList = [];
   saveToolsState(true);
   renderBawonTable();
 }
@@ -1441,53 +1423,66 @@ function renderBawonTable() {
   const tfoot = document.getElementById('bawonTableFoot');
   const list = toolsState.bawonList || [];
 
-  if (list.length === 0) {
+  if (!list.length) {
     tbody.innerHTML = `<tr><td colspan="7" class="empty">Belum ada data bawon tersimpan.</td></tr>`;
     tfoot.innerHTML = '';
     return;
   }
 
-  let sumKotor = 0, sumBersih = 0, sumBawon = 0, sumAmbil = 0, sumNilai = 0;
+  let totKotor = 0;
+  let totBersih = 0;
+  let totBawon = 0;
+  let totAmbil = 0;
+  let totNilai = 0;
 
-  tbody.innerHTML = list.map(r => {
-    const c = computeBawonMetrics(r);
-    sumKotor += c.kotor;
-    sumBersih += c.bersihBulat;
-    sumBawon += c.bawonBulat;
-    sumAmbil += c.ambilVal;
-    sumNilai += c.nilai;
+  tbody.innerHTML = list.map(item => {
+    const div = Math.max(1, parseInt(item.bagian, 10) || 7);
+    const m = computeBawonMetrics(item.weights || [], div);
+    const kotor = item.weights && item.weights.length ? m.kotor : (Number(item.kotor) || 0);
+    const bersih = item.weights && item.weights.length ? m.bersih : (Number(item.bersih) || 0);
+    const bawon = item.weights && item.weights.length ? m.bawon : Math.round(Number(item.bawon) || 0);
+    const ambilRaw = (item.ambil !== undefined && item.ambil !== null) ? item.ambil : '';
+    const ambilNum = ambilRaw === '' ? 0 : (Number(ambilRaw) || 0);
+    const harga = Number(item.harga) || 0;
+    const nilai = computeBawonNilai(bawon, ambilRaw, harga);
 
-    const weightsArr = Array.isArray(r.weights) ? r.weights : [];
-    const isExpanded = expandedBawonIds.has(r.id);
-    const detailExpr = weightsArr.length > 0 ? formatWeightExpression(weightsArr) : fmtNum(c.kotor);
+    totKotor += kotor;
+    totBersih += bersih;
+    totBawon += bawon;
+    totAmbil += ambilNum;
+    totNilai += nilai;
+
+    const isExpanded = expandedBawonIds.has(item.id);
+    const weightsText = (item.weights && item.weights.length)
+      ? item.weights.map(w => (w < 0 ? `(${formatNum(w)})` : formatNum(w))).join(' + ')
+      : formatNum(kotor);
 
     return `
       <tr>
         <td>
-          <div style="font-weight:700;">${esc(r.nama)}</div>
-          <button type="button" class="toggle-detail-btn" onclick="toggleBawonDetail('${r.id}')">
-            Rincian (${weightsArr.length || 1}x) ${isExpanded ? '▴' : '▾'}
-          </button>
-          <div class="kotor-detail-box ${isExpanded ? '' : 'hidden'}">
-            ${detailExpr}
-          </div>
+          <div style="font-weight:800;">${esc(item.nama)}</div>
+          <div style="font-size:10.5px; color:var(--muted);">÷${div} • ${formatRp(harga)}</div>
         </td>
-        <td class="num-col">${fmtNum(c.kotor)}</td>
-        <td class="num-col" style="color:#059669; font-weight:700;">${fmtInt(c.bersihBulat)}</td>
-        <td class="num-col" style="color:#0284c7; font-weight:800;">${fmtInt(c.bawonBulat)}</td>
+        <td class="num-col">
+          <div style="font-weight:700;">${formatNum(kotor)}</div>
+          <button type="button" class="toggle-detail-btn" onclick="toggleBawonDetail('${item.id}')">${isExpanded ? 'Tutup' : 'Rincian'}</button>
+          ${isExpanded ? `<div class="kotor-detail-box" style="text-align:left;">${esc(weightsText)}</div>` : ''}
+        </td>
+        <td class="num-col" style="font-weight:700;">${formatNum(bersih)}</td>
+        <td class="num-col" style="font-weight:800; color:var(--primary-dark);">${formatWholeNum(bawon)}</td>
         <td class="ambil-col">
           <input
             type="number"
             step="any"
             class="ambil-row-input"
-            value="${esc(c.ambilRaw)}"
+            value="${ambilRaw === '' ? '' : esc(String(ambilRaw))}"
             placeholder="0"
-            onchange="updateBawonAmbil('${r.id}', this.value)"
-          >
+            onchange="updateBawonAmbil('${item.id}', this.value)"
+            onkeydown="if(event.key==='Enter'){this.blur();}">
         </td>
-        <td class="num-col" style="font-weight:800;">${rp(c.nilai)}</td>
+        <td class="num-col" style="font-weight:800; color:#059669;">${formatRp(nilai)}</td>
         <td style="text-align:center;">
-          <button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px;" onclick="deleteBawonRow('${r.id}')">✕</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="deleteBawonEntry('${item.id}')" title="Hapus">✕</button>
         </td>
       </tr>
     `;
@@ -1496,17 +1491,17 @@ function renderBawonTable() {
   tfoot.innerHTML = `
     <tr>
       <td>TOTAL (${list.length})</td>
-      <td class="num-col">${fmtNum(sumKotor)}</td>
-      <td class="num-col">${fmtInt(sumBersih)}</td>
-      <td class="num-col">${fmtInt(sumBawon)}</td>
-      <td class="ambil-col" style="text-align:center;">${fmtNum(sumAmbil)}</td>
-      <td class="num-col">${rp(sumNilai)}</td>
+      <td class="num-col">${formatNum(totKotor)}</td>
+      <td class="num-col">${formatNum(totBersih)}</td>
+      <td class="num-col">${formatWholeNum(totBawon)}</td>
+      <td class="ambil-col">${formatNum(totAmbil)}</td>
+      <td class="num-col">${formatRp(totNilai)}</td>
       <td></td>
     </tr>
   `;
 }
 
-// ================= ALAT 2: PANEN =================
+// ================= SUB-MENU 2: PANEN =================
 function handlePanenWeightKey(e) {
   if (e.key === 'Enter' || e.keyCode === 13) {
     e.preventDefault();
@@ -1516,8 +1511,9 @@ function handlePanenWeightKey(e) {
 
 function addTempPanenWeight() {
   const inp = document.getElementById('panenScaleInput');
-  const val = parseDecimalInput(inp.value);
+  const val = parseWeightInput(inp.value);
   if (isNaN(val) || val === 0) {
+    inp.value = '';
     inp.focus();
     return;
   }
@@ -1541,96 +1537,97 @@ function renderTempPanenWeights() {
   const wrap = document.getElementById('panenTempWrap');
   const chipsEl = document.getElementById('panenTempChips');
   const statsEl = document.getElementById('panenTempStats');
-
-  if (tempPanenWeights.length === 0) {
+  if (!tempPanenWeights.length) {
     wrap.classList.add('hidden');
+    chipsEl.innerHTML = '';
+    statsEl.innerHTML = '';
     return;
   }
-
   wrap.classList.remove('hidden');
-  const totalBerat = tempPanenWeights.reduce((s, v) => s + v, 0);
-
-  chipsEl.innerHTML = tempPanenWeights.map((w, i) => `
-    <span class="weight-chip ${w < 0 ? 'neg' : ''}" onclick="removeTempPanenWeight(${i})">${fmtNum(w)} ✕</span>
+  chipsEl.innerHTML = tempPanenWeights.map((w, idx) => `
+    <span class="weight-chip ${w < 0 ? 'neg' : ''}" onclick="removeTempPanenWeight(${idx})">
+      ${w > 0 ? '+' : ''}${formatNum(w)} ✕
+    </span>
   `).join('');
 
-  statsEl.innerHTML = `
-    <div>Input Timbangan: <b>${tempPanenWeights.length}x</b> • Total Berat Bersih: <b>${fmtNum(totalBerat)}</b></div>
-  `;
+  const total = tempPanenWeights.reduce((s, w) => s + w, 0);
+  statsEl.innerHTML = `Jumlah data: <b>${tempPanenWeights.length}</b> • Total Berat Sementara: <b style="color:var(--primary-dark);">${formatNum(total)}</b>`;
 }
 
 function savePanenToolEntry() {
-  const ket = (document.getElementById('panenToolKet').value || '').trim() || 'Panen';
-
-  const pendingVal = parseDecimalInput(document.getElementById('panenScaleInput').value);
+  const ketInp = document.getElementById('panenToolKet');
+  const ket = ketInp.value.trim() || 'Timbangan Panen';
+  const scaleInp = document.getElementById('panenScaleInput');
+  const pendingVal = parseWeightInput(scaleInp.value);
   if (!isNaN(pendingVal) && pendingVal !== 0) {
     tempPanenWeights.push(pendingVal);
-    document.getElementById('panenScaleInput').value = '';
+    scaleInp.value = '';
   }
 
-  if (tempPanenWeights.length === 0) {
-    alert('Masukkan minimal 1 nilai timbangan (tekan Enter setelah mengetik angka).');
-    document.getElementById('panenScaleInput').focus();
+  if (!tempPanenWeights.length) {
+    alert('Silakan masukkan minimal satu angka timbangan terlebih dahulu.');
+    scaleInp.focus();
     return;
   }
 
-  const totalBerat = tempPanenWeights.reduce((s, v) => s + v, 0);
-
+  const total = tempPanenWeights.reduce((s, w) => s + w, 0);
   toolsState.panenList.push({
-    id: 'pn_' + Date.now(),
-    ket,
+    id: 'pn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    keterangan: ket,
     weights: [...tempPanenWeights],
-    totalBerat
+    total
   });
 
-  saveToolsState(true);
   tempPanenWeights = [];
-  document.getElementById('panenToolKet').value = '';
-  document.getElementById('panenScaleInput').value = '';
+  ketInp.value = '';
   renderTempPanenWeights();
-  renderPanenTable();
+  saveToolsState(true);
+  renderPanenToolTable();
+  ketInp.focus();
 }
 
-function deletePanenToolRow(id) {
-  if (!confirm('Hapus baris data panen ini?')) return;
-  toolsState.panenList = toolsState.panenList.filter(r => r.id !== id);
+function deletePanenToolEntry(id) {
+  toolsState.panenList = toolsState.panenList.filter(x => x.id !== id);
   saveToolsState(true);
-  renderPanenTable();
+  renderPanenToolTable();
 }
 
 function clearAllPanenTool() {
-  if (toolsState.panenList.length === 0) return;
-  if (!confirm('Hapus seluruh daftar timbangan Panen?')) return;
+  if (!toolsState.panenList.length) return;
+  if (!confirm('Hapus seluruh data pada Tabel Rekap Timbangan Panen?')) return;
   toolsState.panenList = [];
   saveToolsState(true);
-  renderPanenTable();
+  renderPanenToolTable();
 }
 
-function renderPanenTable() {
+function renderPanenToolTable() {
   const tbody = document.getElementById('panenTableBody');
   const tfoot = document.getElementById('panenTableFoot');
   const list = toolsState.panenList || [];
 
-  if (list.length === 0) {
+  if (!list.length) {
     tbody.innerHTML = `<tr><td colspan="4" class="empty">Belum ada data timbangan panen tersimpan.</td></tr>`;
     tfoot.innerHTML = '';
     return;
   }
 
-  let sumBerat = 0;
+  let grandTotal = 0;
+  tbody.innerHTML = list.map(item => {
+    const total = (item.weights && item.weights.length)
+      ? item.weights.reduce((s, w) => s + (Number(w) || 0), 0)
+      : (Number(item.total) || 0);
+    grandTotal += total;
+    const detailStr = (item.weights && item.weights.length)
+      ? item.weights.map(w => (w < 0 ? `(${formatNum(w)})` : formatNum(w))).join(' + ')
+      : formatNum(total);
 
-  tbody.innerHTML = list.map(r => {
-    sumBerat += Number(r.totalBerat) || 0;
-    const detailStr = Array.isArray(r.weights) && r.weights.length > 0
-      ? formatWeightExpression(r.weights)
-      : fmtNum(r.totalBerat);
     return `
       <tr>
-        <td style="font-weight:700;">${esc(r.ket)}</td>
-        <td><div class="weight-detail-list">${detailStr}</div></td>
-        <td class="num-col" style="font-weight:800; color:${r.totalBerat < 0 ? '#dc2626' : '#059669'};">${fmtNum(r.totalBerat)}</td>
+        <td style="font-weight:700;">${esc(item.keterangan)}</td>
+        <td><div class="weight-detail-list">${esc(detailStr)}</div></td>
+        <td class="num-col" style="font-weight:800; color:var(--primary-dark);">${formatNum(total)}</td>
         <td style="text-align:center;">
-          <button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px;" onclick="deletePanenToolRow('${r.id}')">✕</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="deletePanenToolEntry('${item.id}')" title="Hapus">✕</button>
         </td>
       </tr>
     `;
@@ -1638,90 +1635,136 @@ function renderPanenTable() {
 
   tfoot.innerHTML = `
     <tr>
-      <td>TOTAL (${list.length})</td>
-      <td></td>
-      <td class="num-col">${fmtNum(sumBerat)}</td>
+      <td colspan="2">TOTAL KESELURUHAN (${list.length} catatan)</td>
+      <td class="num-col">${formatNum(grandTotal)}</td>
       <td></td>
     </tr>
   `;
 }
 
-// ================= ALAT 3: SCAN ANGKA (MISTRAL AI) =================
-let cropRect = { x: 0.15, y: 0.1, w: 0.7, h: 0.8 };
-let cropDragState = null;
-
-function cekMistralValid() {
-  return Boolean(MISTRAL_API_KEY && MISTRAL_API_KEY.trim().length > 15 && !MISTRAL_API_KEY.includes('TEMPEL_API_KEY'));
-}
-
-function setScanStatusMessage(msg) {
+// ================= SUB-MENU 3: SCAN ANGKA (MISTRAL AI + CROP) =================
+function setScanStatus(msg, show = true) {
   const wrap = document.getElementById('scanStatusWrap');
   const lbl = document.getElementById('scanStatusLabel');
   if (!wrap || !lbl) return;
-  wrap.classList.remove('hidden');
   lbl.textContent = msg;
+  wrap.classList.toggle('hidden', !show);
 }
 
-function syncScanSideBySideLayout() {
-  const container = document.getElementById('scanSideBySide');
+function updateScanSideBySideLayout() {
+  const wrap = document.getElementById('scanSideBySide');
   const photoCol = document.getElementById('scanPreviewWrap');
-  const hasPhoto = Boolean(currentScanCropDataUrl || currentScanDataUrl);
-  if (photoCol) photoCol.classList.toggle('hidden', !hasPhoto);
-  if (container) container.classList.toggle('has-photo', hasPhoto);
+  if (!wrap || !photoCol) return;
+  const hasPhoto = !photoCol.classList.contains('hidden');
+  wrap.classList.toggle('has-photo', hasPhoto);
 }
 
-function compressImageForScan(dataUrl, maxDim = 1400) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      let w = img.width;
-      let h = img.height;
-      if (w > maxDim || h > maxDim) {
-        const ratio = Math.min(maxDim / w, maxDim / h);
-        w = Math.round(w * ratio);
-        h = Math.round(h * ratio);
+function extractNumbersFromScanText(rawText) {
+  const lines = String(rawText || '').split(/\r?\n/);
+  const nums = [];
+  for (const line of lines) {
+    const cleanedLine = line.replace(/([+-])\s+/g, '$1');
+    const matches = cleanedLine.match(/[+-]?\d+(?:[.,]\d+)?/g);
+    if (!matches) continue;
+    for (const token of matches) {
+      const normalized = token.replace(',', '.');
+      const val = parseFloat(normalized);
+      if (isFinite(val) && val !== 0) {
+        nums.push(val);
       }
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-      resolve(canvas.toDataURL('image/jpeg', 0.9));
-    };
-    img.onerror = () => resolve(dataUrl);
-    img.src = dataUrl;
+    }
+  }
+  return nums;
+}
+
+function recalculateScanFromTextarea() {
+  const ta = document.getElementById('scanRawTextarea');
+  if (!ta) return;
+  parsedScanNumbers = extractNumbersFromScanText(ta.value);
+  const sum = parsedScanNumbers.reduce((acc, n) => acc + n, 0);
+  document.getElementById('scanCountLabel').textContent = String(parsedScanNumbers.length);
+  document.getElementById('scanTotalValue').textContent = formatNum(sum);
+}
+
+function clearScanText() {
+  document.getElementById('scanRawTextarea').value = '';
+  recalculateScanFromTextarea();
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
+    reader.readAsDataURL(file);
   });
 }
 
-function handleScanFileSelected(e) {
+function loadImageElement(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Gagal memuat gambar'));
+    img.src = src;
+  });
+}
+
+async function prepareImageForOCR(dataUrl, maxDim = 1600, quality = 0.86) {
+  const img = await loadImageElement(dataUrl);
+  let w = img.naturalWidth || img.width;
+  let h = img.naturalHeight || img.height;
+  if (w > maxDim || h > maxDim) {
+    if (w >= h) {
+      h = Math.round((h * maxDim) / w);
+      w = maxDim;
+    } else {
+      w = Math.round((w * maxDim) / h);
+      h = maxDim;
+    }
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, w, h);
+  return canvas.toDataURL('image/jpeg', quality);
+}
+
+async function handleScanFileSelected(e) {
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!file) return;
 
-  const reader = new FileReader();
-  reader.onload = function(ev) {
-    currentScanDataUrl = ev.target.result;
-    currentScanCropDataUrl = '';
+  try {
+    setScanStatus('⏳ Memuat gambar...', true);
+    const rawUrl = await readFileAsDataUrl(file);
+    currentScanDataUrl = await prepareImageForOCR(rawUrl, 1800, 0.88);
+    currentScanCropDataUrl = currentScanDataUrl;
+
+    document.getElementById('scanPreviewImg').src = currentScanCropDataUrl;
+    document.getElementById('scanPreviewWrap').classList.remove('hidden');
+    updateScanSideBySideLayout();
+
     openFullCropModal();
-  };
-  reader.readAsDataURL(file);
+    setScanStatus('✂️ Atur bingkai pada kolom angka lalu ketuk "Potong & Scan"', true);
+  } catch (err) {
+    setScanStatus('❌ ' + (err.message || 'Gagal memuat gambar'), true);
+  }
 }
+
+let cropBoxNorm = { x: 0.08, y: 0.12, w: 0.84, h: 0.76 };
+let cropDragState = null;
 
 function openFullCropModal() {
   if (!currentScanDataUrl) return;
   const modal = document.getElementById('modalFullCrop');
   const fullImg = document.getElementById('cropFullImg');
-  modal.classList.add('open');
-
   fullImg.onload = () => {
-    cropRect = { x: 0.15, y: 0.08, w: 0.7, h: 0.84 };
-    requestAnimationFrame(syncCropBoxToImage);
+    resetCropBoxFull();
   };
   fullImg.src = currentScanDataUrl;
-  if (fullImg.complete && fullImg.naturalWidth > 0) {
-    cropRect = { x: 0.15, y: 0.08, w: 0.7, h: 0.84 };
-    requestAnimationFrame(syncCropBoxToImage);
-  }
+  modal.classList.add('open');
+  requestAnimationFrame(syncCropSelectionDom);
 }
 
 function closeFullCropModal() {
@@ -1730,394 +1773,311 @@ function closeFullCropModal() {
 }
 
 function resetCropBoxFull() {
-  cropRect = { x: 0.02, y: 0.02, w: 0.96, h: 0.96 };
-  syncCropBoxToImage();
+  cropBoxNorm = { x: 0.06, y: 0.10, w: 0.88, h: 0.80 };
+  syncCropSelectionDom();
 }
 
-function syncCropBoxToImage() {
+function syncCropSelectionDom() {
   const img = document.getElementById('cropFullImg');
   const box = document.getElementById('cropSelectionBox');
   if (!img || !box) return;
-  const iw = img.clientWidth;
-  const ih = img.clientHeight;
-  if (!iw || !ih) return;
+  const rect = img.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
 
-  const minW = Math.min(36, iw);
-  const minH = Math.min(36, ih);
-  const wPx = Math.max(minW, Math.min(iw, cropRect.w * iw));
-  const hPx = Math.max(minH, Math.min(ih, cropRect.h * ih));
-  const xPx = Math.max(0, Math.min(iw - wPx, cropRect.x * iw));
-  const yPx = Math.max(0, Math.min(ih - hPx, cropRect.y * ih));
+  const left = img.offsetLeft + cropBoxNorm.x * rect.width;
+  const top = img.offsetTop + cropBoxNorm.y * rect.height;
+  const width = cropBoxNorm.w * rect.width;
+  const height = cropBoxNorm.h * rect.height;
 
-  box.style.left = xPx + 'px';
-  box.style.top = yPx + 'px';
-  box.style.width = wPx + 'px';
-  box.style.height = hPx + 'px';
+  box.style.left = left + 'px';
+  box.style.top = top + 'px';
+  box.style.width = width + 'px';
+  box.style.height = height + 'px';
 }
 
-function getCroppedDataUrlFromBox() {
-  const img = document.getElementById('cropFullImg');
+(function initFullCropGestures() {
+  const stage = document.getElementById('cropStage');
   const box = document.getElementById('cropSelectionBox');
-  if (!img || !box || !img.naturalWidth || !img.naturalHeight) {
-    return currentScanDataUrl;
+  if (!stage || !box) return;
+
+  function getClientPoint(ev) {
+    if (ev.touches && ev.touches.length > 0) {
+      return { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+    }
+    if (ev.changedTouches && ev.changedTouches.length > 0) {
+      return { x: ev.changedTouches[0].clientX, y: ev.changedTouches[0].clientY };
+    }
+    return { x: ev.clientX, y: ev.clientY };
   }
 
-  const iw = img.clientWidth;
-  const ih = img.clientHeight;
-  const bx = parseFloat(box.style.left) || 0;
-  const by = parseFloat(box.style.top) || 0;
-  const bw = parseFloat(box.style.width) || iw;
-  const bh = parseFloat(box.style.height) || ih;
+  function onStart(ev) {
+    const img = document.getElementById('cropFullImg');
+    if (!img) return;
+    const rect = img.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
 
-  const scaleX = img.naturalWidth / iw;
-  const scaleY = img.naturalHeight / ih;
+    const handleEl = ev.target.closest('.crop-handle');
+    const isBox = ev.target === box || ev.target.closest('.crop-selection-box');
+    if (!handleEl && !isBox) return;
 
-  const sx = Math.max(0, Math.round(bx * scaleX));
-  const sy = Math.max(0, Math.round(by * scaleY));
-  const sw = Math.max(10, Math.min(img.naturalWidth - sx, Math.round(bw * scaleX)));
-  const sh = Math.max(10, Math.min(img.naturalHeight - sy, Math.round(bh * scaleY)));
+    ev.preventDefault();
+    const pt = getClientPoint(ev);
+    cropDragState = {
+      mode: handleEl ? handleEl.dataset.handle : 'move',
+      startX: pt.x,
+      startY: pt.y,
+      imgW: rect.width,
+      imgH: rect.height,
+      orig: { ...cropBoxNorm }
+    };
+  }
 
-  const canvas = document.createElement('canvas');
-  canvas.width = sw;
-  canvas.height = sh;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-  return canvas.toDataURL('image/jpeg', 0.92);
-}
+  function onMove(ev) {
+    if (!cropDragState) return;
+    ev.preventDefault();
+    const pt = getClientPoint(ev);
+    const dxNorm = (pt.x - cropDragState.startX) / cropDragState.imgW;
+    const dyNorm = (pt.y - cropDragState.startY) / cropDragState.imgH;
+    const minSize = 0.06;
+    const o = cropDragState.orig;
+
+    let nx = o.x;
+    let ny = o.y;
+    let nw = o.w;
+    let nh = o.h;
+
+    const m = cropDragState.mode;
+    if (m === 'move') {
+      nx = Math.max(0, Math.min(1 - nw, o.x + dxNorm));
+      ny = Math.max(0, Math.min(1 - nh, o.y + dyNorm));
+    } else {
+      if (m.includes('e')) {
+        nw = Math.max(minSize, Math.min(1 - o.x, o.w + dxNorm));
+      }
+      if (m.includes('s')) {
+        nh = Math.max(minSize, Math.min(1 - o.y, o.h + dyNorm));
+      }
+      if (m.includes('w')) {
+        const maxLeft = o.x + o.w - minSize;
+        nx = Math.max(0, Math.min(maxLeft, o.x + dxNorm));
+        nw = o.w + (o.x - nx);
+      }
+      if (m.includes('n')) {
+        const maxTop = o.y + o.h - minSize;
+        ny = Math.max(0, Math.min(maxTop, o.y + dyNorm));
+        nh = o.h + (o.y - ny);
+      }
+    }
+
+    cropBoxNorm = { x: nx, y: ny, w: nw, h: nh };
+    syncCropSelectionDom();
+  }
+
+  function onEnd() {
+    cropDragState = null;
+  }
+
+  box.addEventListener('mousedown', onStart);
+  box.addEventListener('touchstart', onStart, { passive: false });
+  window.addEventListener('mousemove', onMove, { passive: false });
+  window.addEventListener('touchmove', onMove, { passive: false });
+  window.addEventListener('mouseup', onEnd);
+  window.addEventListener('touchend', onEnd);
+  window.addEventListener('resize', syncCropSelectionDom);
+})();
 
 async function applyFullCropAndScan() {
   if (!currentScanDataUrl) return;
-  const croppedUrl = getCroppedDataUrlFromBox();
-  currentScanCropDataUrl = croppedUrl;
-  document.getElementById('scanPreviewImg').src = croppedUrl;
-  syncScanSideBySideLayout();
+  try {
+    const img = await loadImageElement(currentScanDataUrl);
+    const natW = img.naturalWidth || img.width;
+    const natH = img.naturalHeight || img.height;
+
+    const sx = Math.max(0, Math.min(natW - 1, Math.round(cropBoxNorm.x * natW)));
+    const sy = Math.max(0, Math.min(natH - 1, Math.round(cropBoxNorm.y * natH)));
+    const sw = Math.max(10, Math.min(natW - sx, Math.round(cropBoxNorm.w * natW)));
+    const sh = Math.max(10, Math.min(natH - sy, Math.round(cropBoxNorm.h * natH)));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = sw;
+    canvas.height = sh;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+
+    const croppedUrl = canvas.toDataURL('image/jpeg', 0.90);
+    currentScanCropDataUrl = await prepareImageForOCR(croppedUrl, 1800, 0.90);
+    document.getElementById('scanPreviewImg').src = currentScanCropDataUrl;
+    document.getElementById('scanPreviewWrap').classList.remove('hidden');
+    updateScanSideBySideLayout();
+  } catch (e) {
+    currentScanCropDataUrl = currentScanDataUrl;
+  }
+
   closeFullCropModal();
-  await runScanOCR(croppedUrl);
+  await runMistralOCR(currentScanCropDataUrl);
 }
 
 async function scanWithoutCrop() {
   if (!currentScanDataUrl) return;
   currentScanCropDataUrl = currentScanDataUrl;
-  document.getElementById('scanPreviewImg').src = currentScanDataUrl;
-  syncScanSideBySideLayout();
+  document.getElementById('scanPreviewImg').src = currentScanCropDataUrl;
+  document.getElementById('scanPreviewWrap').classList.remove('hidden');
+  updateScanSideBySideLayout();
   closeFullCropModal();
-  await runScanOCR(currentScanDataUrl);
+  await runMistralOCR(currentScanCropDataUrl);
 }
 
 async function rescanCurrentImage() {
-  const targetUrl = currentScanCropDataUrl || currentScanDataUrl;
-  if (!targetUrl) return;
-  await runScanOCR(targetUrl);
+  if (!currentScanCropDataUrl && !currentScanDataUrl) return;
+  await runMistralOCR(currentScanCropDataUrl || currentScanDataUrl);
 }
 
 function clearScanPhoto() {
   currentScanDataUrl = '';
   currentScanCropDataUrl = '';
-  document.getElementById('scanPreviewImg').src = '';
-  document.getElementById('scanStatusWrap').classList.add('hidden');
-  syncScanSideBySideLayout();
+  document.getElementById('scanPreviewImg').removeAttribute('src');
+  document.getElementById('scanPreviewWrap').classList.add('hidden');
+  updateScanSideBySideLayout();
+  setScanStatus('', false);
 }
 
-function clearScanText() {
-  document.getElementById('scanRawTextarea').value = '';
-  recalculateScanFromTextarea();
-}
-
-(function initFullCropGestures() {
-  const box = document.getElementById('cropSelectionBox');
-  const img = document.getElementById('cropFullImg');
-  if (!box || !img) return;
-
-  function onPointerDown(e) {
-    if (!img.clientWidth || !img.clientHeight) return;
-    e.preventDefault();
-    e.stopPropagation();
-
-    const handleEl = e.target.closest('.crop-handle');
-    const mode = handleEl ? handleEl.dataset.handle : 'move';
-    const pt = e.touches ? e.touches[0] : e;
-
-    cropDragState = {
-      mode,
-      startX: pt.clientX,
-      startY: pt.clientY,
-      startRect: { ...cropRect },
-      iw: img.clientWidth,
-      ih: img.clientHeight
-    };
-  }
-
-  function onPointerMove(e) {
-    if (!cropDragState) return;
-    e.preventDefault();
-
-    const pt = e.touches ? e.touches[0] : e;
-    const dx = (pt.clientX - cropDragState.startX) / cropDragState.iw;
-    const dy = (pt.clientY - cropDragState.startY) / cropDragState.ih;
-    const s = cropDragState.startRect;
-    const minFracW = 40 / cropDragState.iw;
-    const minFracH = 40 / cropDragState.ih;
-
-    let { x, y, w, h } = s;
-    const m = cropDragState.mode;
-
-    if (m === 'move') {
-      x = Math.max(0, Math.min(1 - w, s.x + dx));
-      y = Math.max(0, Math.min(1 - h, s.y + dy));
-    } else {
-      if (m.includes('e')) {
-        w = Math.max(minFracW, Math.min(1 - s.x, s.w + dx));
-      }
-      if (m.includes('s')) {
-        h = Math.max(minFracH, Math.min(1 - s.y, s.h + dy));
-      }
-      if (m.includes('w')) {
-        const maxDx = s.w - minFracW;
-        const clampedDx = Math.max(-s.x, Math.min(maxDx, dx));
-        x = s.x + clampedDx;
-        w = s.w - clampedDx;
-      }
-      if (m.includes('n')) {
-        const maxDy = s.h - minFracH;
-        const clampedDy = Math.max(-s.y, Math.min(maxDy, dy));
-        y = s.y + clampedDy;
-        h = s.h - clampedDy;
-      }
-    }
-
-    cropRect = { x, y, w, h };
-    syncCropBoxToImage();
-  }
-
-  function onPointerUp() {
-    cropDragState = null;
-  }
-
-  box.addEventListener('mousedown', onPointerDown);
-  box.addEventListener('touchstart', onPointerDown, { passive: false });
-  window.addEventListener('mousemove', onPointerMove);
-  window.addEventListener('touchmove', onPointerMove, { passive: false });
-  window.addEventListener('mouseup', onPointerUp);
-  window.addEventListener('touchend', onPointerUp);
-  window.addEventListener('resize', () => {
-    if (document.getElementById('modalFullCrop').classList.contains('open')) {
-      syncCropBoxToImage();
-    }
-  });
-})();
-
-function formatScannedTextToLines(rawText) {
-  const lines = String(rawText || '').split(/\r?\n/);
-  const formattedLines = [];
-
-  for (let line of lines) {
-    let cleaned = line.trim();
-    if (!cleaned) continue;
-
-    cleaned = cleaned.replace(/^\d{1,2}\s*[\)\.]\s+/, '');
-    cleaned = cleaned.replace(/^[•\-*]\s+/, '');
-
-    const tokens = cleaned.match(/[+-]?\d+(?:[.,]\d+)?/g);
-    if (!tokens || tokens.length === 0) continue;
-
-    const lineNums = [];
-    for (const tok of tokens) {
-      let norm = tok;
-      if (/^[+-]?\d{1,3}(\.\d{3})+$/.test(norm)) {
-        norm = norm.replace(/\./g, '');
-      } else if (/^[+-]?\d{1,3}(,\d{3})+$/.test(norm)) {
-        norm = norm.replace(/,/g, '');
-      } else {
-        norm = norm.replace(/,/g, '.');
-      }
-      const val = parseFloat(norm);
-      if (!isNaN(val)) lineNums.push(val);
-    }
-
-    if (lineNums.length > 0) {
-      formattedLines.push(formatWeightExpression(lineNums));
-    }
-  }
-
-  return formattedLines.join('\n');
-}
-
-async function scanWithMistralAI(imageDataUrl) {
-  setScanStatusMessage('✨ Mistral AI membaca catatan...');
-  const compressed = await compressImageForScan(imageDataUrl, 1400);
-
-  const promptText =
-    'Baca semua deretan angka tulisan tangan atau cetakan pada gambar catatan ini.\n' +
-    'Aturan ketat:\n' +
-    '1. Tulis HANYA angka-angkanya saja sesuai urutan baris dari atas ke bawah.\n' +
-    '2. Jika dalam 1 baris ada beberapa angka (contoh: 66 dan 67), gabungkan dengan tanda tambah seperti: 66 + 67\n' +
-    '3. Jika angka diawali tanda minus (-), pertahankan tanda minusnya.\n' +
-    '4. Abaikan garis buku tulis, coretan, tanggal, nama, atau teks non-angka.\n' +
-    '5. Jangan beri penjelasan, tanda kutip, atau format markdown apa pun.';
-
-  const res = await fetch('https://api.mistral.ai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + MISTRAL_API_KEY.trim()
-    },
-    body: JSON.stringify({
-      model: 'pixtral-12b-2409',
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: promptText },
-            { type: 'image_url', image_url: { url: compressed } }
-          ]
-        }
-      ],
-      temperature: 0.1,
-      max_tokens: 1024
-    })
-  });
-
-  const data = await res.json();
-  if (!res.ok) {
-    const errMsg = (data && data.message) || (data && data.error && data.error.message) || ('HTTP ' + res.status);
-    throw new Error(errMsg);
-  }
-
-  const rawReply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
-  return rawReply.trim();
-}
-
-async function runScanOCR(dataUrl) {
+async function runMistralOCR(imageDataUrl) {
   if (isScanningOCR) return;
-  isScanningOCR = true;
+  const apiKey = String(MISTRAL_API_KEY || '').trim();
+  if (!apiKey || apiKey === 'TEMPEL_MISTRAL_API_KEY_DI_SINI') {
+    setScanStatus('❌ API Key Mistral AI belum diisi di kode tool.html.', true);
+    alert('Silakan isi MISTRAL_API_KEY terlebih dahulu di bagian atas script tool.html.');
+    return;
+  }
+  if (!navigator.onLine) {
+    setScanStatus('❌ Scan AI membutuhkan koneksi internet. Anda bisa mengetik/mengedit angka langsung di kotak Hasil Scan.', true);
+    return;
+  }
 
-  const rescanBtn = document.getElementById('btnRescanPhoto');
-  if (rescanBtn) rescanBtn.disabled = true;
+  isScanningOCR = true;
+  const btnRescan = document.getElementById('btnRescanPhoto');
+  if (btnRescan) btnRescan.disabled = true;
+  setScanStatus('🤖 Membaca angka tulisan tangan dengan Mistral AI...', true);
 
   try {
-    if (!navigator.onLine) {
-      setScanStatusMessage('📴 Tidak ada koneksi internet. Hubungkan ke internet untuk memindai dengan Mistral AI.');
-      return;
+    const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + apiKey
+      },
+      body: JSON.stringify({
+        model: 'pixtral-12b-2409',
+        temperature: 0,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: 'Baca semua angka tulisan tangan atau cetakan pada gambar ini baris demi baris sesuai urutan atas ke bawah. Jika dalam satu baris ada beberapa angka yang dijumlahkan (misalnya 66 + 67 atau 60 + 56 + 34), tulis tetap seperti itu di baris yang sama. Jangan tulis penjelasan, judul, simbol mata uang, atau hasil penjumlahan akhir. Keluarkan hanya baris angka saja.'
+              },
+              {
+                type: 'image_url',
+                image_url: imageDataUrl
+              }
+            ]
+          }
+        ]
+      })
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      const errMsg = (data && data.message) || (data && data.error && data.error.message) || ('HTTP ' + response.status);
+      throw new Error(errMsg);
     }
-    if (!cekMistralValid()) {
-      setScanStatusMessage('⚠️ API Key Mistral AI belum valid.');
-      return;
-    }
 
-    const aiText = await scanWithMistralAI(dataUrl);
-    const formatted = formatScannedTextToLines(aiText);
+    const content = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+    const cleanedText = String(content).replace(/```[a-zA-Z]*\n?/g, '').replace(/```/g, '').trim();
 
-    const ta = document.getElementById('scanRawTextarea');
-    ta.value = formatted || aiText;
-    recalculateScanFromTextarea();
-
-    if (parsedScanNumbers.length > 0) {
-      setScanStatusMessage(`✅ Mistral AI mendeteksi ${parsedScanNumbers.length} angka.`);
+    if (!cleanedText) {
+      setScanStatus('⚠️ Tidak ada angka yang terbaca. Coba crop lebih dekat atau edit manual di kotak Hasil Scan.', true);
     } else {
-      setScanStatusMessage('⚠️ Tidak ada angka terdeteksi. Coba bingkai lebih pas pada angka.');
+      const ta = document.getElementById('scanRawTextarea');
+      ta.value = cleanedText;
+      recalculateScanFromTextarea();
+      setScanStatus('✅ Selesai! Periksa & edit angka jika perlu, lalu klik Simpan ke Tabel Rekap Scan.', true);
     }
   } catch (err) {
-    setScanStatusMessage('❌ Gagal memindai: ' + (err.message || err));
+    setScanStatus('❌ Gagal Scan Mistral: ' + (err.message || err), true);
   } finally {
     isScanningOCR = false;
-    if (rescanBtn) rescanBtn.disabled = false;
+    if (btnRescan) btnRescan.disabled = false;
   }
-}
-
-function recalculateScanFromTextarea() {
-  const ta = document.getElementById('scanRawTextarea');
-  if (!ta) return;
-  const text = ta.value || '';
-
-  const tokens = text.match(/[+-]?\s*\d+(?:[.,]\d+)?/g) || [];
-  const nums = [];
-
-  for (const tok of tokens) {
-    let clean = tok.replace(/\s+/g, '');
-    if (/^[+-]?\d{1,3}(\.\d{3})+$/.test(clean)) {
-      clean = clean.replace(/\./g, '');
-    } else if (/^[+-]?\d{1,3}(,\d{3})+$/.test(clean)) {
-      clean = clean.replace(/,/g, '');
-    } else {
-      clean = clean.replace(/,/g, '.');
-    }
-    const val = parseFloat(clean);
-    if (!isNaN(val)) {
-      nums.push(val);
-    }
-  }
-
-  parsedScanNumbers = nums;
-  const total = nums.reduce((s, v) => s + v, 0);
-
-  document.getElementById('scanCountLabel').textContent = nums.length;
-  document.getElementById('scanTotalValue').textContent = fmtNum(total);
 }
 
 function saveScanToolEntry() {
   recalculateScanFromTextarea();
-  if (parsedScanNumbers.length === 0) {
-    alert('Belum ada angka valid untuk disimpan. Ambil foto catatan atau ketik angka di kotak Hasil Scan.');
+  const rawText = document.getElementById('scanRawTextarea').value.trim();
+  if (!parsedScanNumbers.length) {
+    alert('Belum ada angka valid untuk disimpan. Lakukan Scan atau ketik angka pada kotak Hasil Scan.');
     return;
   }
 
-  const total = parsedScanNumbers.reduce((s, v) => s + v, 0);
-  const autoKet = `Scan #${scanLocalList.length + 1} (${todayISO()})`;
+  const total = parsedScanNumbers.reduce((s, n) => s + n, 0);
+  const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  const ket = `Scan ${todayISO()} (${nowTime})`;
 
-  scanLocalList.unshift({
-    id: 'sc_' + Date.now(),
-    ket: autoKet,
+  scanLocalList.push({
+    id: 'sc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    keterangan: ket,
+    rawText: rawText,
     numbers: [...parsedScanNumbers],
-    total
+    total: total
   });
 
   saveScanLocalList();
-  document.getElementById('scanRawTextarea').value = '';
-  clearScanPhoto();
-  recalculateScanFromTextarea();
-  renderScanTable();
+  renderScanToolTable();
+  alert(`✅ Tersimpan ke Rekap Hasil Scan (Total: ${formatNum(total)} dari ${parsedScanNumbers.length} angka).`);
 }
 
-function deleteScanToolRow(id) {
-  if (!confirm('Hapus baris hasil scan ini?')) return;
-  scanLocalList = scanLocalList.filter(r => r.id !== id);
+function deleteScanToolEntry(id) {
+  scanLocalList = scanLocalList.filter(x => x.id !== id);
   saveScanLocalList();
-  renderScanTable();
+  renderScanToolTable();
 }
 
 function clearAllScanTool() {
-  if (scanLocalList.length === 0) return;
-  if (!confirm('Hapus seluruh daftar rekap hasil scan?')) return;
+  if (!scanLocalList.length) return;
+  if (!confirm('Hapus seluruh data pada Tabel Rekap Hasil Scan Angka?')) return;
   scanLocalList = [];
   saveScanLocalList();
-  renderScanTable();
+  renderScanToolTable();
 }
 
-function renderScanTable() {
+function renderScanToolTable() {
   const tbody = document.getElementById('scanTableBody');
   const tfoot = document.getElementById('scanTableFoot');
   const list = scanLocalList || [];
 
-  if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="4" class="empty">Belum ada data hasil scan tersimpan.</td></tr>`;
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="4" class="empty">Belum ada hasil scan tersimpan.</td></tr>`;
     tfoot.innerHTML = '';
     return;
   }
 
   let grandTotal = 0;
+  tbody.innerHTML = list.map(item => {
+    const nums = Array.isArray(item.numbers) ? item.numbers : [];
+    const total = nums.length ? nums.reduce((s, n) => s + (Number(n) || 0), 0) : (Number(item.total) || 0);
+    grandTotal += total;
+    const detailStr = nums.length
+      ? nums.map(n => (n < 0 ? `(${formatNum(n)})` : formatNum(n))).join(' + ')
+      : formatNum(total);
 
-  tbody.innerHTML = list.map(r => {
-    grandTotal += Number(r.total) || 0;
-    const detailStr = Array.isArray(r.numbers) && r.numbers.length > 0
-      ? formatWeightExpression(r.numbers)
-      : fmtNum(r.total);
     return `
       <tr>
-        <td style="font-weight:700;">${esc(r.ket)}</td>
-        <td><div class="weight-detail-list">${detailStr}</div></td>
-        <td class="num-col" style="font-weight:800; color:#4f46e5;">${fmtNum(r.total)}</td>
+        <td style="font-weight:700;">${esc(item.keterangan)}</td>
+        <td><div class="weight-detail-list">${esc(detailStr)}</div></td>
+        <td class="num-col" style="font-weight:800; color:var(--primary-dark);">${formatNum(total)}</td>
         <td style="text-align:center;">
-          <button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px;" onclick="deleteScanToolRow('${r.id}')">✕</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="deleteScanToolEntry('${item.id}')" title="Hapus">✕</button>
         </td>
       </tr>
     `;
@@ -2125,74 +2085,66 @@ function renderScanTable() {
 
   tfoot.innerHTML = `
     <tr>
-      <td>TOTAL (${list.length})</td>
-      <td></td>
-      <td class="num-col">${fmtNum(grandTotal)}</td>
+      <td colspan="2">TOTAL KESELURUHAN (${list.length} catatan)</td>
+      <td class="num-col">${formatNum(grandTotal)}</td>
       <td></td>
     </tr>
   `;
 }
 
-// ================= ALAT 4: PRICE (DAFTAR HARGA LOKAL) =================
-function renderPriceSuggestions() {
-  const unified = getFullUnifiedState();
-  const itemSet = new Set([
-    ...((unified.savedDescsByType && unified.savedDescsByType.modal) || []),
-    ...priceLocalList.map(p => p.item)
-  ].map(x => String(x || '').trim()).filter(Boolean));
+// ================= SUB-MENU 4: PRICE (DAFTAR HARGA LOKAL + EKSPOR/IMPOR JSON) =================
+function refreshPriceDatalists() {
+  const itemDl = document.getElementById('priceItemSuggestions');
+  const sizeDl = document.getElementById('priceSizeSuggestions');
+  if (!itemDl || !sizeDl) return;
 
-  const sizeSet = new Set([
-    ...(unified.savedSizes || []),
-    ...priceLocalList.map(p => p.size)
-  ].map(x => String(x || '').trim()).filter(Boolean));
+  const items = [...new Set(priceLocalList.map(p => String(p.item || '').trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
+  const sizes = [...new Set(priceLocalList.map(p => String(p.size || '').trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
 
-  const itemListEl = document.getElementById('priceItemSuggestions');
-  const sizeListEl = document.getElementById('priceSizeSuggestions');
-  if (itemListEl) {
-    itemListEl.innerHTML = Array.from(itemSet)
-      .sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }))
-      .map(v => `<option value="${esc(v)}">`).join('');
-  }
-  if (sizeListEl) {
-    sizeListEl.innerHTML = Array.from(sizeSet)
-      .sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }))
-      .map(v => `<option value="${esc(v)}">`).join('');
-  }
+  itemDl.innerHTML = items.map(v => `<option value="${esc(v)}"></option>`).join('');
+  sizeDl.innerHTML = sizes.map(v => `<option value="${esc(v)}"></option>`).join('');
 }
 
 function savePriceEntry(e) {
   e.preventDefault();
-  const item = (document.getElementById('priceItemInput').value || '').trim();
-  const size = (document.getElementById('priceSizeInput').value || '').trim();
-  const price = parseFloat(document.getElementById('priceValueInput').value);
+  const itemInp = document.getElementById('priceItemInput');
+  const sizeInp = document.getElementById('priceSizeInput');
+  const priceInp = document.getElementById('priceValueInput');
+
+  const item = itemInp.value.trim();
+  const size = sizeInp.value.trim();
+  const price = parseFloat(priceInp.value);
 
   if (!item) {
     alert('Silakan isi Jenis Item terlebih dahulu.');
-    document.getElementById('priceItemInput').focus();
+    itemInp.focus();
     return;
   }
   if (!size) {
     alert('Silakan isi Ukuran terlebih dahulu.');
-    document.getElementById('priceSizeInput').focus();
+    sizeInp.focus();
     return;
   }
   if (isNaN(price) || price < 0) {
-    alert('Masukkan nominal Harga yang valid.');
-    document.getElementById('priceValueInput').focus();
+    alert('Silakan isi Harga (Rp) dengan angka valid.');
+    priceInp.focus();
     return;
   }
 
-  const existing = priceLocalList.find(
-    p => p.item.trim().toLowerCase() === item.toLowerCase() && p.size.trim().toLowerCase() === size.toLowerCase()
+  const existingIdx = priceLocalList.findIndex(p =>
+    String(p.item || '').trim().toLowerCase() === item.toLowerCase() &&
+    String(p.size || '').trim().toLowerCase() === size.toLowerCase()
   );
 
-  if (existing) {
-    existing.item = item;
-    existing.size = size;
-    existing.price = price;
+  if (existingIdx >= 0) {
+    priceLocalList[existingIdx].item = item;
+    priceLocalList[existingIdx].size = size;
+    priceLocalList[existingIdx].price = price;
   } else {
-    priceLocalList.unshift({
-      id: 'pr_' + Date.now(),
+    priceLocalList.push({
+      id: 'pr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       item,
       size,
       price
@@ -2200,81 +2152,181 @@ function savePriceEntry(e) {
   }
 
   savePriceLocalList();
-  document.getElementById('priceItemInput').value = '';
-  document.getElementById('priceSizeInput').value = '';
-  document.getElementById('priceValueInput').value = '';
-  renderPriceSuggestions();
+  itemInp.value = '';
+  sizeInp.value = '';
+  priceInp.value = '';
+  refreshPriceDatalists();
   renderPriceTable();
+  itemInp.focus();
 }
 
-function updatePriceRowValue(id, rawVal) {
-  const row = priceLocalList.find(p => p.id === id);
-  if (!row) return;
-  const val = parseFloat(rawVal);
+function updatePriceInline(id, rawVal) {
+  const entry = priceLocalList.find(p => p.id === id);
+  if (!entry) return;
+  const cleaned = String(rawVal || '').replace(/[^0-9.-]/g, '');
+  const val = parseFloat(cleaned);
   if (isNaN(val) || val < 0) {
     renderPriceTable();
     return;
   }
-  row.price = val;
+  entry.price = val;
   savePriceLocalList();
   renderPriceTable();
 }
 
-function deletePriceRow(id) {
-  if (!confirm('Hapus harga item ini?')) return;
+function deletePriceEntry(id) {
   priceLocalList = priceLocalList.filter(p => p.id !== id);
   savePriceLocalList();
-  renderPriceSuggestions();
+  refreshPriceDatalists();
   renderPriceTable();
 }
 
 function clearAllPriceList() {
-  if (priceLocalList.length === 0) return;
-  if (!confirm('Hapus seluruh daftar harga tersimpan?')) return;
+  if (!priceLocalList.length) return;
+  if (!confirm('Hapus seluruh data pada Daftar Harga?')) return;
   priceLocalList = [];
   savePriceLocalList();
-  renderPriceSuggestions();
+  refreshPriceDatalists();
   renderPriceTable();
+}
+
+function clearPriceSearch() {
+  const inp = document.getElementById('priceSearchInput');
+  if (!inp) return;
+  inp.value = '';
+  renderPriceTable();
+  inp.focus();
 }
 
 function renderPriceTable() {
   const tbody = document.getElementById('priceTableBody');
   if (!tbody) return;
-  const q = (document.getElementById('priceSearchInput')?.value || '').trim().toLowerCase();
 
-  const filtered = [...priceLocalList]
-    .filter(p => !q || p.item.toLowerCase().includes(q) || p.size.toLowerCase().includes(q))
+  const q = String((document.getElementById('priceSearchInput') && document.getElementById('priceSearchInput').value) || '')
+    .trim().toLowerCase();
+
+  const filtered = priceLocalList
+    .filter(p => {
+      if (!q) return true;
+      return String(p.item || '').toLowerCase().includes(q) ||
+             String(p.size || '').toLowerCase().includes(q);
+    })
     .sort((a, b) => {
-      const cmp = a.item.localeCompare(b.item, 'id', { sensitivity: 'base' });
-      return cmp !== 0 ? cmp : a.size.localeCompare(b.size, 'id', { sensitivity: 'base' });
+      const cItem = String(a.item || '').localeCompare(String(b.item || ''), 'id', { sensitivity: 'base' });
+      if (cItem !== 0) return cItem;
+      return String(a.size || '').localeCompare(String(b.size || ''), 'id', { sensitivity: 'base' });
     });
 
-  if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="4" class="empty">Belum ada data harga tersimpan.</td></tr>`;
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="4" class="empty">${q ? 'Tidak ada item harga yang cocok dengan pencarian.' : 'Belum ada data harga tersimpan.'}</td></tr>`;
     return;
   }
 
   tbody.innerHTML = filtered.map(p => `
     <tr>
-      <td style="font-weight:700;">${esc(p.item)}</td>
-      <td><span style="background:#eef2ff; color:#3730a3; font-weight:700; font-size:11.5px; padding:2px 7px; border-radius:6px;">${esc(p.size)}</span></td>
+      <td style="font-weight:800;">${esc(p.item)}</td>
+      <td style="font-weight:700; color:#334155;">${esc(p.size)}</td>
       <td class="num-col">
         <input
           type="number"
           step="any"
           class="price-row-input"
-          value="${p.price}"
-          onchange="updatePriceRowValue('${p.id}', this.value)"
-        >
+          value="${esc(String(Number(p.price) || 0))}"
+          onchange="updatePriceInline('${p.id}', this.value)"
+          onkeydown="if(event.key==='Enter'){this.blur();}">
       </td>
       <td style="text-align:center;">
-        <button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px;" onclick="deletePriceRow('${p.id}')">✕</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deletePriceEntry('${p.id}')" title="Hapus">✕</button>
       </td>
     </tr>
   `).join('');
 }
 
-// ================= EKSPOR & SHARE FILE (PDF & JSON) =================
+async function exportPriceLocalJSON() {
+  const payload = {
+    app: 'agro_aqua_capital_price_local',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    priceList: priceLocalList
+  };
+  const jsonStr = JSON.stringify(payload, null, 2);
+  await shareOrDownloadTextFile(jsonStr, `daftar-harga-lokal-${todayISO()}.json`, 'application/json');
+}
+
+function handlePriceImportFile(e) {
+  const input = e.target;
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      const rawArr = Array.isArray(parsed)
+        ? parsed
+        : (parsed && Array.isArray(parsed.priceList) ? parsed.priceList : (parsed && Array.isArray(parsed.data) ? parsed.data : null));
+
+      if (!rawArr) {
+        throw new Error('Format JSON bukan file Daftar Harga yang valid.');
+      }
+
+      const normalizedIncoming = rawArr
+        .map((row, i) => ({
+          id: row.id || ('pr_imp_' + Date.now() + '_' + i),
+          item: String(row.item || row.jenis_item || row.name || '').trim(),
+          size: String(row.size || row.ukuran || '').trim(),
+          price: parseFloat(row.price ?? row.harga ?? 0) || 0
+        }))
+        .filter(r => r.item && r.size);
+
+      if (!normalizedIncoming.length) {
+        throw new Error('Tidak ada data item & ukuran yang valid di dalam file JSON.');
+      }
+
+      const mergeByKey = (baseList, addList) => {
+        const map = new Map();
+        baseList.forEach(p => {
+          const k = `${p.item.toLowerCase()}__${p.size.toLowerCase()}`;
+          map.set(k, { ...p });
+        });
+        addList.forEach(p => {
+          const k = `${p.item.toLowerCase()}__${p.size.toLowerCase()}`;
+          const prev = map.get(k);
+          map.set(k, {
+            id: prev ? prev.id : p.id,
+            item: p.item,
+            size: p.size,
+            price: p.price
+          });
+        });
+        return Array.from(map.values());
+      };
+
+      if (priceLocalList.length > 0) {
+        const gabung = confirm(
+          `Ditemukan ${normalizedIncoming.length} item harga.\n\nKlik OK untuk MENGGABUNGKAN / memperbarui harga yang sama dengan daftar saat ini.\nKlik Batal untuk MENIMPA seluruh daftar harga saat ini.`
+        );
+        priceLocalList = gabung ? mergeByKey(priceLocalList, normalizedIncoming) : normalizedIncoming;
+      } else {
+        priceLocalList = normalizedIncoming;
+      }
+
+      savePriceLocalList();
+      refreshPriceDatalists();
+      renderPriceTable();
+      alert(`✅ Berhasil mengimpor ${normalizedIncoming.length} item harga ke penyimpanan lokal!`);
+    } catch (err) {
+      alert('❌ Gagal impor JSON Daftar Harga: ' + (err.message || err));
+    }
+  };
+  reader.onerror = function() {
+    alert('❌ Gagal membaca file JSON.');
+  };
+  reader.readAsText(file);
+}
+
+// ================= EKSPOR PDF & BACKUP/RESTORE JSON =================
 function uint8ToBase64(uint8Bytes) {
   let binary = '';
   const chunkSize = 0x8000;
@@ -2327,7 +2379,7 @@ async function shareOrDownloadTextFile(content, fileName, mimeType) {
   const bytes = new TextEncoder().encode(content);
   const ok = await shareOrDownloadBinaryFile(bytes, fileName, mimeType);
   if (!ok) {
-    alert('Gagal menyimpan file otomatis. Gunakan tombol "Salin Teks JSON ke Clipboard".');
+    alert('Gagal menyimpan file otomatis.');
   }
 }
 
@@ -2367,454 +2419,15 @@ function pdfWrapLines(str, maxWidth, fontSize, bold) {
   return lines.length ? lines : [''];
 }
 
-function buildToolPdfBytes(title, subtitle, columns, rowsData, footData) {
+function buildSimpleToolPdfBytes(docTitle, subTitle, columns, rowsData, footCells) {
   const PW = 595.28;
   const PH = 841.89;
-  const ML = 36;
-  const MR = 36;
+  const ML = 30;
+  const MR = 30;
   const CW = PW - ML - MR;
   const pages = [];
   let ops = [];
-  let y = 40;
+  let y = 32;
 
   function startNewPage() {
-    if (ops.length > 0) pages.push(ops.join('\n'));
-    ops = [];
-    y = 40;
-  }
-
-  function ensureSpace(h) {
-    if (y + h > PH - 42) startNewPage();
-  }
-
-  function drawRect(x, yTop, w, h, fillGray, strokeGray) {
-    const pdfY = PH - yTop - h;
-    if (fillGray !== null && fillGray !== undefined) {
-      ops.push(`${fillGray.toFixed(2)} g ${x.toFixed(2)} ${pdfY.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
-    }
-    if (strokeGray !== null && strokeGray !== undefined) {
-      ops.push(`${strokeGray.toFixed(2)} G 0.6 w ${x.toFixed(2)} ${pdfY.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
-    }
-  }
-
-  function drawLine(x1, y1Top, x2, y2Top, width = 0.7, gray = 0.2) {
-    ops.push(`${gray.toFixed(2)} G ${width.toFixed(2)} w ${x1.toFixed(2)} ${(PH - y1Top).toFixed(2)} m ${x2.toFixed(2)} ${(PH - y2Top).toFixed(2)} l S`);
-  }
-
-  function drawText(str, x, yTop, size = 9, bold = false, align = 'left', rgb = [0.06, 0.09, 0.16]) {
-    const safe = pdfSafeText(str);
-    const fontKey = bold ? '/F2' : '/F1';
-    let drawX = x;
-    if (align === 'right') drawX = x - pdfMeasureWidth(safe, size, bold);
-    else if (align === 'center') drawX = x - pdfMeasureWidth(safe, size, bold) / 2;
-    const pdfY = PH - yTop;
-    ops.push(`BT ${fontKey} ${size.toFixed(1)} Tf ${rgb[0].toFixed(2)} ${rgb[1].toFixed(2)} ${rgb[2].toFixed(2)} rg ${drawX.toFixed(2)} ${pdfY.toFixed(2)} Td (${pdfEscape(safe)}) Tj ET`);
-  }
-
-  drawText('AGRO AQUA CAPITAL', ML, y + 14, 15, true, 'left');
-  drawText(`Tanggal Cetak: ${todayISO()}`, PW - MR, y + 12, 9, false, 'right', [0.3, 0.35, 0.42]);
-  drawText(`${title} - ${subtitle}`, ML, y + 28, 9.5, false, 'left', [0.3, 0.35, 0.42]);
-  drawLine(ML, y + 36, PW - MR, y + 36, 1.4, 0.1);
-  y += 46;
-
-  const colX = [ML];
-  for (let i = 0; i < columns.length; i++) colX.push(colX[i] + columns[i].w);
-
-  function drawHeader() {
-    ensureSpace(22);
-    drawRect(ML, y, CW, 20, 0.92, 0.55);
-    for (let i = 1; i < colX.length - 1; i++) drawLine(colX[i], y, colX[i], y + 20, 0.5, 0.55);
-    columns.forEach((c, idx) => {
-      const tx = c.align === 'right' ? colX[idx + 1] - 5 : colX[idx] + 5;
-      drawText(c.label, tx, y + 13.5, 8.5, true, c.align || 'left');
-    });
-    y += 20;
-  }
-
-  drawHeader();
-
-  rowsData.forEach((rowCells) => {
-    const wrappedCells = rowCells.map((cell, idx) => {
-      const c = columns[idx];
-      return pdfWrapLines(cell, c.w - 10, 8.5, idx === 0);
-    });
-    const maxLines = Math.max(...wrappedCells.map(arr => arr.length));
-    const rowH = Math.max(19, maxLines * 11 + 8);
-
-    if (y + rowH > PH - 45) {
-      startNewPage();
-      drawHeader();
-    }
-
-    drawRect(ML, y, CW, rowH, null, 0.6);
-    for (let i = 1; i < colX.length - 1; i++) drawLine(colX[i], y, colX[i], y + rowH, 0.5, 0.6);
-
-    wrappedCells.forEach((lines, idx) => {
-      const c = columns[idx];
-      const tx = c.align === 'right' ? colX[idx + 1] - 5 : colX[idx] + 5;
-      lines.forEach((ln, li) => {
-        drawText(ln, tx, y + 12.5 + li * 11, 8.5, idx === 0 || c.bold, c.align || 'left');
-      });
-    });
-    y += rowH;
-  });
-
-  if (footData && footData.length > 0) {
-    ensureSpace(24);
-    drawRect(ML, y, CW, 21, 0.94, 0.55);
-    for (let i = 1; i < colX.length - 1; i++) drawLine(colX[i], y, colX[i], y + 21, 0.5, 0.55);
-    footData.forEach((val, idx) => {
-      const c = columns[idx];
-      const tx = c.align === 'right' ? colX[idx + 1] - 5 : colX[idx] + 5;
-      drawText(val, tx, y + 14, 8.8, true, c.align || 'left');
-    });
-    y += 28;
-  }
-
-  if (ops.length > 0) pages.push(ops.join('\n'));
-
-  const objects = [];
-  function addObj(str) {
-    objects.push(str);
-    return objects.length;
-  }
-
-  const catalogId = addObj('');
-  const pagesId = addObj('');
-  const fontRegId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
-  const fontBoldId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
-
-  const pageIds = [];
-  for (const streamContent of pages) {
-    const contentBytes = new TextEncoder().encode(streamContent);
-    const contentId = addObj(`<< /Length ${contentBytes.length} >>\nstream\n${streamContent}\nendstream`);
-    const pageId = addObj(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PW.toFixed(2)} ${PH.toFixed(2)}] /Resources << /Font << /F1 ${fontRegId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`);
-    pageIds.push(pageId);
-  }
-
-  objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
-  objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
-
-  const encoder = new TextEncoder();
-  const chunks = [];
-  let offset = 0;
-  function pushStr(s) {
-    const b = encoder.encode(s);
-    chunks.push(b);
-    offset += b.length;
-  }
-
-  pushStr('%PDF-1.4\n');
-  const offsets = [0];
-  for (let i = 0; i < objects.length; i++) {
-    offsets.push(offset);
-    pushStr(`${i + 1} 0 obj\n${objects[i]}\nendobj\n`);
-  }
-
-  const xrefOffset = offset;
-  pushStr(`xref\n0 ${objects.length + 1}\n`);
-  pushStr('0000000000 65535 f \n');
-  for (let i = 1; i <= objects.length; i++) {
-    pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
-  }
-  pushStr(`trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
-
-  const out = new Uint8Array(offset);
-  let pos = 0;
-  for (const c of chunks) {
-    out.set(c, pos);
-    pos += c.length;
-  }
-  return out;
-}
-
-async function exportBawonPDF() {
-  const list = toolsState.bawonList || [];
-  if (list.length === 0) return alert('Belum ada data Bawon untuk diekspor.');
-
-  const cols = [
-    { label: 'Nama', w: 115, align: 'left' },
-    { label: 'Rincian', w: 143, align: 'left' },
-    { label: 'Kotor', w: 50, align: 'right' },
-    { label: 'Bersih', w: 50, align: 'right' },
-    { label: 'Bawon', w: 46, align: 'right' },
-    { label: 'Ambil', w: 46, align: 'right' },
-    { label: 'Nilai (Rp)', w: 73, align: 'right', bold: true }
-  ];
-
-  let sumKotor = 0, sumBersih = 0, sumBawon = 0, sumAmbil = 0, sumNilai = 0;
-  const rowsData = list.map(r => {
-    const c = computeBawonMetrics(r);
-    sumKotor += c.kotor;
-    sumBersih += c.bersihBulat;
-    sumBawon += c.bawonBulat;
-    sumAmbil += c.ambilVal;
-    sumNilai += c.nilai;
-    const weightsArr = Array.isArray(r.weights) ? r.weights : [];
-    const detailStr = weightsArr.length > 0
-      ? `${formatWeightExpression(weightsArr)} (${weightsArr.length}x)`
-      : fmtNum(c.kotor);
-    return [
-      r.nama,
-      detailStr,
-      fmtNum(c.kotor),
-      fmtInt(c.bersihBulat),
-      fmtInt(c.bawonBulat),
-      c.hasAmbil ? fmtNum(c.ambilVal) : '-',
-      rp(c.nilai)
-    ];
-  });
-
-  const footData = [
-    `TOTAL (${list.length})`,
-    '',
-    fmtNum(sumKotor),
-    fmtInt(sumBersih),
-    fmtInt(sumBawon),
-    fmtNum(sumAmbil),
-    rp(sumNilai)
-  ];
-
-  const pdfBytes = buildToolPdfBytes('REKAP HASIL BAWON', 'Perhitungan Timbangan & Bagi Hasil Bawon', cols, rowsData, footData);
-  await shareOrDownloadBinaryFile(pdfBytes, `Rekap-Bawon-${todayISO()}.pdf`, 'application/pdf');
-}
-
-async function exportPanenPDF() {
-  const list = toolsState.panenList || [];
-  if (list.length === 0) return alert('Belum ada data Panen untuk diekspor.');
-
-  const cols = [
-    { label: 'Keterangan', w: 135, align: 'left' },
-    { label: 'Rincian Timbangan', w: 303, align: 'left' },
-    { label: 'Total Berat', w: 85, align: 'right', bold: true }
-  ];
-
-  let sumBerat = 0;
-  const rowsData = list.map(r => {
-    sumBerat += Number(r.totalBerat) || 0;
-    const detailStr = Array.isArray(r.weights) && r.weights.length > 0
-      ? formatWeightExpression(r.weights)
-      : fmtNum(r.totalBerat);
-    return [
-      r.ket,
-      detailStr,
-      fmtNum(r.totalBerat)
-    ];
-  });
-
-  const footData = [
-    `TOTAL (${list.length})`,
-    '',
-    fmtNum(sumBerat)
-  ];
-
-  const pdfBytes = buildToolPdfBytes('REKAP TIMBANGAN PANEN', 'Catatan Berat Bersih Hasil Panen', cols, rowsData, footData);
-  await shareOrDownloadBinaryFile(pdfBytes, `Rekap-Panen-${todayISO()}.pdf`, 'application/pdf');
-}
-
-// ================= BACKUP & RESTORE JSON (BAWON & PANEN) =================
-function openToolsBackupModal() {
-  document.getElementById('toolsRestoreFileInput').value = '';
-  document.getElementById('toolsRestoreTextInput').value = '';
-  document.getElementById('modalToolsBackup').classList.add('open');
-}
-
-function closeToolsBackupModal() {
-  document.getElementById('modalToolsBackup').classList.remove('open');
-}
-
-function buildToolsJsonString(scope = 'all') {
-  const dataObj = {};
-  if (scope === 'bawon' || scope === 'all') dataObj.bawonList = toolsState.bawonList || [];
-  if (scope === 'panen' || scope === 'all') dataObj.panenList = toolsState.panenList || [];
-  return JSON.stringify({
-    app: 'agro_aqua_capital_tools',
-    scope,
-    exportedAt: new Date().toISOString(),
-    data: dataObj
-  }, null, 2);
-}
-
-async function exportToolsJSON(scope) {
-  const jsonStr = buildToolsJsonString(scope);
-  const label = scope === 'bawon' ? 'bawon' : (scope === 'panen' ? 'panen' : 'tool-bawon-panen');
-  await shareOrDownloadTextFile(jsonStr, `backup-${label}-${todayISO()}.json`, 'application/json');
-}
-
-async function copyToolsJSONText() {
-  const jsonStr = buildToolsJsonString('all');
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(jsonStr);
-      alert('✅ Teks JSON Bawon & Panen berhasil disalin ke clipboard!');
-      return;
-    }
-  } catch (e) {}
-  const ta = document.getElementById('toolsRestoreTextInput');
-  ta.value = jsonStr;
-  ta.select();
-  document.execCommand('copy');
-  alert('✅ Teks JSON ditampilkan dan disalin dari kotak teks.');
-}
-
-function applyToolsJsonRestore(jsonText) {
-  const parsed = JSON.parse(jsonText);
-  const raw = (parsed && parsed.data && typeof parsed.data === 'object') ? parsed.data : parsed;
-  const hasBawon = Array.isArray(raw.bawonList);
-  const hasPanen = Array.isArray(raw.panenList);
-
-  if (!hasBawon && !hasPanen) {
-    throw new Error('Format JSON tidak mengandung data Bawon maupun Panen.');
-  }
-
-  const mode = document.getElementById('toolsRestoreMode').value;
-
-  if (mode === 'replace') {
-    if (hasBawon) toolsState.bawonList = raw.bawonList;
-    if (hasPanen) toolsState.panenList = raw.panenList;
-  } else {
-    if (hasBawon) {
-      const mapB = new Map((toolsState.bawonList || []).map(x => [x.id, x]));
-      raw.bawonList.forEach(x => mapB.set(x.id || ('bw_' + Math.random()), x));
-      toolsState.bawonList = Array.from(mapB.values());
-    }
-    if (hasPanen) {
-      const mapP = new Map((toolsState.panenList || []).map(x => [x.id, x]));
-      raw.panenList.forEach(x => mapP.set(x.id || ('pn_' + Math.random()), x));
-      toolsState.panenList = Array.from(mapP.values());
-    }
-  }
-
-  saveToolsState(true);
-  renderBawonTable();
-  renderPanenTable();
-  closeToolsBackupModal();
-  alert(`✅ Data berhasil dipulihkan!\n• Data Bawon: ${toolsState.bawonList.length} baris\n• Data Panen: ${toolsState.panenList.length} baris`);
-}
-
-function handleToolsRestoreFile(e) {
-  e.preventDefault();
-  const input = document.getElementById('toolsRestoreFileInput');
-  const file = input.files[0];
-  if (!file) return alert('Pilih file JSON terlebih dahulu.');
-  const reader = new FileReader();
-  reader.onload = function(ev) {
-    try {
-      applyToolsJsonRestore(ev.target.result);
-    } catch (err) {
-      alert('❌ Gagal memulihkan file: ' + err.message);
-    } finally {
-      input.value = '';
-    }
-  };
-  reader.readAsText(file);
-}
-
-function handleToolsRestoreText() {
-  const txt = document.getElementById('toolsRestoreTextInput').value.trim();
-  if (!txt) return alert('Tempel teks JSON terlebih dahulu.');
-  try {
-    applyToolsJsonRestore(txt);
-    document.getElementById('toolsRestoreTextInput').value = '';
-  } catch (err) {
-    alert('❌ Format JSON tidak valid: ' + err.message);
-  }
-}
-
-// ================= GESER (SWIPE) KIRI/KANAN =================
-(function setupToolSwipe() {
-  let startX = 0;
-  let startY = 0;
-
-  document.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1) return;
-    startX = e.touches[0].clientX;
-    startY = e.touches[0].clientY;
-  }, { passive: true });
-
-  document.addEventListener('touchend', (e) => {
-    if (!e.changedTouches || e.changedTouches.length !== 1) return;
-    if (document.querySelector('.modal-bg.open')) return;
-    if (document.getElementById('modalFullCrop').classList.contains('open')) return;
-
-    const tag = (e.target && e.target.tagName) || '';
-    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-
-    const dx = e.changedTouches[0].clientX - startX;
-    const dy = e.changedTouches[0].clientY - startY;
-
-    if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.7) {
-      if (dx > 0) {
-        if (currentToolSubTab === 'price') {
-          switchToolSubTab('scan');
-        } else if (currentToolSubTab === 'scan') {
-          switchToolSubTab('panen');
-        } else if (currentToolSubTab === 'panen') {
-          switchToolSubTab('bawon');
-        } else {
-          window.location.href = 'index.html?sector=gudang';
-        }
-      } else if (dx < 0) {
-        if (currentToolSubTab === 'bawon') {
-          switchToolSubTab('panen');
-        } else if (currentToolSubTab === 'panen') {
-          switchToolSubTab('scan');
-        } else if (currentToolSubTab === 'scan') {
-          switchToolSubTab('price');
-        }
-      }
-    }
-  }, { passive: true });
-})();
-
-// ================= TOMBOL BACK ANDROID =================
-function setupAndroidBackHandler() {
-  if (!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App)) return;
-  const AppPlugin = window.Capacitor.Plugins.App;
-
-  AppPlugin.addListener('backButton', () => {
-    if (document.getElementById('modalFullCrop').classList.contains('open')) {
-      closeFullCropModal();
-      return;
-    }
-    const modals = ['modalToolsBackup', 'modalSyncAccount'];
-    for (const id of modals) {
-      const el = document.getElementById(id);
-      if (el && el.classList.contains('open')) {
-        closeModal(id);
-        return;
-      }
-    }
-    window.location.href = 'index.html';
-  });
-}
-
-// ================= INISIALISASI HALAMAN TOOL =================
-window.addEventListener('load', () => {
-  if (!authSession || !authSession.email) {
-    window.location.href = 'index.html';
-    return;
-  }
-
-  setupAndroidBackHandler();
-  renderBawonTable();
-  renderPanenTable();
-  renderScanTable();
-  renderPriceSuggestions();
-  renderPriceTable();
-  recalculateScanFromTextarea();
-
-  if (navigator.onLine) {
-    if (localStorage.getItem(PENDING_SYNC_KEY) === 'true') {
-      pushToServer(false);
-    } else {
-      pullFromServer(false);
-    }
-  } else {
-    const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
-    setCloudBadge(hasPending ? '📴 Offline (Antre Sync)' : '📴 Mode Offline', 'rgba(220,38,38,0.55)');
-  }
-});
-</script>
-</body>
-</html>
+    if (ops.length > 0) pages.push(ops.join('\n
