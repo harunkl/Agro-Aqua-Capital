@@ -1078,7 +1078,7 @@ function tryAutoFillModalPrice(isEditMode = false) {
   }
 }
 
-// ================= PENGHAPUSAN OPSI DROPDOWN =================
+// ================= PENGHAPUSAN OPSI DROPDOWN (HANYA DAFTAR SARAN, TIDAK MENGHAPUS DATA TRANSAKSI) =================
 function addHiddenSuggestion(category, value) {
   const clean = String(value || '').trim().toLowerCase();
   if (!clean) return;
@@ -1117,31 +1117,15 @@ function deleteDropdownOption(category, optionValue, txTypeContext) {
     if (state.savedDescsByType && Array.isArray(state.savedDescsByType[tp])) {
       state.savedDescsByType[tp] = state.savedDescsByType[tp].filter(x => String(x || '').trim().toLowerCase() !== targetLower);
     }
-    state.transactions = (state.transactions || []).filter(t => {
-      if (t.type !== tp) return true;
-      return String(t.desc || '').trim().toLowerCase() !== targetLower;
-    });
   } else if (category === 'size') {
     state.savedSizes = (state.savedSizes || []).filter(x => String(x || '').trim().toLowerCase() !== targetLower);
-    state.transactions = (state.transactions || []).filter(t => String(t.size || '').trim().toLowerCase() !== targetLower);
   } else if (category === 'qty') {
-    const numTarget = parseFloat(targetVal);
     state.savedQtys = (state.savedQtys || []).filter(x => String(x || '').trim().toLowerCase() !== targetLower);
-    state.transactions = (state.transactions || []).filter(t => {
-      if (String(t.qty).trim().toLowerCase() === targetLower) return false;
-      if (!isNaN(numTarget) && Number(t.qty) === numTarget) return false;
-      return true;
-    });
   } else if (category === 'unit') {
     state.savedUnits = (state.savedUnits || []).filter(x => String(x || '').trim().toLowerCase() !== targetLower);
-    state.transactions = (state.transactions || []).filter(t => String(t.unit || '').trim().toLowerCase() !== targetLower);
-    state.warehouseTxs = (state.warehouseTxs || []).filter(w => String(w.unit || '').trim().toLowerCase() !== targetLower);
-  } else if (category === 'whItem') {
-    state.warehouseTxs = (state.warehouseTxs || []).filter(w => String(w.item || '').trim().toLowerCase() !== targetLower);
   }
 
   saveState(true);
-  refreshCurrentView();
 }
 
 // ================= CUSTOM SMART AUTOCOMPLETE (SELALU KE ATAS + TOMBOL HAPUS) =================
@@ -1194,7 +1178,7 @@ function setupSmartAutocomplete(inputId, dropdownId, getOptionsFn, onAfterPick, 
         <span class="ac-item-label">${esc(item)}</span>
         <span class="ac-item-right">
           ${isSingle ? '<span class="ac-hint-pill">Next →</span>' : ''}
-          <button type="button" class="ac-del-btn" data-del-idx="${idx}" title="Hapus dari daftar">✕</button>
+          <button type="button" class="ac-del-btn" data-del-idx="${idx}" title="Hapus saran dari daftar">✕</button>
         </span>
       </div>
     `).join('');
@@ -2757,7 +2741,7 @@ function renderDetail() {
     grouped[key].totalNominal += t.qty * t.price;
     grouped[key].count += 1;
   });
-  const recapList = Object.values(grouped).sort((a, b) => b.totalNominal - a.totalNominal);
+  const recapList = Object.values(grouped).sort((a, b) => a.desc.localeCompare(b.desc, 'id', { sensitivity: 'base' }));
   const recapEl = document.getElementById('recapContainer');
   if (recapList.length === 0) {
     recapEl.innerHTML = `<div class="empty">Belum ada catatan ${tabLabels[currentSubTab].toLowerCase()}.</div>`;
