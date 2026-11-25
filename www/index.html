@@ -400,24 +400,21 @@
   }
   .total-box { background: var(--primary-light); color: var(--primary-dark); padding: 10px 12px; border-radius: 9px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
 
-  /* KOTAK PENCARIAN REKAP + TOMBOL HAPUS */
+  /* KOTAK PENCARIAN REKAP RINGKAS (±10 HURUF) + TOMBOL HAPUS */
   .recap-header-controls {
     display: flex;
     align-items: center;
     gap: 6px;
-    flex: 1;
     justify-content: flex-end;
-    min-width: 165px;
   }
   .recap-search-wrap {
     position: relative;
-    flex: 1;
-    max-width: 220px;
-    min-width: 130px;
+    width: 118px;
+    flex-shrink: 0;
   }
   .recap-search-input {
     width: 100%;
-    padding: 6px 28px 6px 10px;
+    padding: 6px 26px 6px 9px;
     font-size: 12.5px;
     border-radius: 8px;
     border: 1.5px solid var(--border);
@@ -430,11 +427,11 @@
   }
   .recap-search-clear {
     position: absolute;
-    right: 6px;
+    right: 5px;
     top: 50%;
     transform: translateY(-50%);
-    width: 19px;
-    height: 19px;
+    width: 18px;
+    height: 18px;
     border-radius: 99px;
     border: none;
     background: #cbd5e1;
@@ -566,7 +563,7 @@
 </head>
 <body>
 
-<!-- GERBANG KEAMANAN: LOGIN AKUN GOOGLE (SESI 30 HARI + OFFLINE-FIRST) -->
+<!-- GERBANG KEAMANAN: LOGIN AKUN GOOGLE (SESI CLOUD 30 HARI + OFFLINE-FIRST) -->
 <div id="loginScreen">
   <div class="login-card">
     <div class="login-logo-wrap">
@@ -742,10 +739,10 @@
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title" id="recapCardTitle">Rekap Modal per Jenis Item</div>
+          <div class="card-title" id="recapCardTitle">Rekap Modal</div>
           <div class="recap-header-controls">
             <div class="recap-search-wrap">
-              <input type="text" id="recapSearchInput" class="recap-search-input" placeholder="Cari item..." oninput="onRecapSearchInput()">
+              <input type="text" id="recapSearchInput" class="recap-search-input" placeholder="Cari..." oninput="onRecapSearchInput()">
               <button type="button" id="btnClearRecapSearch" class="recap-search-clear hidden" onclick="clearRecapSearch()" title="Hapus pencarian">✕</button>
             </div>
             <button id="btnClearFilter" class="btn btn-outline btn-sm hidden" onclick="clearDescFilter()">Semua</button>
@@ -1482,7 +1479,7 @@ function initAllSmartAutocompletes() {
   );
 }
 
-// ================= AUTENTIKASI GOOGLE OAUTH2 + SESI 30 HARI + OFFLINE-FIRST =================
+// ================= AUTENTIKASI GOOGLE OAUTH2 + SESI CLOUD 30 HARI + OFFLINE-FIRST =================
 const GOOGLE_CLIENT_ID = '983703610070-slqlbl5g3r3uebu7rmi4hi0ol9pe4o6o.apps.googleusercontent.com';
 const OAUTH_REDIRECT_URI = 'https://harunkl.github.io/redirect.html';
 
@@ -1514,8 +1511,6 @@ function loadAuthSession() {
       return null;
     }
 
-    sess.expiresAt = now + SESSION_MAX_AGE_MS;
-    localStorage.setItem(AUTH_KEY, JSON.stringify(sess));
     return sess;
   } catch (e) {
     return null;
@@ -1525,7 +1520,7 @@ function loadAuthSession() {
 function formatSessionExpiry(sess) {
   if (!sess || !sess.expiresAt) return 'Sesi aktif';
   const d = new Date(sess.expiresAt);
-  return 'Sesi aktif s/d ' + d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+  return 'Sesi cloud aktif s/d ' + d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 function loginWithGoogle() {
@@ -1549,7 +1544,7 @@ async function processOAuthUrl(urlStr) {
   if (!accessToken) return false;
 
   const errEl = document.getElementById('loginErrorMsg');
-  errEl.textContent = 'Memverifikasi akun Google...';
+  errEl.textContent = 'Membuat sesi cloud 30 hari...';
 
   try {
     const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
@@ -1560,20 +1555,38 @@ async function processOAuthUrl(urlStr) {
       errEl.textContent = 'Gagal membaca profil email Google.';
       return false;
     }
+
+    // Tukar Google Access Token dengan Session Token 30 Hari dari Apps Script
+    const sessRes = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'createSession',
+        googleAccessToken: accessToken
+      })
+    });
+    const sessData = await sessRes.json();
+
+    if (!sessData || sessData.status !== 'success' || !sessData.sessionToken) {
+      errEl.textContent = (sessData && sessData.message) || 'Akun Google tidak terdaftar di server.';
+      return false;
+    }
+
     const now = Date.now();
     saveAuthSession({
       email: profile.email,
       name: profile.name || profile.email,
-      idToken: accessToken,
+      idToken: sessData.sessionToken,
       createdAt: now,
-      expiresAt: now + SESSION_MAX_AGE_MS
+      expiresAt: sessData.expiresAt || (now + SESSION_MAX_AGE_MS),
+      cloudNeedsReauth: false
     });
     sessionStorage.removeItem(INITIAL_PULL_SESSION_KEY);
     errEl.textContent = '';
     unlockApp();
     return true;
   } catch (e) {
-    errEl.textContent = 'Gagal memverifikasi akun: ' + e.message;
+    errEl.textContent = 'Gagal memverifikasi akun ke server: ' + e.message;
     return false;
   }
 }
@@ -1584,7 +1597,7 @@ function handleCloudUnauthorized() {
     saveAuthSession(authSession);
   }
   setCloudBadge('🔐 Login Ulang Sync', 'rgba(217,119,6,0.8)');
-  setModalStatus('⚠️ Sesi cloud ditolak/berakhir. Data lokal tetap aman; klik "Keluar Akun" lalu masuk ulang untuk menyinkronkan ke Cloud.', '#d97706');
+  setModalStatus('⚠️ Sesi cloud 30 hari telah berakhir. Data lokal tetap aman; klik "Keluar Akun" lalu masuk ulang untuk memperpanjang 30 hari.', '#d97706');
 }
 
 function logoutGoogle() {
@@ -2836,8 +2849,8 @@ function renderDetail() {
 
   const subTxs = mgrTxs.filter(t => t.type === currentSubTab);
   const subTotal = subTxs.reduce((s, t) => s + t.qty * t.price, 0);
-  const tabLabels = { modal: 'Modal', panen: 'Panen', hutang: 'Hutang' };
-  document.getElementById('recapCardTitle').textContent = `Rekap ${tabLabels[currentSubTab]} per Jenis Item`;
+  const tabLabels = { modal: 'Rekap Modal', panen: 'Rekap Panen', hutang: 'Rekap Hutang' };
+  document.getElementById('recapCardTitle').textContent = tabLabels[currentSubTab];
   document.getElementById('btnClearFilter').classList.toggle('hidden', !selectedDescFilter);
 
   const recapSearchInp = document.getElementById('recapSearchInput');
@@ -2868,10 +2881,11 @@ function renderDetail() {
     );
   }
 
+  const emptyLabels = { modal: 'modal', panen: 'panen', hutang: 'hutang' };
   const recapEl = document.getElementById('recapContainer');
   if (recapList.length === 0) {
     recapEl.className = '';
-    recapEl.innerHTML = `<div class="empty">${recapSearchQuery ? 'Tidak ada jenis item yang cocok dengan pencarian.' : `Belum ada catatan ${tabLabels[currentSubTab].toLowerCase()}.`}</div>`;
+    recapEl.innerHTML = `<div class="empty">${recapSearchQuery ? 'Tidak ada jenis item yang cocok dengan pencarian.' : `Belum ada catatan ${emptyLabels[currentSubTab]}.`}</div>`;
   } else {
     recapEl.className = 'recap-grid-2col';
     recapEl.innerHTML = recapList.map(g => {
@@ -3139,7 +3153,7 @@ function buildManagerPdfBytes(mgr, mgrTxs) {
   const PH = 841.89;
   const ML = 34;
   const MR = 34;
-  const CW = PW - ML - MR; // 527.28 pt (margin cetak aman kiri & kanan)
+  const CW = PW - ML - MR; // 527.28 pt
   const pages = [];
   let ops = [];
   let y = 32;
@@ -3411,7 +3425,6 @@ function buildManagerPdfBytes(mgr, mgrTxs) {
       }
     }
 
-    // Baris Total Rincian Modal (selaras di sisi kanan bawah)
     drawRect(ML, y, CW, 14, 0.93, 0.65);
     drawText('TOTAL 1. RINCIAN MODAL', PW - MR - 62, y + 10, 7.3, true, 'right');
     drawText(formatNumOnly(totModal), PW - MR - 4, y + 10, 7.6, true, 'right');
@@ -3472,7 +3485,7 @@ function buildManagerPdfBytes(mgr, mgrTxs) {
       drawText(tglShort, cx[0] + 2.5, cy + 8.8, 6.5, false, 'left');
       drawText(pdfFitText(labelItem, sCols[1].w - 5, 6.6, false), cx[1] + 2.5, cy + 8.8, 6.6, false, 'left');
       drawText(formatNumOnly(t.qty), cx[3] - 2.5, cy + 8.8, 6.6, false, 'right');
-      drawText(formatNumOnly(t.price), cx[4] - 2.5, cy + 8.8, 6.6, false, 'right');
+      drawText(formatNumOnly(t.price), cx[4] - 2.5, cy + 8.8, 6.6, 'right');
       drawText(formatNumOnly(t.qty * t.price), cx[5] - 2.5, cy + 8.8, 6.6, true, 'right');
       cy += 12.2;
     });
