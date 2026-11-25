@@ -1120,6 +1120,9 @@ let pendingWhPhotoData = '';
 let selectedWhItemFilter = '';
 let whTypeFilter = 'all';
 let syncTimer = null;
+let isPushInFlight = false;
+let hasQueuedPush = false;
+let localRevision = 0;
 
 // ================= LOOKUP HARGA DARI MENU PRICE (KHUSUS MODAL PERTANIAN & PERIKANAN) =================
 function lookupLocalPrice(itemName, sizeName) {
@@ -1772,6 +1775,7 @@ async function pullFromServer(isManual = false) {
 }
 
 function schedulePushToServer() {
+  localRevision++;
   localStorage.setItem(PENDING_SYNC_KEY, 'true');
   if (!navigator.onLine) {
     setCloudBadge('📴 Offline (Antre Sync)', 'rgba(217,119,6,0.75)');
@@ -1779,7 +1783,7 @@ function schedulePushToServer() {
   }
   setCloudBadge('⏳ Menyimpan...', 'rgba(245,158,11,0.55)');
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => pushToServer(false), 800);
+  syncTimer = setTimeout(() => pushToServer(false), 1800);
 }
 
 async function pushToServer(isManual = false) {
@@ -1790,6 +1794,18 @@ async function pushToServer(isManual = false) {
     return;
   }
   if (!authSession) return;
+
+  // Jika proses unggah sebelumnya masih berjalan, tandai antrean agar langsung jalan setelah selesai
+  if (isPushInFlight) {
+    hasQueuedPush = true;
+    setCloudBadge('⏳ Antre Unggah...', 'rgba(245,158,11,0.65)');
+    if (isManual) setModalStatus('⏳ Menunggu unggahan sebelumnya selesai, lalu otomatis mengunggah perubahan terbaru...', '#1d4ed8');
+    return;
+  }
+
+  isPushInFlight = true;
+  hasQueuedPush = false;
+  const pushedRevision = localRevision;
 
   setCloudBadge('⏳ Mengunggah...', 'rgba(245,158,11,0.55)');
   if (isManual) setModalStatus('⏳ Mengunggah data & foto ke Google Drive...', '#1d4ed8');
@@ -1808,21 +1824,25 @@ async function pushToServer(isManual = false) {
     }
 
     if (res && res.status === 'success') {
-      localStorage.removeItem(PENDING_SYNC_KEY);
       sessionStorage.setItem(INITIAL_PULL_SESSION_KEY, '1');
       if (authSession.cloudNeedsReauth) {
         authSession.cloudNeedsReauth = false;
         saveAuthSession(authSession);
       }
-      if (res.cleanedData) {
-        state = normalizeLoadedData(res.cleanedData);
-        saveState(false);
-        refreshCurrentView();
-      }
-      setCloudBadge('☁️ Tersinkron', 'rgba(16,185,129,0.55)');
-      if (isManual) {
-        setModalStatus('✅ Tersimpan ke Google Drive & Sheets (' + res.lastSync + ')', '#047857');
-        alert('Data berhasil disinkronkan ke Google Drive & Sheets!');
+
+      // HANYA timpa state lokal jika TIDAK ada editan baru selama proses unggah berlangsung
+      if (localRevision === pushedRevision && !hasQueuedPush) {
+        localStorage.removeItem(PENDING_SYNC_KEY);
+        if (res.cleanedData) {
+          state = normalizeLoadedData(res.cleanedData);
+          saveState(false);
+          refreshCurrentView();
+        }
+        setCloudBadge('☁️ Tersinkron', 'rgba(16,185,129,0.55)');
+        if (isManual) {
+          setModalStatus('✅ Tersimpan ke Google Drive & Sheets (' + res.lastSync + ')', '#047857');
+          alert('Data berhasil disinkronkan ke Google Drive & Sheets!');
+        }
       }
     } else {
       setCloudBadge('⚠️ Antre Sync', 'rgba(220,38,38,0.55)');
@@ -1832,6 +1852,13 @@ async function pushToServer(isManual = false) {
   } catch (err) {
     setCloudBadge('⚠️ Gagal Sync', 'rgba(220,38,38,0.55)');
     if (isManual) setModalStatus('❌ Gagal terhubung ke server: ' + (err.message || err), '#dc2626');
+  } finally {
+    isPushInFlight = false;
+    // Jika selama unggah tadi Anda sempat mengedit lagi, otomatis kirim versi terbaru sekarang
+    if (hasQueuedPush || localRevision !== pushedRevision) {
+      hasQueuedPush = false;
+      pushToServer(isManual);
+    }
   }
 }
 
@@ -3485,7 +3512,7 @@ function buildManagerPdfBytes(mgr, mgrTxs) {
       drawText(tglShort, cx[0] + 2.5, cy + 8.8, 6.5, false, 'left');
       drawText(pdfFitText(labelItem, sCols[1].w - 5, 6.6, false), cx[1] + 2.5, cy + 8.8, 6.6, false, 'left');
       drawText(formatNumOnly(t.qty), cx[3] - 2.5, cy + 8.8, 6.6, false, 'right');
-      drawText(formatNumOnly(t.price), cx[4] - 2.5, cy + 8.8, 6.6, 'right');
+      drawText(formatNumOnly(t.price), cx[4] - 2.5, cy + 8.8, 6.6, false, 'right');
       drawText(formatNumOnly(t.qty * t.price), cx[5] - 2.5, cy + 8.8, 6.6, true, 'right');
       cy += 12.2;
     });
