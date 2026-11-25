@@ -400,6 +400,92 @@
   }
   .total-box { background: var(--primary-light); color: var(--primary-dark); padding: 10px 12px; border-radius: 9px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
 
+  /* KOTAK PENCARIAN REKAP + TOMBOL HAPUS */
+  .recap-header-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    justify-content: flex-end;
+    min-width: 165px;
+  }
+  .recap-search-wrap {
+    position: relative;
+    flex: 1;
+    max-width: 220px;
+    min-width: 130px;
+  }
+  .recap-search-input {
+    width: 100%;
+    padding: 6px 28px 6px 10px;
+    font-size: 12.5px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: #f8fafc;
+    color: var(--text);
+  }
+  .recap-search-input:focus {
+    background: #fff;
+    border-color: var(--primary);
+  }
+  .recap-search-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 19px;
+    height: 19px;
+    border-radius: 99px;
+    border: none;
+    background: #cbd5e1;
+    color: #0f172a;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .recap-search-clear:active {
+    background: #94a3b8;
+  }
+
+  /* REKAP PER JENIS ITEM: 2 KOLOM */
+  .recap-grid-2col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .recap-grid-2col .recap-item {
+    margin-bottom: 0;
+    padding: 9px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .recap-grid-2col .recap-row {
+    align-items: flex-start;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .recap-grid-2col .recap-title {
+    font-size: 12.5px;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+  .recap-grid-2col .recap-nom {
+    font-size: 12.5px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .recap-grid-2col .recap-sub {
+    font-size: 10.5px;
+    line-height: 1.35;
+    margin-top: 4px;
+    word-break: break-word;
+  }
+
   .recap-item { border: 1px solid var(--border); border-radius: 9px; padding: 10px; margin-bottom: 8px; cursor: pointer; background: #fafafa; }
   .recap-item.selected { border-color: var(--primary); background: var(--primary-light); }
   .recap-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -656,8 +742,14 @@
 
       <div class="card">
         <div class="card-header">
-          <div class="card-title" id="recapCardTitle">Rekap Total</div>
-          <button id="btnClearFilter" class="btn btn-outline btn-sm hidden" onclick="clearDescFilter()">Tampilkan Semua</button>
+          <div class="card-title" id="recapCardTitle">Rekap Modal per Jenis Item</div>
+          <div class="recap-header-controls">
+            <div class="recap-search-wrap">
+              <input type="text" id="recapSearchInput" class="recap-search-input" placeholder="Cari item..." oninput="onRecapSearchInput()">
+              <button type="button" id="btnClearRecapSearch" class="recap-search-clear hidden" onclick="clearRecapSearch()" title="Hapus pencarian">✕</button>
+            </div>
+            <button id="btnClearFilter" class="btn btn-outline btn-sm hidden" onclick="clearDescFilter()">Semua</button>
+          </div>
         </div>
         <div id="recapContainer"></div>
       </div>
@@ -2396,6 +2488,8 @@ function openManager(id) {
   currentSubTab = 'modal';
   selectedDescFilter = '';
   historyMode = 'list';
+  const recapSearchEl = document.getElementById('recapSearchInput');
+  if (recapSearchEl) recapSearchEl.value = '';
   document.getElementById('viewList').classList.add('hidden');
   document.getElementById('viewWarehouse').classList.add('hidden');
   document.getElementById('viewDetail').classList.remove('hidden');
@@ -2409,6 +2503,8 @@ function openManager(id) {
 function switchSubTab(tab) {
   currentSubTab = tab;
   selectedDescFilter = '';
+  const recapSearchEl = document.getElementById('recapSearchInput');
+  if (recapSearchEl) recapSearchEl.value = '';
   document.getElementById('tabModal').classList.toggle('active', tab === 'modal');
   document.getElementById('tabPanen').classList.toggle('active', tab === 'panen');
   document.getElementById('tabHutang').classList.toggle('active', tab === 'hutang');
@@ -2675,6 +2771,19 @@ function deleteTx(id) {
 function toggleDescFilter(desc) { selectedDescFilter = (selectedDescFilter === desc) ? '' : desc; renderDetail(); }
 function clearDescFilter() { selectedDescFilter = ''; renderDetail(); }
 
+function onRecapSearchInput() {
+  renderDetail();
+}
+
+function clearRecapSearch() {
+  const inp = document.getElementById('recapSearchInput');
+  if (inp) {
+    inp.value = '';
+    inp.focus();
+  }
+  renderDetail();
+}
+
 function renderDetail() {
   const mgr = state.managers.find(m => m.id === currentManagerId);
   if (!mgr) return;
@@ -2731,6 +2840,11 @@ function renderDetail() {
   document.getElementById('recapCardTitle').textContent = `Rekap ${tabLabels[currentSubTab]} per Jenis Item`;
   document.getElementById('btnClearFilter').classList.toggle('hidden', !selectedDescFilter);
 
+  const recapSearchInp = document.getElementById('recapSearchInput');
+  const recapSearchQuery = recapSearchInp ? recapSearchInp.value.trim().toLowerCase() : '';
+  const btnClearRecap = document.getElementById('btnClearRecapSearch');
+  if (btnClearRecap) btnClearRecap.classList.toggle('hidden', recapSearchQuery.length === 0);
+
   const grouped = {};
   subTxs.forEach(t => {
     const key = t.desc.trim();
@@ -2746,11 +2860,20 @@ function renderDetail() {
     grouped[key].totalNominal += t.qty * t.price;
     grouped[key].count += 1;
   });
-  const recapList = Object.values(grouped).sort((a, b) => a.desc.localeCompare(b.desc, 'id', { sensitivity: 'base' }));
+  let recapList = Object.values(grouped).sort((a, b) => a.desc.localeCompare(b.desc, 'id', { sensitivity: 'base' }));
+  if (recapSearchQuery) {
+    recapList = recapList.filter(g =>
+      g.desc.toLowerCase().includes(recapSearchQuery) ||
+      Object.keys(g.sizeCounts).some(sz => sz.toLowerCase().includes(recapSearchQuery))
+    );
+  }
+
   const recapEl = document.getElementById('recapContainer');
   if (recapList.length === 0) {
-    recapEl.innerHTML = `<div class="empty">Belum ada catatan ${tabLabels[currentSubTab].toLowerCase()}.</div>`;
+    recapEl.className = '';
+    recapEl.innerHTML = `<div class="empty">${recapSearchQuery ? 'Tidak ada jenis item yang cocok dengan pencarian.' : `Belum ada catatan ${tabLabels[currentSubTab].toLowerCase()}.`}</div>`;
   } else {
+    recapEl.className = 'recap-grid-2col';
     recapEl.innerHTML = recapList.map(g => {
       const pct = subTotal > 0 ? Math.round((g.totalNominal / subTotal) * 100) : 0;
       const unitLabel = g.units.size === 1 ? [...g.units][0] : 'campuran';
@@ -2764,8 +2887,10 @@ function renderDetail() {
       const isSel = selectedDescFilter === g.desc;
       return `
         <div class="recap-item ${isSel ? 'selected' : ''}" onclick="toggleDescFilter('${esc(g.desc)}')">
-          <div class="recap-row"><span class="recap-title">${esc(g.desc)} (${g.count}x)</span><span style="font-weight:800;">${rp(g.totalNominal)}</span></div>
-          <div class="recap-sub">Total Qty: <b>${g.totalQty.toLocaleString('id-ID')} ${esc(unitLabel)}</b>${esc(sizeStr)} • Porsi: ${pct}%</div>
+          <div>
+            <div class="recap-row"><span class="recap-title">${esc(g.desc)} (${g.count}x)</span><span class="recap-nom">${rp(g.totalNominal)}</span></div>
+            <div class="recap-sub">Qty: <b>${g.totalQty.toLocaleString('id-ID')} ${esc(unitLabel)}</b>${esc(sizeStr)} • ${pct}%</div>
+          </div>
           <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
         </div>
       `;
@@ -3066,17 +3191,50 @@ function buildManagerPdfBytes(mgr, mgrTxs) {
   const periodeStr = formatMonthYearNum(mgr.createdAt);
   const durasiRingkas = formatShortDayCount(mgr.createdAt);
 
-  const modalTxs = mgrTxs.filter(t => t.type === 'modal').sort((a, b) => {
+  // Gabungkan item modal yang memiliki Jenis Item & Ukuran sama, pisahkan jika Ukuran berbeda, lalu urutkan sesuai abjad
+  const rawModalTxs = mgrTxs.filter(t => t.type === 'modal');
+  const modalMergedMap = new Map();
+  rawModalTxs.forEach(t => {
+    const descClean = String(t.desc || '').trim();
+    const sizeClean = String(t.size || '').trim();
+    const mergeKey = `${descClean.toLowerCase()}||${sizeClean.toLowerCase()}`;
+    const lineNominal = Number(t.qty || 0) * Number(t.price || 0);
+    if (!modalMergedMap.has(mergeKey)) {
+      modalMergedMap.set(mergeKey, {
+        desc: descClean,
+        size: sizeClean,
+        qty: Number(t.qty || 0),
+        totalNominal: lineNominal,
+        prices: new Set([Number(t.price || 0)])
+      });
+    } else {
+      const entry = modalMergedMap.get(mergeKey);
+      entry.qty += Number(t.qty || 0);
+      entry.totalNominal += lineNominal;
+      entry.prices.add(Number(t.price || 0));
+    }
+  });
+  const modalTxs = Array.from(modalMergedMap.values()).map(entry => {
+    const avgPrice = entry.prices.size === 1
+      ? [...entry.prices][0]
+      : (entry.qty > 0 ? entry.totalNominal / entry.qty : 0);
+    return {
+      desc: entry.desc,
+      size: entry.size,
+      qty: entry.qty,
+      price: avgPrice,
+      totalNominal: entry.totalNominal
+    };
+  }).sort((a, b) => {
     const cmpDesc = (a.desc || '').localeCompare(b.desc || '', 'id', { sensitivity: 'base' });
     if (cmpDesc !== 0) return cmpDesc;
-    const cmpSize = (a.size || '').localeCompare(b.size || '', 'id', { sensitivity: 'base' });
-    if (cmpSize !== 0) return cmpSize;
-    return (a.date || '').localeCompare(b.date || '');
+    return (a.size || '').localeCompare(b.size || '', 'id', { sensitivity: 'base' });
   });
+
   const panenTxs = mgrTxs.filter(t => t.type === 'panen').sort((a, b) => a.date.localeCompare(b.date));
   const hutangTxs = mgrTxs.filter(t => t.type === 'hutang').sort((a, b) => a.date.localeCompare(b.date));
 
-  const totModal = modalTxs.reduce((s, t) => s + t.qty * t.price, 0);
+  const totModal = modalTxs.reduce((s, t) => s + t.totalNominal, 0);
   const totPanen = panenTxs.reduce((s, t) => s + t.qty * t.price, 0);
   const totHutang = hutangTxs.reduce((s, t) => s + t.qty * t.price, 0);
   const share = calculateProfitShare(mgr.sector, totModal, totPanen, totHutang);
@@ -3164,7 +3322,7 @@ function buildManagerPdfBytes(mgr, mgrTxs) {
 
   y += topBoxH + 8;
 
-  // SECTION 1: RINCIAN MODAL (2 KOLOM MINIMALIS, TANPA Rp & TANPA SATUAN, URUT ABJAD)
+  // SECTION 1: RINCIAN MODAL (2 KOLOM MINIMALIS, TANPA Rp & TANPA SATUAN, DIGABUNG PER JENIS+UKURAN, URUT ABJAD)
   const modGap = 8;
   const modColW = (CW - modGap) / 2; // 259.64 pt
   const mCols = [
@@ -3209,7 +3367,7 @@ function buildManagerPdfBytes(mgr, mgrTxs) {
         item: pdfFitText(itemLabel, mCols[1].w - 5, 6.8, false),
         jml: formatNumOnly(t.qty),
         harga: formatNumOnly(t.price),
-        total: formatNumOnly(t.qty * t.price)
+        total: formatNumOnly(t.totalNominal)
       };
     });
 
