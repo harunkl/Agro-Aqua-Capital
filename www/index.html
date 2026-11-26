@@ -360,9 +360,22 @@
     font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px;
   }
   .manager-loc-sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; word-break: break-word; }
+  .manager-footer-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: 6px;
+  }
   .manager-days {
     display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700;
-    color: var(--primary-dark); background: var(--primary-light); padding: 4px 8px; border-radius: 6px; width: fit-content; margin-top: 6px;
+    color: var(--primary-dark); background: var(--primary-light); padding: 4px 8px; border-radius: 6px; width: fit-content;
+  }
+  .manager-harvest-badge {
+    display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700;
+    padding: 4px 7px; border-radius: 6px; width: fit-content;
+  }
+  .manager-harvest-badge.done {
+    background: #d1fae5; color: #047857; border: 1px solid #a7f3d0;
+  }
+  .manager-harvest-badge.pending {
+    background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0;
   }
   .manager-time {
     display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600;
@@ -1076,6 +1089,9 @@
     </div>
     <div class="modal-body-pad">
       <img id="photoModalImg" class="full-img" src="" alt="Bukti Nota">
+      <div id="photoModalError" class="hidden" style="text-align:center; padding:18px 12px; color:#dc2626; font-size:13px; font-weight:600; background:#fef2f2; border:1px solid #fecaca; border-radius:10px;">
+        ⚠️ Foto gagal dimuat. Pastikan koneksi internet aktif atau file foto di Google Drive masih tersedia.
+      </div>
     </div>
   </div>
 </div>
@@ -2454,18 +2470,29 @@ function renderSectorList() {
     container.innerHTML = `<div class="empty" style="grid-column:1/-1;">Belum ada pengurus di sektor ini. Klik <b>+ Tambah Pengurus</b> untuk mulai.</div>`;
     return;
   }
-  container.innerHTML = mgrs.map(m => `
-    <div class="manager-card" onclick="openManager('${m.id}')">
-      <div>
-        <div class="manager-title-row">
-          <div class="manager-name">${esc(m.name)}</div>
-          <span class="period-pill">${esc(formatMonthYearNum(m.createdAt))}</span>
+  container.innerHTML = mgrs.map(m => {
+    const panenList = txs.filter(t => t.managerId === m.id && t.type === 'panen');
+    const hasPanen = panenList.length > 0;
+    const sectorIcon = currentSector === 'perikanan' ? '🐟' : '🌾';
+    const harvestBadgeHtml = hasPanen
+      ? `<div class="manager-harvest-badge done" title="Sudah ada ${panenList.length} catatan panen">${sectorIcon} Panen (${panenList.length}x)</div>`
+      : '';
+    return `
+      <div class="manager-card" onclick="openManager('${m.id}')">
+        <div>
+          <div class="manager-title-row">
+            <div class="manager-name">${esc(m.name)}</div>
+            <span class="period-pill">${esc(formatMonthYearNum(m.createdAt))}</span>
+          </div>
+          <div class="manager-loc-sub">📍 ${esc(m.location || '-')}</div>
         </div>
-        <div class="manager-loc-sub">📍 ${esc(m.location || '-')}</div>
+        <div class="manager-footer-row">
+          <div class="manager-days">⏱️ ${esc(formatShortDayCount(m.createdAt))}</div>
+          ${harvestBadgeHtml}
+        </div>
       </div>
-      <div class="manager-days">⏱️ ${esc(formatShortDayCount(m.createdAt))}</div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 }
 
 function openAddManagerModal() {
@@ -2660,8 +2687,15 @@ function previewTempPhoto(target) {
 
 function showPhotoModal(src, title) {
   if (!src) return;
+  const imgEl = document.getElementById('photoModalImg');
+  const errEl = document.getElementById('photoModalError');
   document.getElementById('photoModalTitle').textContent = title || '🖼️ Bukti Nota';
-  document.getElementById('photoModalImg').src = src;
+  if (errEl) errEl.classList.add('hidden');
+  imgEl.classList.remove('hidden');
+  attachPhotoFallback(imgEl, src, () => {
+    imgEl.classList.add('hidden');
+    if (errEl) errEl.classList.remove('hidden');
+  });
   document.getElementById('modalPhoto').classList.add('open');
 }
 
@@ -2746,9 +2780,11 @@ function openEditModal(id) {
   document.getElementById('editTxUnitInput').value = tx.unit || '';
   document.getElementById('editTxPrice').value = tx.price;
   calcEditTotal();
-  if (tx.photo) {
+  const normalizedEditPhoto = normalizePhotoSrc(tx.photo);
+  if (normalizedEditPhoto) {
     pendingEditPhotoData = tx.photo;
-    document.getElementById('editPhotoPreviewImg').src = tx.photo;
+    const editPreviewEl = document.getElementById('editPhotoPreviewImg');
+    attachPhotoFallback(editPreviewEl, tx.photo);
     document.getElementById('editPhotoPreviewWrap').classList.remove('hidden');
   } else {
     clearPhoto('edit');
@@ -2968,10 +3004,78 @@ function renderDetail() {
   }
 }
 
+function extractDriveFileId(src) {
+  if (!src) return '';
+  const s = String(src).trim();
+  if (s.startsWith('data:image/')) return '';
+  const mPath = s.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (mPath && mPath[1]) return mPath[1];
+  const mQuery = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (mQuery && mQuery[1]) return mQuery[1];
+  const mLh3 = s.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/);
+  if (mLh3 && mLh3[1]) return mLh3[1];
+  return '';
+}
+
+function getPhotoCandidateUrls(src) {
+  if (!src) return [];
+  const s = String(src).trim();
+  if (!s) return [];
+  if (s.startsWith('data:image/')) return [s];
+
+  const fileId = extractDriveFileId(s);
+  if (fileId) {
+    const candidates = [
+      `https://lh3.googleusercontent.com/d/${fileId}=w1200`,
+      `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`,
+      `https://drive.google.com/uc?export=view&id=${fileId}`,
+      s
+    ];
+    return [...new Set(candidates)];
+  }
+  return [s];
+}
+
+function normalizePhotoSrc(src) {
+  const candidates = getPhotoCandidateUrls(src);
+  return candidates.length > 0 ? candidates[0] : '';
+}
+
+function attachPhotoFallback(imgEl, rawSrc, onAllFailed) {
+  const candidates = getPhotoCandidateUrls(rawSrc);
+  if (!imgEl || candidates.length === 0) return;
+  let idx = 0;
+  imgEl.onerror = function() {
+    idx += 1;
+    if (idx < candidates.length) {
+      imgEl.src = candidates[idx];
+    } else {
+      imgEl.onerror = null;
+      if (typeof onAllFailed === 'function') onAllFailed();
+    }
+  };
+  imgEl.src = candidates[0];
+}
+
+function handlePhotoFallbackError(imgEl, rawSrc) {
+  const candidates = getPhotoCandidateUrls(rawSrc);
+  const step = parseInt(imgEl.dataset.fbStep || '0', 10) + 1;
+  if (step < candidates.length) {
+    imgEl.dataset.fbStep = String(step);
+    imgEl.src = candidates[step];
+  } else {
+    imgEl.onerror = null;
+    imgEl.style.display = 'none';
+  }
+}
+
 function renderTxCard(t) {
   const total = t.qty * t.price;
   const sizeBadge = t.size ? `<span class="badge badge-size">Ukuran: ${esc(t.size)}</span>` : '';
-  const photoBtn = t.photo ? `<img src="${t.photo}" class="thumb" onclick="showPhotoModal('${t.photo}', 'Bukti: ${esc(t.desc)}')">` : '';
+  const photoSrc = normalizePhotoSrc(t.photo);
+  const photoBtn = photoSrc
+    ? `<img src="${esc(photoSrc)}" data-fb-step="0" class="thumb" onerror="handlePhotoFallbackError(this, '${esc(t.photo)}')" onclick="showPhotoModal('${esc(t.photo)}', 'Bukti: ${esc(t.desc)}')">`
+    : '';
   return `
     <div class="tx-item">
       <div class="tx-top">
@@ -3112,7 +3216,10 @@ function renderWarehouse() {
   histEl.innerHTML = filtered.map(tx => {
     const isMasuk = tx.type === 'masuk';
     const badge = isMasuk ? `<span class="badge badge-in">📥 Masuk</span>` : `<span class="badge badge-out">📤 Keluar</span>`;
-    const photoBtn = tx.photo ? `<img src="${tx.photo}" class="thumb" onclick="showPhotoModal('${tx.photo}', 'Bukti Gudang: ${esc(tx.item)}')">` : '';
+    const whPhotoSrc = normalizePhotoSrc(tx.photo);
+    const photoBtn = whPhotoSrc
+      ? `<img src="${esc(whPhotoSrc)}" data-fb-step="0" class="thumb" onerror="handlePhotoFallbackError(this, '${esc(tx.photo)}')" onclick="showPhotoModal('${esc(tx.photo)}', 'Bukti Gudang: ${esc(tx.item)}')">`
+      : '';
     return `
       <div class="tx-item">
         <div class="tx-top">
