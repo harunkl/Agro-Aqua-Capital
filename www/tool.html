@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Tool Bawon, Panen, Scan & Price - Agro Aqua Capital</title>
+<title>Tool Bawon, Panen, Scan, Price & Calc - Agro Aqua Capital</title>
 <style>
   :root {
     --bg: #f1f5f9;
@@ -70,8 +70,8 @@
   .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
   .card-title { font-size: 15px; font-weight: 700; }
 
-  .sub-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 14px; background: #e2e8f0; padding: 4px; border-radius: 10px; }
-  .sub-tab { border: none; padding: 9px 3px; border-radius: 8px; font-weight: 700; font-size: 12px; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .sub-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 14px; background: #e2e8f0; padding: 4px; border-radius: 10px; }
+  .sub-tab { border: none; padding: 9px 2px; border-radius: 8px; font-weight: 700; font-size: 11.5px; background: transparent; color: var(--muted); cursor: pointer; white-space: nowrap; }
   .sub-tab.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
 
   .btn {
@@ -297,6 +297,187 @@
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
 
+  /* ================= SUB-MENU 5: CALC (CALCNOTE) ================= */
+  .calcnote-card {
+    background: #f4f8fb;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    display: flex;
+    flex-direction: column;
+  }
+  .calcnote-header {
+    background: #42a5f5;
+    color: #fff;
+    height: 48px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.12);
+  }
+  .calcnote-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .calcnote-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .calcnote-top-btn {
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #fff;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .calcnote-top-btn:active {
+    opacity: 0.78;
+  }
+  .calcnote-editor-area {
+    height: 280px;
+    max-height: 44dvh;
+    display: flex;
+    overflow-y: auto;
+    background-color: #f2f7fc;
+    position: relative;
+    cursor: text;
+  }
+  .calcnote-lines-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .calcnote-row {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+  }
+  .calcnote-row.active {
+    background-color: #e3f2fd;
+  }
+  .calcnote-line-num {
+    width: 34px;
+    text-align: right;
+    padding-right: 8px;
+    color: #546e7a;
+    font-size: 14px;
+    font-weight: 600;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .calcnote-expr-input {
+    flex: 1;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 16px;
+    font-weight: 600;
+    color: #111;
+    padding: 4px 8px;
+    outline: none;
+    width: 100%;
+  }
+  .calcnote-result-box {
+    width: 35%;
+    min-width: 112px;
+    text-align: right;
+    padding: 4px 12px 4px 8px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #111;
+    border-left: 1px solid #cfd8dc;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    user-select: all;
+    background-color: rgba(255, 255, 255, 0.4);
+  }
+  .calcnote-total-bar {
+    background-color: #e3eff9;
+    border-top: 1px solid #bbdefb;
+    border-bottom: 1px solid #bbdefb;
+    height: 40px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .calcnote-mode-tabs {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 700;
+    font-size: 14px;
+    color: #37474f;
+  }
+  .calcnote-mode-tab {
+    cursor: pointer;
+    padding: 4px 7px;
+    border-radius: 5px;
+  }
+  .calcnote-mode-tab.active {
+    color: #1976d2;
+    background-color: rgba(25, 118, 210, 0.12);
+  }
+  .calcnote-total-display {
+    font-size: 16px;
+    font-weight: 800;
+    color: #111;
+  }
+  .calcnote-keypad {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background-color: #cfd8dc;
+    gap: 1px;
+    user-select: none;
+  }
+  .calcnote-key {
+    background-color: #f5f7f8;
+    border: none;
+    height: 52px;
+    font-size: 20px;
+    font-weight: 600;
+    color: #111;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .calcnote-key:active {
+    background-color: #dce4e8;
+  }
+  .calcnote-key.op {
+    background-color: #bbdefb;
+    color: #0d47a1;
+  }
+  .calcnote-key.op:active {
+    background-color: #90caf9;
+  }
+  .calcnote-sub-label {
+    font-size: 10px;
+    color: #455a64;
+    font-weight: 600;
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+
   .crop-modal-bg {
     position: fixed; inset: 0; background: #020617;
     z-index: 80; display: none; flex-direction: column;
@@ -455,7 +636,7 @@
         </div>
         <div style="min-width:0;">
           <h1>Agro Aqua Capital</h1>
-          <small>Alat Hitung Timbangan Bawon, Panen, Scan & Price</small>
+          <small>Alat Hitung Timbangan Bawon, Panen, Scan, Price & Calc</small>
         </div>
       </div>
       <div class="header-actions">
@@ -477,6 +658,7 @@
       <button type="button" id="tabToolPanen" class="sub-tab" onclick="switchToolSubTab('panen')">🌾 Panen</button>
       <button type="button" id="tabToolScan" class="sub-tab" onclick="switchToolSubTab('scan')">📷 Scan</button>
       <button type="button" id="tabToolPrice" class="sub-tab" onclick="switchToolSubTab('price')">🏷️ Price</button>
+      <button type="button" id="tabToolCalc" class="sub-tab" onclick="switchToolSubTab('calc')">🧮 Calc</button>
     </div>
 
     <!-- SUB-MENU 1: BAWON -->
@@ -781,6 +963,63 @@
             </thead>
             <tbody id="priceTableBody"></tbody>
           </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-MENU 5: CALC (CALCNOTE KALKULATOR CATATAN) -->
+    <div id="toolCalcSection" class="hidden">
+      <div class="calcnote-card">
+        <div class="calcnote-header">
+          <div class="calcnote-header-left">
+            <span>CalcNote</span>
+          </div>
+          <div class="calcnote-header-actions">
+            <button type="button" class="calcnote-top-btn" onclick="confirmClearCalcNote()" title="Hapus Semua">🗑️ Hapus</button>
+            <button type="button" class="calcnote-top-btn" onclick="exportCalcNotePDF()" title="PDF">📄 PDF</button>
+          </div>
+        </div>
+
+        <div class="calcnote-editor-area" id="calcEditorArea" onclick="focusCalcLastRow(event)">
+          <div class="calcnote-lines-container" id="calcLinesContainer"></div>
+        </div>
+
+        <div class="calcnote-total-bar">
+          <div class="calcnote-mode-tabs">
+            <span class="calcnote-mode-tab active" onclick="toggleCalcKeyboard(false)">123</span>
+            <span class="calcnote-mode-tab" onclick="toggleCalcKeyboard(true)">ABC</span>
+          </div>
+          <div class="calcnote-total-display">Total: <span id="calcGrandTotal">0</span></div>
+        </div>
+
+        <div class="calcnote-keypad">
+          <!-- Baris 1 -->
+          <button type="button" class="calcnote-key" onclick="insertCalcText('7')">7</button>
+          <button type="button" class="calcnote-key" onclick="insertCalcText('8')">8</button>
+          <button type="button" class="calcnote-key" onclick="insertCalcText('9')">9</button>
+          <button type="button" class="calcnote-key op" onclick="calcBackspace()" title="Hapus">⌫</button>
+          <button type="button" class="calcnote-key op" onclick="newCalcLine()" title="Baris Baru">↵</button>
+
+          <!-- Baris 2 -->
+          <button type="button" class="calcnote-key" onclick="insertCalcText('4')">4</button>
+          <button type="button" class="calcnote-key" onclick="insertCalcText('5')">5</button>
+          <button type="button" class="calcnote-key" onclick="insertCalcText('6')">6</button>
+          <button type="button" class="calcnote-key op" onclick="insertCalcText(' * ')"><span class="calcnote-sub-label">(</span>×</button>
+          <button type="button" class="calcnote-key op" onclick="insertCalcText(' / ')"><span class="calcnote-sub-label">%</span>÷</button>
+
+          <!-- Baris 3 -->
+          <button type="button" class="calcnote-key" onclick="insertCalcText('1')">1</button>
+          <button type="button" class="calcnote-key" onclick="insertCalcText('2')">2</button>
+          <button type="button" class="calcnote-key" onclick="insertCalcText('3')">3</button>
+          <button type="button" class="calcnote-key op" onclick="insertCalcText(' + ')"><span class="calcnote-sub-label">)</span>+</button>
+          <button type="button" class="calcnote-key op" onclick="insertCalcText(' - ')"><span class="calcnote-sub-label">Ans</span>−</button>
+
+          <!-- Baris 4 -->
+          <button type="button" class="calcnote-key" onclick="insertCalcText('0')">0</button>
+          <button type="button" class="calcnote-key" onclick="insertCalcText('00')">00</button>
+          <button type="button" class="calcnote-key" onclick="insertCalcText('.')">.</button>
+          <button type="button" class="calcnote-key op" onclick="moveCalcCursor(-1)">←</button>
+          <button type="button" class="calcnote-key op" onclick="moveCalcCursor(1)">→</button>
         </div>
       </div>
     </div>
@@ -1509,15 +1748,20 @@ function switchToolSubTab(tab) {
   document.getElementById('tabToolPanen').classList.toggle('active', tab === 'panen');
   document.getElementById('tabToolScan').classList.toggle('active', tab === 'scan');
   document.getElementById('tabToolPrice').classList.toggle('active', tab === 'price');
+  document.getElementById('tabToolCalc').classList.toggle('active', tab === 'calc');
 
   document.getElementById('toolBawonSection').classList.toggle('hidden', tab !== 'bawon');
   document.getElementById('toolPanenSection').classList.toggle('hidden', tab !== 'panen');
   document.getElementById('toolScanSection').classList.toggle('hidden', tab !== 'scan');
   document.getElementById('toolPriceSection').classList.toggle('hidden', tab !== 'price');
+  document.getElementById('toolCalcSection').classList.toggle('hidden', tab !== 'calc');
 
   if (tab === 'price') {
     renderPriceAutocompleteOptions();
     renderPriceTable();
+  } else if (tab === 'calc') {
+    const activeInp = getCalcActiveInput();
+    if (activeInp) activeInp.focus();
   }
 }
 
@@ -2626,6 +2870,300 @@ function handlePriceImportFile(event) {
   reader.readAsText(file);
 }
 
+// ================= SUB-MENU 5: CALC (CALCNOTE KALKULATOR CATATAN) =================
+const CALC_NOTE_LOCAL_KEY = 'agroaqua_calcnote_local_v1';
+let calcActiveRowIndex = 0;
+let calcAllowNativeKeyboard = false;
+
+function formatCalcNumber(num) {
+  if (isNaN(num) || !isFinite(num)) return "";
+  const rounded = Math.round(num * 1000000) / 1000000;
+  return rounded.toLocaleString('en-US');
+}
+
+function evaluateCalcExpression(expr) {
+  if (!expr || !expr.trim()) return null;
+
+  let cleanExpr = expr.split('//')[0].split('#')[0];
+  cleanExpr = cleanExpr
+    .replace(/×/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/−/g, '-')
+    .replace(/,/g, '');
+
+  if (cleanExpr.includes(':')) {
+    cleanExpr = cleanExpr.split(':').pop();
+  }
+
+  if (!/^[0-9+\-*/().%\s]+$/.test(cleanExpr)) {
+    return null;
+  }
+
+  cleanExpr = cleanExpr.replace(/(\d+(\.\d+)?)%/g, '($1/100)');
+
+  try {
+    const result = Function('"use strict";return (' + cleanExpr + ')')();
+    return typeof result === 'number' && isFinite(result) ? result : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveCalcNoteAuto() {
+  try {
+    const data = Array.from(document.querySelectorAll('#calcLinesContainer .calcnote-expr-input')).map(i => i.value);
+    localStorage.setItem(CALC_NOTE_LOCAL_KEY, JSON.stringify(data));
+  } catch (e) {}
+}
+
+function recalculateCalcAll() {
+  const container = document.getElementById('calcLinesContainer');
+  const totalEl = document.getElementById('calcGrandTotal');
+  if (!container || !totalEl) return;
+
+  const rows = container.querySelectorAll('.calcnote-row');
+  let total = 0;
+
+  rows.forEach((row, idx) => {
+    const input = row.querySelector('.calcnote-expr-input');
+    const lineNumEl = row.querySelector('.calcnote-line-num');
+    const resultBox = row.querySelector('.calcnote-result-box');
+
+    if (input.value.trim() !== "" || idx > 0) {
+      lineNumEl.textContent = idx + 1;
+    } else {
+      lineNumEl.textContent = "";
+    }
+
+    const val = evaluateCalcExpression(input.value);
+    if (val !== null) {
+      resultBox.textContent = formatCalcNumber(val);
+      total += val;
+    } else {
+      resultBox.textContent = "";
+    }
+  });
+
+  totalEl.textContent = formatCalcNumber(total);
+  saveCalcNoteAuto();
+}
+
+function createCalcRow(value = "", index = null) {
+  const container = document.getElementById('calcLinesContainer');
+  const row = document.createElement('div');
+  row.className = 'calcnote-row';
+
+  const lineNum = document.createElement('div');
+  lineNum.className = 'calcnote-line-num';
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'calcnote-expr-input';
+  input.value = value;
+  input.inputMode = calcAllowNativeKeyboard ? 'text' : 'none';
+
+  const resultBox = document.createElement('div');
+  resultBox.className = 'calcnote-result-box';
+
+  input.addEventListener('focus', () => {
+    container.querySelectorAll('.calcnote-row').forEach(r => r.classList.remove('active'));
+    row.classList.add('active');
+    calcActiveRowIndex = Array.from(container.children).indexOf(row);
+  });
+
+  input.addEventListener('input', () => {
+    recalculateCalcAll();
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      newCalcLine();
+    } else if (e.key === 'Backspace' && input.value === '' && container.children.length > 1) {
+      e.preventDefault();
+      const currentIdx = Array.from(container.children).indexOf(row);
+      if (currentIdx > 0) {
+        const prevInput = container.children[currentIdx - 1].querySelector('.calcnote-expr-input');
+        row.remove();
+        prevInput.focus();
+        recalculateCalcAll();
+      }
+    }
+  });
+
+  row.appendChild(lineNum);
+  row.appendChild(input);
+  row.appendChild(resultBox);
+
+  if (index !== null && index < container.children.length) {
+    container.insertBefore(row, container.children[index]);
+  } else {
+    container.appendChild(row);
+  }
+
+  return input;
+}
+
+function getCalcActiveInput() {
+  const container = document.getElementById('calcLinesContainer');
+  if (!container || container.children.length === 0) return null;
+  const rows = container.children;
+  if (!rows[calcActiveRowIndex]) calcActiveRowIndex = rows.length - 1;
+  return rows[calcActiveRowIndex].querySelector('.calcnote-expr-input');
+}
+
+function focusCalcLastRow(e) {
+  const container = document.getElementById('calcLinesContainer');
+  if (e.target.id === 'calcEditorArea' && container && container.lastElementChild) {
+    const lastInput = container.lastElementChild.querySelector('.calcnote-expr-input');
+    if (lastInput) lastInput.focus();
+  }
+}
+
+function insertCalcText(text) {
+  const input = getCalcActiveInput();
+  if (!input) return;
+  const start = input.selectionStart || input.value.length;
+  const end = input.selectionEnd || input.value.length;
+  const val = input.value;
+
+  input.value = val.substring(0, start) + text + val.substring(end);
+  input.focus();
+  const newPos = start + text.length;
+  input.setSelectionRange(newPos, newPos);
+  recalculateCalcAll();
+}
+
+function calcBackspace() {
+  const container = document.getElementById('calcLinesContainer');
+  const input = getCalcActiveInput();
+  if (!input || !container) return;
+  const start = input.selectionStart || 0;
+  const end = input.selectionEnd || 0;
+  const val = input.value;
+
+  if (start !== end) {
+    input.value = val.substring(0, start) + val.substring(end);
+    input.setSelectionRange(start, start);
+  } else if (start > 0) {
+    input.value = val.substring(0, start - 1) + val.substring(end);
+    input.setSelectionRange(start - 1, start - 1);
+  } else if (val === '' && container.children.length > 1 && calcActiveRowIndex > 0) {
+    const currentRow = container.children[calcActiveRowIndex];
+    const prevInput = container.children[calcActiveRowIndex - 1].querySelector('.calcnote-expr-input');
+    currentRow.remove();
+    prevInput.focus();
+  }
+
+  input.focus();
+  recalculateCalcAll();
+}
+
+function newCalcLine() {
+  const newInput = createCalcRow("", calcActiveRowIndex + 1);
+  recalculateCalcAll();
+  newInput.focus();
+  const editorArea = document.getElementById('calcEditorArea');
+  if (editorArea) editorArea.scrollTop = editorArea.scrollHeight;
+}
+
+function moveCalcCursor(dir) {
+  const input = getCalcActiveInput();
+  if (!input) return;
+  const pos = Math.max(0, Math.min(input.value.length, (input.selectionStart || 0) + dir));
+  input.focus();
+  input.setSelectionRange(pos, pos);
+}
+
+function toggleCalcKeyboard(enableText) {
+  calcAllowNativeKeyboard = enableText;
+  document.querySelectorAll('#toolCalcSection .calcnote-mode-tab').forEach((tab, idx) => {
+    tab.classList.toggle('active', (idx === 1) === enableText);
+  });
+  document.querySelectorAll('#calcLinesContainer .calcnote-expr-input').forEach(inp => {
+    inp.inputMode = enableText ? 'text' : 'none';
+  });
+  const activeInp = getCalcActiveInput();
+  if (activeInp) activeInp.focus();
+}
+
+function confirmClearCalcNote() {
+  const container = document.getElementById('calcLinesContainer');
+  if (!container) return;
+  const hasContent = Array.from(container.querySelectorAll('.calcnote-expr-input')).some(i => i.value.trim() !== "");
+  if (!hasContent && container.children.length <= 1) return;
+  if (!confirm('Hapus seluruh baris perhitungan di Calc?')) return;
+  clearAllCalcNote();
+}
+
+function clearAllCalcNote() {
+  const container = document.getElementById('calcLinesContainer');
+  if (!container) return;
+  container.innerHTML = '';
+  localStorage.removeItem(CALC_NOTE_LOCAL_KEY);
+  const firstInput = createCalcRow("");
+  recalculateCalcAll();
+  if (currentToolSubTab === 'calc') firstInput.focus();
+}
+
+async function exportCalcNotePDF() {
+  const container = document.getElementById('calcLinesContainer');
+  if (!container) return;
+  const inputs = Array.from(container.querySelectorAll('.calcnote-expr-input'));
+  const rows = [];
+  let grandTotal = 0;
+
+  inputs.forEach((inp, idx) => {
+    const rawText = inp.value.trim();
+    const val = evaluateCalcExpression(rawText);
+    if (rawText !== '' || val !== null) {
+      if (val !== null) grandTotal += val;
+      rows.push([
+        String(idx + 1),
+        rawText || '-',
+        val !== null ? formatCalcNumber(val) : '-'
+      ]);
+    }
+  });
+
+  if (rows.length === 0) {
+    return alert('Belum ada perhitungan di Calc untuk diekspor ke PDF.');
+  }
+
+  const cols = [
+    { label: 'No', w: 36, align: 'center', bold: false },
+    { label: 'Catatan / Perhitungan', w: 355.28, align: 'left', bold: false },
+    { label: 'Hasil', w: 140, align: 'right', bold: true }
+  ];
+
+  const footer = [
+    '',
+    `TOTAL (${rows.length} baris)`,
+    formatCalcNumber(grandTotal)
+  ];
+
+  const pdfBytes = buildSimpleTablePdfBytes('CATATAN KALKULATOR (CALC)', 'Rekap Perhitungan Catatan', cols, rows, footer);
+  await shareOrDownloadBinaryFile(pdfBytes, `CalcNote-${todayISO()}.pdf`, 'application/pdf');
+}
+
+function initCalcNote() {
+  const container = document.getElementById('calcLinesContainer');
+  if (!container) return;
+  try {
+    const saved = localStorage.getItem(CALC_NOTE_LOCAL_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0 && parsed.some(line => String(line || '').trim() !== "")) {
+        container.innerHTML = '';
+        parsed.forEach(line => createCalcRow(String(line || '')));
+        recalculateCalcAll();
+        return;
+      }
+    }
+  } catch (e) {}
+  clearAllCalcNote();
+}
+
 // ================= BACKUP & RESTORE JSON (BAWON & PANEN) =================
 function openToolsBackupModal() {
   document.getElementById('toolsRestoreFileInput').value = '';
@@ -2835,7 +3373,7 @@ function buildSimpleTablePdfBytes(title, subtitle, columns, rows, footerRow) {
       drawLine(colX[i], y, colX[i], y + 18, 0.5, 0.55);
     }
     columns.forEach((c, idx) => {
-      const tx = c.align === 'right' ? colX[idx + 1] - 4 : colX[idx] + 4;
+      const tx = c.align === 'right' ? colX[idx + 1] - 4 : (c.align === 'center' ? colX[idx] + c.w / 2 : colX[idx] + 4);
       drawText(c.label, tx, y + 12, 7.6, true, c.align);
     });
     y += 18;
@@ -2860,7 +3398,7 @@ function buildSimpleTablePdfBytes(title, subtitle, columns, rows, footerRow) {
 
     cellLines.forEach((lines, idx) => {
       const c = columns[idx];
-      const tx = c.align === 'right' ? colX[idx + 1] - 4 : colX[idx] + 4;
+      const tx = c.align === 'right' ? colX[idx + 1] - 4 : (c.align === 'center' ? colX[idx] + c.w / 2 : colX[idx] + 4);
       lines.forEach((ln, li) => {
         drawText(ln, tx, y + 11.5 + li * 9.5, 7.5, Boolean(c.bold), c.align);
       });
@@ -2877,7 +3415,7 @@ function buildSimpleTablePdfBytes(title, subtitle, columns, rows, footerRow) {
     }
     footerRow.forEach((val, idx) => {
       const c = columns[idx];
-      const tx = c.align === 'right' ? colX[idx + 1] - 4 : colX[idx] + 4;
+      const tx = c.align === 'right' ? colX[idx + 1] - 4 : (c.align === 'center' ? colX[idx] + c.w / 2 : colX[idx] + 4);
       drawText(val, tx, y + 12.5, 7.8, true, c.align);
     });
     y += 19;
@@ -3083,7 +3621,7 @@ async function exportPanenPDF() {
       return;
     }
     const target = e.target;
-    if (target && target.closest && target.closest('.table-wrap, .crop-modal-bg, input, select, textarea')) {
+    if (target && target.closest && target.closest('.table-wrap, .crop-modal-bg, .calcnote-keypad, .calcnote-editor-area, input, select, textarea')) {
       ignoreSwipe = true;
       return;
     }
@@ -3104,7 +3642,7 @@ async function exportPanenPDF() {
       if (dx > 0) {
         window.location.href = 'index.html?sector=gudang';
       } else if (dx < 0) {
-        const order = ['bawon', 'panen', 'scan', 'price'];
+        const order = ['bawon', 'panen', 'scan', 'price', 'calc'];
         const idx = order.indexOf(currentToolSubTab);
         if (idx >= 0 && idx < order.length - 1) {
           switchToolSubTab(order[idx + 1]);
@@ -3150,6 +3688,7 @@ window.addEventListener('load', () => {
   renderScanToolTable();
   renderPriceAutocompleteOptions();
   renderPriceTable();
+  initCalcNote();
   setupAndroidBackHandler();
 
   const hasPending = localStorage.getItem(PENDING_SYNC_KEY) === 'true';
