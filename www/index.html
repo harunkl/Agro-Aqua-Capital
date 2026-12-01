@@ -644,6 +644,10 @@
               <option value="name_desc">🔤 Abjad (Z → A)</option>
             </select>
             <button class="btn btn-primary btn-sm" onclick="openAddManagerModal()">+ Tambah Pengurus</button>
+            <div class="recap-search-wrap">
+              <input type="text" id="managerSearchInput" class="recap-search-input" placeholder="Cari..." oninput="renderSectorList()">
+              <button type="button" id="btnClearManagerSearch" class="recap-search-clear hidden" onclick="clearManagerSearch()" title="Hapus pencarian">✕</button>
+            </div>
           </div>
         </div>
         <div id="managerList" class="manager-list"></div>
@@ -2439,12 +2443,26 @@ function getSortedManagers(mgrList) {
   return arr;
 }
 
+function clearManagerSearch() {
+  const inp = document.getElementById('managerSearchInput');
+  if (inp) {
+    inp.value = '';
+    inp.focus();
+  }
+  renderSectorList();
+}
+
 function renderSectorList() {
   const sortSel = document.getElementById('managerSortSelect');
   if (sortSel) sortSel.value = managerSortMode;
 
+  const searchInp = document.getElementById('managerSearchInput');
+  const searchQuery = searchInp ? searchInp.value.trim().toLowerCase() : '';
+  const btnClearSearch = document.getElementById('btnClearManagerSearch');
+  if (btnClearSearch) btnClearSearch.classList.toggle('hidden', searchQuery.length === 0);
+
   const rawMgrs = state.managers.filter(m => m.sector === currentSector);
-  const mgrs = getSortedManagers(rawMgrs);
+  let mgrs = getSortedManagers(rawMgrs);
   const mgrIds = new Set(mgrs.map(m => m.id));
   const txs = state.transactions.filter(t => mgrIds.has(t.managerId));
   const totModal = txs.filter(t => t.type === 'modal').reduce((s, t) => s + t.qty * t.price, 0);
@@ -2464,10 +2482,16 @@ function renderSectorList() {
     <div class="stat-card"><div class="stat-label">Total Hutang</div><div class="stat-val red">${rp(totHutang)}</div></div>
     <div class="stat-card"><div class="stat-label">Total Hak Pengurus</div><div class="stat-val ${totalHakPengurus >= 0 ? 'green' : 'red'}">${rp(totalHakPengurus)}</div></div>
   `;
+  if (searchQuery) {
+    mgrs = mgrs.filter(m =>
+      (m.name && m.name.toLowerCase().includes(searchQuery)) ||
+      (m.location && m.location.toLowerCase().includes(searchQuery))
+    );
+  }
   document.getElementById('listTitle').textContent = currentSector === 'perikanan' ? 'Daftar Pengurus Perikanan' : 'Daftar Pengurus Pertanian';
   const container = document.getElementById('managerList');
   if (mgrs.length === 0) {
-    container.innerHTML = `<div class="empty" style="grid-column:1/-1;">Belum ada pengurus di sektor ini. Klik <b>+ Tambah Pengurus</b> untuk mulai.</div>`;
+    container.innerHTML = `<div class="empty" style="grid-column:1/-1;">${searchQuery ? 'Tidak ada pengurus yang cocok dengan pencarian.' : 'Belum ada pengurus di sektor ini. Klik <b>+ Tambah Pengurus</b> untuk mulai.'}</div>`;
     return;
   }
   container.innerHTML = mgrs.map(m => {
