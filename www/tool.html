@@ -1809,9 +1809,9 @@ function computeBawonMetrics(weights, bagian, harga) {
   const arr = Array.isArray(weights) ? weights.map(Number) : [];
   const jmlTimbangan = arr.length;
   const kotor = arr.reduce((sum, w) => sum + w, 0);
-  const bersih = Math.round(kotor - (jmlTimbangan * 2));
   const div = Math.max(1, parseInt(bagian, 10) || 7);
-  const bawon = Math.round(bersih / div);
+  const bawon = Math.round(kotor / div);
+  const bersih = Math.round(kotor - bawon);
   const price = Number(harga) || 0;
   const nilai = Math.round(bawon * price);
   return { jmlTimbangan, kotor, bersih, bawon, nilai };
