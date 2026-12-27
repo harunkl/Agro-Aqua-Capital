@@ -1810,10 +1810,10 @@ function computeBawonMetrics(weights, bagian, harga) {
   const jmlTimbangan = arr.length;
   const kotor = arr.reduce((sum, w) => sum + w, 0);
   const div = Math.max(1, parseInt(bagian, 10) || 7);
-  const bawon = Math.round(kotor / div);
-  const bersih = Math.round(kotor - bawon);
+  const bawon = Math.trunc(kotor / div);
+  const bersih = Math.trunc(kotor - bawon);
   const price = Number(harga) || 0;
-  const nilai = Math.round(bawon * price);
+  const nilai = Math.trunc(bawon * price);
   return { jmlTimbangan, kotor, bersih, bawon, nilai };
 }
 
