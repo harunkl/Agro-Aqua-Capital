@@ -700,7 +700,7 @@
           <div id="bawonTempWrap" class="form-full hidden">
             <div class="temp-weights-box">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <span style="font-size:11.5px; font-weight:800; color:var(--primary-dark);">Daftar Timbangan Sementara (Ketuk untuk hapus):</span>
+                <span style="font-size:11.5px; font-weight:800; color:var(--primary-dark);">Daftar Timbangan Sementara (Ketuk untuk edit):</span>
                 <button type="button" class="btn btn-danger btn-sm" style="padding:2px 7px; font-size:11px;" onclick="clearTempBawonWeights()">Reset</button>
               </div>
               <div id="bawonTempChips" class="temp-chips-wrap"></div>
@@ -770,7 +770,7 @@
           <div id="panenTempWrap" class="form-full hidden">
             <div class="temp-weights-box">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <span style="font-size:11.5px; font-weight:800; color:var(--primary-dark);">Daftar Timbangan Sementara (Ketuk untuk hapus):</span>
+                <span style="font-size:11.5px; font-weight:800; color:var(--primary-dark);">Daftar Timbangan Sementara (Ketuk untuk edit):</span>
                 <button type="button" class="btn btn-danger btn-sm" style="padding:2px 7px; font-size:11px;" onclick="clearTempPanenWeights()">Reset</button>
               </div>
               <div id="panenTempChips" class="temp-chips-wrap"></div>
@@ -1198,6 +1198,8 @@ const TOOLS_STORAGE_KEY = 'agroaqua_tools_local_v1';
 const SCAN_LOCAL_KEY = 'agroaqua_scan_local_only_v1';
 const SCAN_API_CONFIG_KEY = 'agroaqua_scan_ai_config_v1';
 const PRICE_LOCAL_KEY = 'agroaqua_price_list_local_v1';
+const TEMP_BAWON_KEY = 'agroaqua_temp_bawon_weights_v1';
+const TEMP_PANEN_KEY = 'agroaqua_temp_panen_weights_v1';
 const AUTH_KEY = 'agroaqua_google_auth_session';
 const PENDING_SYNC_KEY = 'agroaqua_has_unsynced_changes';
 const SESSION_PULL_DONE_KEY = 'agroaqua_initial_cloud_pulled';
@@ -1217,6 +1219,29 @@ let currentScanCropDataUrl = '';
 let isScanningOCR = false;
 let expandedBawonIds = new Set();
 let syncTimer = null;
+
+function loadTempWeights() {
+  try {
+    const b = JSON.parse(localStorage.getItem(TEMP_BAWON_KEY) || '[]');
+    if (Array.isArray(b)) tempBawonWeights = b.map(Number).filter(n => !isNaN(n) && n !== 0);
+  } catch (e) {}
+  try {
+    const p = JSON.parse(localStorage.getItem(TEMP_PANEN_KEY) || '[]');
+    if (Array.isArray(p)) tempPanenWeights = p.map(Number).filter(n => !isNaN(n) && n !== 0);
+  } catch (e) {}
+}
+
+function saveTempBawonWeights() {
+  try {
+    localStorage.setItem(TEMP_BAWON_KEY, JSON.stringify(tempBawonWeights));
+  } catch (e) {}
+}
+
+function saveTempPanenWeights() {
+  try {
+    localStorage.setItem(TEMP_PANEN_KEY, JSON.stringify(tempPanenWeights));
+  } catch (e) {}
+}
 
 // ================= PENGATURAN API WORKER & OPENROUTER (LOCALSTORAGE + JSON) =================
 function loadScanApiConfig() {
@@ -1790,18 +1815,35 @@ function addTempBawonWeight() {
     return;
   }
   tempBawonWeights.push(val);
+  saveTempBawonWeights();
   input.value = '';
   input.focus();
   renderTempBawonWeights();
 }
 
-function removeTempBawonWeight(idx) {
-  tempBawonWeights.splice(idx, 1);
+function editTempBawonWeight(idx) {
+  const oldVal = tempBawonWeights[idx];
+  const raw = prompt(`Edit berat timbangan #${idx + 1} (kg):\nKosongkan lalu OK untuk menghapus.`, String(oldVal));
+  if (raw === null) return;
+
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    tempBawonWeights.splice(idx, 1);
+  } else {
+    const newVal = parseWeightInput(trimmed);
+    if (isNaN(newVal)) {
+      alert('Angka tidak valid.');
+      return;
+    }
+    tempBawonWeights[idx] = newVal;
+  }
+  saveTempBawonWeights();
   renderTempBawonWeights();
 }
 
 function clearTempBawonWeights() {
   tempBawonWeights = [];
+  saveTempBawonWeights();
   renderTempBawonWeights();
 }
 
@@ -1907,7 +1949,7 @@ function renderTempBawonWeights() {
 
   wrap.classList.remove('hidden');
   chipsEl.innerHTML = tempBawonWeights.map((w, idx) =>
-    `<span class="weight-chip ${w < 0 ? 'neg' : ''}" onclick="removeTempBawonWeight(${idx})">${fmtSignedWeight(w)} kg ✕</span>`
+    `<span class="weight-chip ${w < 0 ? 'neg' : ''}" onclick="editTempBawonWeight(${idx})">${fmtSignedWeight(w)} kg ✎</span>`
   ).join('');
 
   const bagian = parseInt(document.getElementById('bawonBagian').value, 10) || 7;
@@ -1951,6 +1993,7 @@ function saveBawonEntry() {
 
   saveToolsState(true);
   tempBawonWeights = [];
+  saveTempBawonWeights();
   document.getElementById('bawonNama').value = '';
   renderTempBawonWeights();
   renderBawonTable();
@@ -2040,18 +2083,35 @@ function addTempPanenWeight() {
     return;
   }
   tempPanenWeights.push(val);
+  saveTempPanenWeights();
   input.value = '';
   input.focus();
   renderTempPanenWeights();
 }
 
-function removeTempPanenWeight(idx) {
-  tempPanenWeights.splice(idx, 1);
+function editTempPanenWeight(idx) {
+  const oldVal = tempPanenWeights[idx];
+  const raw = prompt(`Edit berat timbangan #${idx + 1} (kg):\nKosongkan lalu OK untuk menghapus.`, String(oldVal));
+  if (raw === null) return;
+
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    tempPanenWeights.splice(idx, 1);
+  } else {
+    const newVal = parseWeightInput(trimmed);
+    if (isNaN(newVal)) {
+      alert('Angka tidak valid.');
+      return;
+    }
+    tempPanenWeights[idx] = newVal;
+  }
+  saveTempPanenWeights();
   renderTempPanenWeights();
 }
 
 function clearTempPanenWeights() {
   tempPanenWeights = [];
+  saveTempPanenWeights();
   renderTempPanenWeights();
 }
 
@@ -2069,7 +2129,7 @@ function renderTempPanenWeights() {
 
   wrap.classList.remove('hidden');
   chipsEl.innerHTML = tempPanenWeights.map((w, idx) =>
-    `<span class="weight-chip ${w < 0 ? 'neg' : ''}" onclick="removeTempPanenWeight(${idx})">${fmtSignedWeight(w)} kg ✕</span>`
+    `<span class="weight-chip ${w < 0 ? 'neg' : ''}" onclick="editTempPanenWeight(${idx})">${fmtSignedWeight(w)} kg ✎</span>`
   ).join('');
 
   const total = tempPanenWeights.reduce((s, w) => s + w, 0);
@@ -2099,6 +2159,7 @@ function savePanenToolEntry() {
 
   saveToolsState(true);
   tempPanenWeights = [];
+  saveTempPanenWeights();
   document.getElementById('panenToolKet').value = '';
   renderTempPanenWeights();
   renderPanenToolTable();
@@ -3683,6 +3744,9 @@ function setupAndroidBackHandler() {
 
 window.addEventListener('load', () => {
   applyScanApiConfigToUI();
+  loadTempWeights();
+  renderTempBawonWeights();
+  renderTempPanenWeights();
   renderBawonTable();
   renderPanenToolTable();
   renderScanToolTable();
