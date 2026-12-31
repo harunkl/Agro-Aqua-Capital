@@ -550,6 +550,14 @@
     background: var(--primary-light); color: var(--primary-dark); font-weight: 800;
     border-top: 1.5px solid var(--primary); border-bottom: none; white-space: nowrap;
   }
+  .group-header-row td {
+    background: #e0e7ff; color: #312e81; font-weight: 800; font-size: 12px;
+    padding: 6px 8px; border-top: 1.5px solid #a5b4fc; border-bottom: 1px solid #c7d2fe;
+  }
+  .group-subtotal-row td {
+    background: #f8fafc; color: #1e293b; font-weight: 800; font-size: 12px;
+    border-top: 1px solid #cbd5e1; border-bottom: 1.5px solid #cbd5e1; white-space: nowrap;
+  }
   .tool-table th.num-col, .tool-table td.num-col { text-align: right; white-space: nowrap; }
   .tool-table th.ambil-col, .tool-table td.ambil-col {
     width: 58px;
@@ -668,9 +676,14 @@
           <div class="card-title">Kalkulator Timbangan Bawon</div>
         </div>
         <div class="form-grid">
-          <div class="form-full">
+          <div>
             <label>Nama</label>
             <input type="text" id="bawonNama" placeholder="Masukkan nama..." autocomplete="off">
+          </div>
+          <div>
+            <label>Pengurus</label>
+            <input type="text" id="bawonPengurus" list="bawonPengurusSuggestions" placeholder="Masukkan pengurus..." autocomplete="off">
+            <datalist id="bawonPengurusSuggestions"></datalist>
           </div>
           <div>
             <label>Bagian (Pembagi)</label>
@@ -1622,6 +1635,7 @@ async function pullFromServer(isManual = false, silent = false) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(mergedMain));
       localStorage.setItem(TOOLS_STORAGE_KEY, JSON.stringify(toolsState));
 
+      renderBawonPengurusOptions();
       renderBawonTable();
       renderPanenToolTable();
       renderPriceAutocompleteOptions();
@@ -1787,10 +1801,47 @@ function switchToolSubTab(tab) {
   } else if (tab === 'calc') {
     const activeInp = getCalcActiveInput();
     if (activeInp) activeInp.focus();
+  } else if (tab === 'bawon') {
+    renderBawonPengurusOptions();
   }
 }
 
 // ================= SUB-MENU 1: BAWON =================
+function renderBawonPengurusOptions() {
+  const dl = document.getElementById('bawonPengurusSuggestions');
+  if (!dl) return;
+  const set = new Set();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.managers)) {
+        parsed.managers.forEach(m => {
+          const nm = String((m && m.name) || '').trim();
+          if (nm) set.add(nm);
+        });
+      }
+    }
+  } catch (e) {}
+  (toolsState.bawonList || []).forEach(b => {
+    const pg = String((b && b.pengurus) || '').trim();
+    if (pg) set.add(pg);
+  });
+  const sorted = Array.from(set).sort((a, b) => a.localeCompare(b, 'id'));
+  dl.innerHTML = sorted.map(n => `<option value="${esc(n)}"></option>`).join('');
+}
+
+function getBawonGroups(list) {
+  const map = new Map();
+  (list || []).forEach(item => {
+    const rawKey = String(item.pengurus || '').trim();
+    const key = rawKey || 'Tanpa Pengurus';
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(item);
+  });
+  return Array.from(map.entries()).map(([pengurus, items]) => ({ pengurus, items }));
+}
+
 function adjustBawonBagian(delta) {
   const input = document.getElementById('bawonBagian');
   let cur = parseInt(input.value, 10);
@@ -1893,11 +1944,11 @@ function updateBawonAmbil(id, rawVal) {
   if (nilaiCell) {
     nilaiCell.textContent = rp(nilai);
   }
-  updateBawonFooterTotals();
+  updateBawonSubtotalsAndFooter();
   saveToolsState(true);
 }
 
-function updateBawonFooterTotals() {
+function updateBawonSubtotalsAndFooter() {
   const list = toolsState.bawonList || [];
   const footEl = document.getElementById('bawonTableFoot');
   if (!footEl) return;
@@ -1905,34 +1956,67 @@ function updateBawonFooterTotals() {
     footEl.innerHTML = '';
     return;
   }
-  let sumKotor = 0;
-  let sumBersih = 0;
-  let sumBawon = 0;
-  let sumAmbil = 0;
-  let sumNilai = 0;
-  list.forEach(item => {
-    const m = computeBawonMetrics(item.weights, item.bagian, item.harga);
-    const hasAmbil = item.ambil !== '' && item.ambil !== null && item.ambil !== undefined && !isNaN(Number(item.ambil));
-    const aNum = hasAmbil ? Number(item.ambil) : 0;
-    const nilai = computeBawonNilaiWithAmbil(m.bawon, item.harga, item.ambil);
-    sumKotor += m.kotor;
-    sumBersih += m.bersih;
-    sumBawon += m.bawon;
-    sumAmbil += aNum;
-    sumNilai += nilai;
+
+  const groups = getBawonGroups(list);
+  let grandKotor = 0;
+  let grandBersih = 0;
+  let grandBawon = 0;
+  let grandAmbil = 0;
+  let grandNilai = 0;
+
+  groups.forEach((grp, gIdx) => {
+    let sumKotor = 0;
+    let sumBersih = 0;
+    let sumBawon = 0;
+    let sumAmbil = 0;
+    let sumNilai = 0;
+    grp.items.forEach(item => {
+      const m = computeBawonMetrics(item.weights, item.bagian, item.harga);
+      const hasAmbil = item.ambil !== '' && item.ambil !== null && item.ambil !== undefined && !isNaN(Number(item.ambil));
+      const aNum = hasAmbil ? Number(item.ambil) : 0;
+      const nilai = computeBawonNilaiWithAmbil(m.bawon, item.harga, item.ambil);
+      sumKotor += m.kotor;
+      sumBersih += m.bersih;
+      sumBawon += m.bawon;
+      sumAmbil += aNum;
+      sumNilai += nilai;
+    });
+
+    const subRow = document.getElementById('bawonSubRow_' + gIdx);
+    if (subRow) {
+      subRow.innerHTML = `
+        <td>Total ${esc(grp.pengurus)} (${grp.items.length})</td>
+        <td class="num-col">${fmtNum(sumKotor)}</td>
+        <td class="num-col">${fmtNum(sumBersih)}</td>
+        <td class="num-col">${fmtNum(sumBawon)}</td>
+        <td class="ambil-col">${fmtNum(sumAmbil)}</td>
+        <td class="num-col">${rp(sumNilai)}</td>
+        <td></td>
+      `;
+    }
+
+    grandKotor += sumKotor;
+    grandBersih += sumBersih;
+    grandBawon += sumBawon;
+    grandAmbil += sumAmbil;
+    grandNilai += sumNilai;
   });
 
   footEl.innerHTML = `
     <tr>
-      <td>TOTAL (${list.length})</td>
-      <td class="num-col">${fmtNum(sumKotor)}</td>
-      <td class="num-col">${fmtNum(sumBersih)}</td>
-      <td class="num-col">${fmtNum(sumBawon)}</td>
-      <td class="ambil-col">${fmtNum(sumAmbil)}</td>
-      <td class="num-col">${rp(sumNilai)}</td>
+      <td>TOTAL SEMUA (${list.length})</td>
+      <td class="num-col">${fmtNum(grandKotor)}</td>
+      <td class="num-col">${fmtNum(grandBersih)}</td>
+      <td class="num-col">${fmtNum(grandBawon)}</td>
+      <td class="ambil-col">${fmtNum(grandAmbil)}</td>
+      <td class="num-col">${rp(grandNilai)}</td>
       <td></td>
     </tr>
   `;
+}
+
+function updateBawonFooterTotals() {
+  updateBawonSubtotalsAndFooter();
 }
 
 function renderTempBawonWeights() {
@@ -1979,12 +2063,14 @@ function saveBawonEntry() {
   }
 
   const nama = document.getElementById('bawonNama').value.trim() || `Peserta ${toolsState.bawonList.length + 1}`;
+  const pengurus = document.getElementById('bawonPengurus').value.trim();
   const bagian = Math.max(1, parseInt(document.getElementById('bawonBagian').value, 10) || 7);
   const harga = parseFloat(document.getElementById('bawonHarga').value) || 0;
 
   toolsState.bawonList.push({
     id: 'bw_' + Date.now(),
     nama,
+    pengurus,
     weights: [...tempBawonWeights],
     bagian,
     harga,
@@ -1995,6 +2081,7 @@ function saveBawonEntry() {
   tempBawonWeights = [];
   saveTempBawonWeights();
   document.getElementById('bawonNama').value = '';
+  renderBawonPengurusOptions();
   renderTempBawonWeights();
   renderBawonTable();
 }
@@ -2009,6 +2096,7 @@ function editBawonEntry(id) {
 
   // Kembalikan data ke form & daftar timbangan sementara
   document.getElementById('bawonNama').value = item.nama || '';
+  document.getElementById('bawonPengurus').value = item.pengurus || '';
   document.getElementById('bawonBagian').value = item.bagian || 7;
   document.getElementById('bawonHarga').value = item.harga || '';
   tempBawonWeights = Array.isArray(item.weights) ? item.weights.map(Number) : [];
@@ -2055,45 +2143,59 @@ function renderBawonTable() {
     return;
   }
 
-  bodyEl.innerHTML = list.map(item => {
-    const m = computeBawonMetrics(item.weights, item.bagian, item.harga);
-    const hasAmbil = item.ambil !== '' && item.ambil !== null && item.ambil !== undefined && !isNaN(Number(item.ambil));
-    const ambilDisplay = hasAmbil ? item.ambil : '';
-    const nilai = computeBawonNilaiWithAmbil(m.bawon, item.harga, item.ambil);
-    const isExpanded = expandedBawonIds.has(item.id);
-    const exprText = formatWeightExpression(item.weights);
+  const groups = getBawonGroups(list);
+  let html = '';
 
-    return `
-      <tr>
-        <td style="font-weight:700;">${esc(item.nama)}</td>
-        <td class="num-col">
-          <div><b>${fmtNum(m.kotor)}</b></div>
-          <button type="button" class="toggle-detail-btn" onclick="toggleBawonDetail('${item.id}')">
-            ${isExpanded ? '▲ Tutup' : `▼ Rincian (${m.jmlTimbangan}x)`}
-          </button>
-          ${isExpanded ? `<div class="kotor-detail-box">${esc(exprText)}</div>` : ''}
-        </td>
-        <td class="num-col" style="font-weight:700; color:#059669;">${fmtNum(m.bersih)}</td>
-        <td class="num-col" style="font-weight:700; color:#0284c7;">${fmtNum(m.bawon)}</td>
-        <td class="ambil-col">
-          <input
-            type="number"
-            step="any"
-            class="ambil-row-input"
-            placeholder="0"
-            value="${esc(ambilDisplay)}"
-            oninput="updateBawonAmbil('${item.id}', this.value)">
-        </td>
-        <td id="bawonNilai_${item.id}" class="num-col" style="font-weight:800;">${rp(nilai)}</td>
-        <td style="text-align:center; white-space:nowrap;">
-          <button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px; margin-right:3px;" onclick="editBawonEntry('${item.id}')" title="Edit ke timbangan sementara">✏️</button>
-          <button type="button" class="btn btn-danger btn-sm" style="padding:4px 7px;" onclick="deleteBawonEntry('${item.id}')" title="Hapus">🗑️</button>
-        </td>
+  groups.forEach((grp, gIdx) => {
+    html += `
+      <tr class="group-header-row">
+        <td colspan="7">👤 Pengurus: ${esc(grp.pengurus)} (${grp.items.length})</td>
       </tr>
     `;
-  }).join('');
 
-  updateBawonFooterTotals();
+    grp.items.forEach(item => {
+      const m = computeBawonMetrics(item.weights, item.bagian, item.harga);
+      const hasAmbil = item.ambil !== '' && item.ambil !== null && item.ambil !== undefined && !isNaN(Number(item.ambil));
+      const ambilDisplay = hasAmbil ? item.ambil : '';
+      const nilai = computeBawonNilaiWithAmbil(m.bawon, item.harga, item.ambil);
+      const isExpanded = expandedBawonIds.has(item.id);
+      const exprText = formatWeightExpression(item.weights);
+
+      html += `
+        <tr>
+          <td style="font-weight:700;">${esc(item.nama)}</td>
+          <td class="num-col">
+            <div><b>${fmtNum(m.kotor)}</b></div>
+            <button type="button" class="toggle-detail-btn" onclick="toggleBawonDetail('${item.id}')">
+              ${isExpanded ? '▲ Tutup' : `▼ Rincian (${m.jmlTimbangan}x)`}
+            </button>
+            ${isExpanded ? `<div class="kotor-detail-box">${esc(exprText)}</div>` : ''}
+          </td>
+          <td class="num-col" style="font-weight:700; color:#059669;">${fmtNum(m.bersih)}</td>
+          <td class="num-col" style="font-weight:700; color:#0284c7;">${fmtNum(m.bawon)}</td>
+          <td class="ambil-col">
+            <input
+              type="number"
+              step="any"
+              class="ambil-row-input"
+              placeholder="0"
+              value="${esc(ambilDisplay)}"
+              oninput="updateBawonAmbil('${item.id}', this.value)">
+          </td>
+          <td id="bawonNilai_${item.id}" class="num-col" style="font-weight:800;">${rp(nilai)}</td>
+          <td style="text-align:center; white-space:nowrap;">
+            <button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px; margin-right:3px;" onclick="editBawonEntry('${item.id}')" title="Edit ke timbangan sementara">✏️</button>
+            <button type="button" class="btn btn-danger btn-sm" style="padding:4px 7px;" onclick="deleteBawonEntry('${item.id}')" title="Hapus">🗑️</button>
+          </td>
+        </tr>
+      `;
+    });
+
+    html += `<tr id="bawonSubRow_${gIdx}" class="group-subtotal-row"></tr>`;
+  });
+
+  bodyEl.innerHTML = html;
+  updateBawonSubtotalsAndFooter();
 }
 
 // ================= SUB-MENU 2: PANEN =================
@@ -3358,6 +3460,7 @@ function applyRestoredToolsJson(jsonText) {
   }
 
   saveToolsState(true);
+  renderBawonPengurusOptions();
   renderBawonTable();
   renderPanenToolTable();
   closeToolsBackupModal();
@@ -3650,43 +3753,70 @@ async function exportBawonPDF() {
     { label: 'Nilai (Rp)', w: 141, align: 'right', bold: true }
   ];
 
-  let sumKotor = 0;
-  let sumBersih = 0;
-  let sumBawon = 0;
-  let sumAmbil = 0;
-  let sumNilai = 0;
+  const groups = getBawonGroups(list);
+  const rows = [];
+  let grandKotor = 0;
+  let grandBersih = 0;
+  let grandBawon = 0;
+  let grandAmbil = 0;
+  let grandNilai = 0;
 
-  const rows = list.map(item => {
-    const m = computeBawonMetrics(item.weights, item.bagian, item.harga);
-    const hasAmbil = item.ambil !== '' && item.ambil !== null && item.ambil !== undefined && !isNaN(Number(item.ambil));
-    const aNum = hasAmbil ? Number(item.ambil) : 0;
-    const nilai = computeBawonNilaiWithAmbil(m.bawon, item.harga, item.ambil);
-    sumKotor += m.kotor;
-    sumBersih += m.bersih;
-    sumBawon += m.bawon;
-    sumAmbil += aNum;
-    sumNilai += nilai;
+  groups.forEach(grp => {
+    let sumKotor = 0;
+    let sumBersih = 0;
+    let sumBawon = 0;
+    let sumAmbil = 0;
+    let sumNilai = 0;
 
-    return [
-      item.nama,
-      fmtNum(m.kotor),
-      fmtNum(m.bersih),
-      fmtNum(m.bawon),
-      hasAmbil ? fmtNum(aNum) : '-',
-      rp(nilai)
-    ];
+    rows.push([`[Pengurus: ${grp.pengurus}]`, '', '', '', '', '']);
+
+    grp.items.forEach(item => {
+      const m = computeBawonMetrics(item.weights, item.bagian, item.harga);
+      const hasAmbil = item.ambil !== '' && item.ambil !== null && item.ambil !== undefined && !isNaN(Number(item.ambil));
+      const aNum = hasAmbil ? Number(item.ambil) : 0;
+      const nilai = computeBawonNilaiWithAmbil(m.bawon, item.harga, item.ambil);
+      sumKotor += m.kotor;
+      sumBersih += m.bersih;
+      sumBawon += m.bawon;
+      sumAmbil += aNum;
+      sumNilai += nilai;
+
+      rows.push([
+        item.nama,
+        fmtNum(m.kotor),
+        fmtNum(m.bersih),
+        fmtNum(m.bawon),
+        hasAmbil ? fmtNum(aNum) : '-',
+        rp(nilai)
+      ]);
+    });
+
+    rows.push([
+      `Total ${grp.pengurus} (${grp.items.length})`,
+      fmtNum(sumKotor),
+      fmtNum(sumBersih),
+      fmtNum(sumBawon),
+      fmtNum(sumAmbil),
+      rp(sumNilai)
+    ]);
+
+    grandKotor += sumKotor;
+    grandBersih += sumBersih;
+    grandBawon += sumBawon;
+    grandAmbil += sumAmbil;
+    grandNilai += sumNilai;
   });
 
   const footer = [
-    `TOTAL (${list.length})`,
-    fmtNum(sumKotor),
-    fmtNum(sumBersih),
-    fmtNum(sumBawon),
-    fmtNum(sumAmbil),
-    rp(sumNilai)
+    `TOTAL SEMUA (${list.length})`,
+    fmtNum(grandKotor),
+    fmtNum(grandBersih),
+    fmtNum(grandBawon),
+    fmtNum(grandAmbil),
+    rp(grandNilai)
   ];
 
-  const pdfBytes = buildSimpleTablePdfBytes('REKAP HASIL BAWON', 'Perhitungan Bagi Hasil Timbangan', cols, rows, footer);
+  const pdfBytes = buildSimpleTablePdfBytes('REKAP HASIL BAWON', 'Perhitungan Bagi Hasil Timbangan (Per Pengurus)', cols, rows, footer);
   await shareOrDownloadBinaryFile(pdfBytes, `Rekap-Bawon-${todayISO()}.pdf`, 'application/pdf');
 }
 
@@ -3800,6 +3930,7 @@ function setupAndroidBackHandler() {
 window.addEventListener('load', () => {
   applyScanApiConfigToUI();
   loadTempWeights();
+  renderBawonPengurusOptions();
   renderTempBawonWeights();
   renderTempPanenWeights();
   renderBawonTable();
