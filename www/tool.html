@@ -1999,6 +1999,34 @@ function saveBawonEntry() {
   renderBawonTable();
 }
 
+function editBawonEntry(id) {
+  const item = toolsState.bawonList.find(x => x.id === id);
+  if (!item) return;
+
+  if (tempBawonWeights.length > 0) {
+    if (!confirm('Daftar timbangan sementara saat ini berisi angka. Ganti dengan data ini untuk diedit?')) return;
+  }
+
+  // Kembalikan data ke form & daftar timbangan sementara
+  document.getElementById('bawonNama').value = item.nama || '';
+  document.getElementById('bawonBagian').value = item.bagian || 7;
+  document.getElementById('bawonHarga').value = item.harga || '';
+  tempBawonWeights = Array.isArray(item.weights) ? item.weights.map(Number) : [];
+  saveTempBawonWeights();
+
+  // Hapus dari tabel rekap sementara sampai disimpan kembali
+  toolsState.bawonList = toolsState.bawonList.filter(x => x.id !== id);
+  expandedBawonIds.delete(id);
+  saveToolsState(true);
+
+  renderTempBawonWeights();
+  renderBawonTable();
+
+  // Fokus & gulir ke atas (form input)
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('bawonScaleInput').focus();
+}
+
 function deleteBawonEntry(id) {
   if (!confirm('Hapus baris data bawon ini?')) return;
   toolsState.bawonList = toolsState.bawonList.filter(x => x.id !== id);
@@ -2057,8 +2085,9 @@ function renderBawonTable() {
             oninput="updateBawonAmbil('${item.id}', this.value)">
         </td>
         <td id="bawonNilai_${item.id}" class="num-col" style="font-weight:800;">${rp(nilai)}</td>
-        <td style="text-align:center;">
-          <button type="button" class="btn btn-danger btn-sm" style="padding:4px 7px;" onclick="deleteBawonEntry('${item.id}')">🗑️</button>
+        <td style="text-align:center; white-space:nowrap;">
+          <button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px; margin-right:3px;" onclick="editBawonEntry('${item.id}')" title="Edit ke timbangan sementara">✏️</button>
+          <button type="button" class="btn btn-danger btn-sm" style="padding:4px 7px;" onclick="deleteBawonEntry('${item.id}')" title="Hapus">🗑️</button>
         </td>
       </tr>
     `;
@@ -2165,6 +2194,31 @@ function savePanenToolEntry() {
   renderPanenToolTable();
 }
 
+function editPanenToolEntry(id) {
+  const item = toolsState.panenList.find(x => x.id === id);
+  if (!item) return;
+
+  if (tempPanenWeights.length > 0) {
+    if (!confirm('Daftar timbangan sementara saat ini berisi angka. Ganti dengan data ini untuk diedit?')) return;
+  }
+
+  // Kembalikan data ke form & daftar timbangan sementara
+  document.getElementById('panenToolKet').value = item.ket || '';
+  tempPanenWeights = Array.isArray(item.weights) ? item.weights.map(Number) : [];
+  saveTempPanenWeights();
+
+  // Hapus dari tabel rekap sementara sampai disimpan kembali
+  toolsState.panenList = toolsState.panenList.filter(x => x.id !== id);
+  saveToolsState(true);
+
+  renderTempPanenWeights();
+  renderPanenToolTable();
+
+  // Fokus & gulir ke atas (form input)
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('panenScaleInput').focus();
+}
+
 function deletePanenToolEntry(id) {
   if (!confirm('Hapus baris timbangan panen ini?')) return;
   toolsState.panenList = toolsState.panenList.filter(x => x.id !== id);
@@ -2206,8 +2260,9 @@ function renderPanenToolTable() {
         <td style="font-weight:700;">${esc(item.ket)}</td>
         <td class="weight-detail-list">${esc(detailStr)}</td>
         <td class="num-col" style="font-weight:800; color:#059669;">${fmtNum(total)} kg</td>
-        <td style="text-align:center;">
-          <button type="button" class="btn btn-danger btn-sm" style="padding:4px 7px;" onclick="deletePanenToolEntry('${item.id}')">🗑️</button>
+        <td style="text-align:center; white-space:nowrap;">
+          <button type="button" class="btn btn-outline btn-sm" style="padding:4px 7px; margin-right:3px;" onclick="editPanenToolEntry('${item.id}')" title="Edit ke timbangan sementara">✏️</button>
+          <button type="button" class="btn btn-danger btn-sm" style="padding:4px 7px;" onclick="deletePanenToolEntry('${item.id}')" title="Hapus">🗑️</button>
         </td>
       </tr>
     `;
