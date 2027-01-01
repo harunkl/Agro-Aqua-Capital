@@ -1874,11 +1874,12 @@ function addTempBawonWeight() {
 
 function editTempBawonWeight(idx) {
   const oldVal = tempBawonWeights[idx];
-  const raw = prompt(`Edit berat timbangan #${idx + 1} (kg):\nKosongkan lalu OK untuk menghapus.`, String(oldVal));
+  const raw = prompt(`Edit berat timbangan #${idx + 1} (kg):\nKosongkan atau masukkan 0 lalu OK untuk menghapus.`, String(oldVal));
   if (raw === null) return;
 
   const trimmed = raw.trim();
-  if (trimmed === '') {
+  const normalized = trimmed.replace(/,/g, '.');
+  if (trimmed === '' || parseFloat(normalized) === 0) {
     tempBawonWeights.splice(idx, 1);
   } else {
     const newVal = parseWeightInput(trimmed);
@@ -1891,6 +1892,7 @@ function editTempBawonWeight(idx) {
   saveTempBawonWeights();
   renderTempBawonWeights();
 }
+
 
 function clearTempBawonWeights() {
   tempBawonWeights = [];
@@ -2222,11 +2224,12 @@ function addTempPanenWeight() {
 
 function editTempPanenWeight(idx) {
   const oldVal = tempPanenWeights[idx];
-  const raw = prompt(`Edit berat timbangan #${idx + 1} (kg):\nKosongkan lalu OK untuk menghapus.`, String(oldVal));
+  const raw = prompt(`Edit berat timbangan #${idx + 1} (kg):\nKosongkan atau masukkan 0 lalu OK untuk menghapus.`, String(oldVal));
   if (raw === null) return;
 
   const trimmed = raw.trim();
-  if (trimmed === '') {
+  const normalized = trimmed.replace(/,/g, '.');
+  if (trimmed === '' || parseFloat(normalized) === 0) {
     tempPanenWeights.splice(idx, 1);
   } else {
     const newVal = parseWeightInput(trimmed);
@@ -2239,6 +2242,7 @@ function editTempPanenWeight(idx) {
   saveTempPanenWeights();
   renderTempPanenWeights();
 }
+
 
 function clearTempPanenWeights() {
   tempPanenWeights = [];
